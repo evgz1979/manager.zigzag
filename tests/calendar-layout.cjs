@@ -20,6 +20,13 @@ assert.equal(range.end.toISOString().slice(0, 10), "2027-01-10");
 range = context.calendar.calendarRange(now, [{ ...order, deadline_weeks: ["2027-01-04"] }]);
 assert.equal(range.end.toISOString().slice(0, 10), "2027-01-10");
 
+// A larger viewport can display empty future weeks without changing the snapshot.
+assert.deepEqual(Array.from(context.calendar.calendarRange(now, [], [], [], false, [], 3).weeks),
+  ["2026-10-26", "2026-11-02", "2026-11-09"]);
+assert.deepEqual(Array.from(context.calendar.calendarRange(now, [], [], [], false, [], 3, "2026-11-16").weeks),
+  ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"]);
+assert.equal(context.calendar.snapshotRange(now).count, 2);
+
 // A selected week retains its rows throughout Sunday in Moscow. From Monday,
 // only rows with an active unfinished weekly or daily event remain in that week.
 const week = "2026-10-26", next = "2026-11-02";

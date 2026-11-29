@@ -1773,6 +1773,7 @@
         "path": "static/home-calendar.js",
         "symbols": [
           {"name": "activeOrderDays", "type": "ArrowFunctionExpression", "anchor": "symbol-activeOrderDays"},
+          {"name": "bindResizeHandle", "type": "FunctionDeclaration", "anchor": "symbol-bindResizeHandle"},
           {"name": "calendarRange", "type": "FunctionDeclaration", "anchor": "symbol-calendarRange"},
           {"name": "calendarRange.include", "type": "ArrowFunctionExpression", "anchor": "symbol-calendarRange.include"},
           {"name": "carryoverHeader", "type": "FunctionDeclaration", "anchor": "symbol-carryoverHeader"},
@@ -1781,6 +1782,7 @@
           {"name": "fitViewport", "type": "FunctionDeclaration", "anchor": "symbol-fitViewport"},
           {"name": "get", "type": "ArrowFunctionExpression", "anchor": "symbol-get"},
           {"name": "maxScroll", "type": "ArrowFunctionExpression", "anchor": "symbol-maxScroll"},
+          {"name": "maxWeekIndex", "type": "ArrowFunctionExpression", "anchor": "symbol-maxWeekIndex"},
           {"name": "measureWeeks", "type": "FunctionDeclaration", "anchor": "symbol-measureWeeks"},
           {"name": "monday", "type": "ArrowFunctionExpression", "anchor": "symbol-monday"},
           {"name": "moscowDate", "type": "ArrowFunctionExpression", "anchor": "symbol-moscowDate"},
@@ -1792,6 +1794,7 @@
           {"name": "renderFreeEvents", "type": "FunctionDeclaration", "anchor": "symbol-renderFreeEvents"},
           {"name": "renderInvoicePlans", "type": "FunctionDeclaration", "anchor": "symbol-renderInvoicePlans"},
           {"name": "renderWeekOrders", "type": "FunctionDeclaration", "anchor": "symbol-renderWeekOrders"},
+          {"name": "resizeCalendar", "type": "FunctionDeclaration", "anchor": "symbol-resizeCalendar"},
           {"name": "scrollToIndex", "type": "FunctionDeclaration", "anchor": "symbol-scrollToIndex"},
           {"name": "scrollToWeek", "type": "FunctionDeclaration", "anchor": "symbol-scrollToWeek"},
           {"name": "shiftDays", "type": "ArrowFunctionExpression", "anchor": "symbol-shiftDays"},

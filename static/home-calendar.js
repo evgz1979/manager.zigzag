@@ -1,7 +1,9 @@
 /* A bounded calendar with weekly order deadlines. Civil dates use Moscow. */
 const HomeCalendar = (() => {
   const DAY = 86400000;
-  const VISIBLE_WEEKS = 2;
+  const DEFAULT_VISIBLE_WEEKS = 2;
+  const MAX_VISIBLE_WEEKS = 12;
+  const RESIZE_STEP = 48;
   // Inline paths survive PNG capture, which omits the page's SVG sprite.
   const orderMarkers = [
     { field: "is_blue_plus", name: "blue-plus", label: "Синий плюс", content: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' },
@@ -81,11 +83,11 @@ const HomeCalendar = (() => {
   // Поддерживает SQLite 0/1 и JSON boolean; неизвестные значения не скрывают запись.
   const pendingRecord = (event) => ![true, 1].includes(event.is_completed) && ![true, 1].includes(event.is_inactive);
   // Выбирает недели календаря с учётом событий, планов и стикеров.
-  // Текущая и будущие недели непрерывны; прошлые без видимых записей доступны в истории.
-  function calendarRange(now = new Date(), calendarOrders = [], freeEvents = [], plans = [], history = false, stickerWeeks = []) {
+  // Добавляет будущие недели для открытого размера сетки; закрытое прошлое доступно в истории.
+  function calendarRange(now = new Date(), calendarOrders = [], freeEvents = [], plans = [], history = false, stickerWeeks = [], visibleCount = DEFAULT_VISIBLE_WEEKS, expandedThrough) {
     const today = moscowDate(now);
     const current = monday(today), currentKey = dateKey(current), past = new Set();
-    let start = current, end = shiftDays(start, VISIBLE_WEEKS * 7 - 1);
+    let start = current, end = shiftDays(start, visibleCount * 7 - 1);
     // Добавляет корректную дату или неделю в вычисляемый диапазон.
     // Использует `/^\d{4}-\d{2}-\d{2}$/.test`, `Date`, `Number.isFinite`.
     const include = (key, period = "day") => {
@@ -107,6 +109,7 @@ const HomeCalendar = (() => {
           (history || event.date >= currentKey || pendingRecord(event))) include(event.date, event.period);
     }
     for (const week of stickerWeeks) include(week, "week");
+    if (expandedThrough > currentKey) include(expandedThrough, "week");
     const weeks = history ? [] : [...past].sort();
     for (let week = history ? start : current; week <= end; week = shiftDays(week, 7)) weeks.push(dateKey(week));
     return { today, from: start, through: end, start, end, weeks };
@@ -116,15 +119,19 @@ const HomeCalendar = (() => {
   let scrollAnchor = { index: 0, offset: 0 };
   let layoutHidden = false;
   let showHistory = false;
+  let visibleWeekCount = DEFAULT_VISIBLE_WEEKS, expandedThrough;
   // Находит элемент интерфейса по устойчивому DOM-идентификатору.
   // Обращается к DOM текущего документа или переданного контейнера.
   const get = (id) => document.getElementById(id);
   const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long", timeZone: "UTC" });
   const fullDate = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  // Возвращает последний индекс, с которого помещается выбранное число недель.
+  // Использует измеренные строки календаря.
+  const maxWeekIndex = () => Math.max(0, weekTops.length - visibleWeekCount);
   // Вычисляет максимальную прокрутку календарного контейнера.
-  // Использует `Math.max`, `Math.min`, `get`.
+  // Учитывает текущее число видимых недель и реальную высоту области прокрутки.
   const maxScroll = () => Math.max(0, Math.min(get("calendarViewport").scrollHeight - get("calendarViewport").clientHeight,
-    weekTops[Math.max(0, weekTops.length - VISIBLE_WEEKS)] || 0));
+    weekTops[maxWeekIndex()] || 0));
 
   // Измеряет текущие высоты недель и их положения.
   // Использует `[...get("calendarWeeks").children].map`, `get`, `weekHeights.map`.
@@ -135,21 +142,21 @@ const HomeCalendar = (() => {
   }
 
   // Находит неделю, соответствующую текущей позиции прокрутки.
-  // Использует `Math.min`, `Math.max`.
+  // Возвращает индекс измеренной строки до подгонки высоты нового окна.
   function weekIndex(top) {
     let index = 0;
     while (index + 1 < weekTops.length && weekTops[index + 1] <= top + 1) index++;
-    return Math.min(index, Math.max(0, weekTops.length - VISIBLE_WEEKS));
+    return index;
   }
 
-  // Подгоняет высоту окна календаря под две полные недели.
+  // Подгоняет высоту окна календаря под выбранное число полных недель.
   // Учитывает закреплённые подписи дней и высоту горизонтальной полосы прокрутки.
   function fitViewport(index) {
-    const height = weekHeights.slice(index, index + VISIBLE_WEEKS).reduce((sum, value) => sum + value, 0);
+    const height = weekHeights.slice(index, index + visibleWeekCount).reduce((sum, value) => sum + value, 0);
     const viewport = get("calendarViewport"), weeks = get("calendarWeeks");
     const extraHeight = viewport.firstElementChild.offsetHeight + viewport.offsetHeight - viewport.clientHeight;
-    // Keep the last pair reachable when the current pair is taller than it.
-    const lastHeight = weekHeights.slice(-VISIBLE_WEEKS).reduce((sum, value) => sum + value, 0);
+    // Keep the last window reachable when the current window is taller than it.
+    const lastHeight = weekHeights.slice(-visibleWeekCount).reduce((sum, value) => sum + value, 0);
     const padding = Math.max(0, height - lastHeight) + "px";
     if (height > viewport.clientHeight) weeks.style.paddingBottom = padding;
     const value = Math.round((height + extraHeight) * 1000) / 1000 + "px";
@@ -160,7 +167,7 @@ const HomeCalendar = (() => {
   // Прокручивает календарь к началу выбранной недели.
   // Использует `Math.max`, `Math.min`, `fitViewport`.
   function scrollToIndex(index) {
-    index = Math.max(0, Math.min(index, weekTops.length - VISIBLE_WEEKS));
+    index = Math.max(0, Math.min(index, maxWeekIndex()));
     fitViewport(index);
     get("calendarViewport").scrollTo({ top: Math.min(maxScroll(), weekTops[index] || 0), behavior: "auto" });
     updateHeading();
@@ -176,12 +183,12 @@ const HomeCalendar = (() => {
     // ResizeObserver restores the same week after content or window size changes.
     if ([...get("calendarWeeks").children].some((row, i) => Math.abs(row.getBoundingClientRect().height - weekHeights[i]) > .1)) return;
     if (viewport.scrollTop > maxScroll() + 1) viewport.scrollTop = maxScroll();
-    const index = weekIndex(viewport.scrollTop);
+    const index = Math.min(weekIndex(viewport.scrollTop), maxWeekIndex());
     fitViewport(index);
     scrollAnchor = { index, offset: viewport.scrollTop - (weekTops[index] || 0) };
-    const first = new Date(range.weeks[index] + "T00:00:00Z"), last = shiftDays(new Date(range.weeks[Math.min(index + VISIBLE_WEEKS - 1, range.weeks.length - 1)] + "T00:00:00Z"), 6);
+    const first = new Date(range.weeks[index] + "T00:00:00Z"), last = shiftDays(new Date(range.weeks[index + visibleWeekCount - 1] + "T00:00:00Z"), 6);
     const horizontal = viewport.scrollWidth > viewport.clientWidth ? ", влево и вправо" : "";
-    viewport.setAttribute("aria-label", "Две недели календаря: " + fullDate.format(first) + " — " + fullDate.format(last) + " Прокручивай вверх и вниз" + horizontal + "; Home — начало, End — конец.");
+    viewport.setAttribute("aria-label", "Календарь: " + fullDate.format(first) + " — " + fullDate.format(last) + " Прокручивай вверх и вниз" + horizontal + "; Home — начало, End — конец.");
     const sameMonth = first.getUTCMonth() === last.getUTCMonth() && first.getUTCFullYear() === last.getUTCFullYear();
     get("calendarTitle").textContent = sameMonth ? monthName.format(first) + " " + first.getUTCFullYear() :
       monthName.format(first) + (first.getUTCFullYear() !== last.getUTCFullYear() ? " " + first.getUTCFullYear() : "") + " — " + monthName.format(last) + " " + last.getUTCFullYear();
@@ -193,7 +200,49 @@ const HomeCalendar = (() => {
   // Поиск по ключам поддерживает пропущенные закрытые недели прошлого.
   function scrollToWeek(date) {
     const key = dateKey(monday(date)), index = range.weeks.findIndex(week => week >= key);
-    scrollToIndex(index < 0 ? range.weeks.length - VISIBLE_WEEKS : index);
+    scrollToIndex(index < 0 ? maxWeekIndex() : index);
+  }
+
+  // Расширяет или сворачивает область просмотра календаря целыми неделями.
+  // Сохраняет верхнюю неделю, пока она доступна в выбранном размере.
+  function resizeCalendar(count) {
+    count = Math.max(DEFAULT_VISIBLE_WEEKS, Math.min(count, MAX_VISIBLE_WEEKS));
+    if (count === visibleWeekCount) return;
+    const viewport = get("calendarViewport");
+    const first = new Date(range.weeks[weekIndex(viewport.scrollTop)] + "T00:00:00Z");
+    expandedThrough = count > DEFAULT_VISIBLE_WEEKS ? dateKey(shiftDays(first, (count - 1) * 7)) : undefined;
+    visibleWeekCount = count;
+    viewport.classList.toggle("is-expanded", count > DEFAULT_VISIBLE_WEEKS);
+    get("calendarResize").setAttribute("aria-valuenow", String(count));
+    show();
+  }
+
+  // Подключает перетаскивание разделителя, клавиатуру и сброс размера.
+  // Захватывает указатель на время жеста, включая перетаскивание пальцем.
+  function bindResizeHandle(handle) {
+    let drag;
+    handle.setAttribute("aria-valuemin", String(DEFAULT_VISIBLE_WEEKS));
+    handle.setAttribute("aria-valuemax", String(MAX_VISIBLE_WEEKS));
+    handle.setAttribute("aria-valuenow", String(visibleWeekCount));
+    handle.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      handle.setPointerCapture(event.pointerId);
+      handle.focus({ preventScroll: true });
+      drag = { pointerId: event.pointerId, y: event.clientY, count: visibleWeekCount };
+    });
+    handle.addEventListener("pointermove", (event) => {
+      if (drag?.pointerId !== event.pointerId) return;
+      const distance = event.clientY - drag.y;
+      resizeCalendar(drag.count + Math.sign(distance) * Math.round(Math.abs(distance) / RESIZE_STEP));
+    });
+    handle.addEventListener("lostpointercapture", () => { drag = undefined; });
+    handle.addEventListener("dblclick", () => resizeCalendar(DEFAULT_VISIBLE_WEEKS));
+    handle.addEventListener("keydown", (event) => {
+      const counts = { ArrowUp: visibleWeekCount - 1, ArrowDown: visibleWeekCount + 1, Home: DEFAULT_VISIBLE_WEEKS, End: MAX_VISIBLE_WEEKS };
+      if (!Object.hasOwn(counts, event.key)) return;
+      event.preventDefault();
+      resizeCalendar(counts[event.key]);
+    });
   }
 
   // Собирает строки календаря под заголовками клиентов.
@@ -589,7 +638,7 @@ const HomeCalendar = (() => {
     if (Array.isArray(nextEvents)) events = nextEvents;
     if (Array.isArray(nextInvoicePlans)) invoicePlans = nextInvoicePlans;
     const stickers = typeof CalendarStickers === "undefined" ? null : CalendarStickers;
-    const nextRange = calendarRange(now, orders, events, invoicePlans, showHistory, stickers?.weeks());
+    const nextRange = calendarRange(now, orders, events, invoicePlans, showHistory, stickers?.weeks(), visibleWeekCount, expandedThrough);
     if (builtFor !== dateKey(nextRange.today) || !range || range.weeks.join() !== nextRange.weeks.join()) {
       const viewport = get("calendarViewport"), index = weekIndex(viewport.scrollTop);
       const visibleWeek = range ? new Date(range.weeks[index] + "T00:00:00Z") : nextRange.today;
@@ -678,6 +727,8 @@ const HomeCalendar = (() => {
     get("calendarToday").addEventListener("click", () => { show(); scrollToWeek(range.today); });
     get("calendarEarlier").addEventListener("click", () => { scrollToIndex(weekIndex(viewport.scrollTop) - 1); });
     get("calendarLater").addEventListener("click", () => { scrollToIndex(weekIndex(viewport.scrollTop) + 1); });
+    const handle = get("calendarResize");
+    if (handle) bindResizeHandle(handle);
     const history = get("calendarHistory");
     if (history) history.addEventListener("change", () => {
       showHistory = history.checked;
@@ -688,7 +739,7 @@ const HomeCalendar = (() => {
     viewport.addEventListener("keydown", (event) => {
       if (event.target === viewport && (event.key === "Home" || event.key === "End")) {
         event.preventDefault();
-        scrollToIndex(event.key === "Home" ? 0 : weekTops.length - VISIBLE_WEEKS);
+        scrollToIndex(event.key === "Home" ? 0 : maxWeekIndex());
       }
     });
     // Refit the viewport when either the week rows or the visible width change.

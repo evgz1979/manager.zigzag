@@ -749,6 +749,11 @@ h2 { font-size: 13px; font-weight: 600; }
 .calendar-weekdays > .weekend { color: light-dark(#aaa, #a5b3ac); }
 .calendar-weekdays > .calendar-sunday, .calendar-event-next-days > .calendar-sunday { color: light-dark(#c62828, #ffa09e); font-weight: 700; }
 .calendar-viewport { --calendar-weekdays-height: 23px; height: calc(2 * (var(--calendar-week-height) + 14px) + var(--calendar-weekdays-height)); overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory; scroll-padding-top: var(--calendar-weekdays-height); scrollbar-width: thin; overflow-anchor: none; }
+.calendar-viewport.is-expanded { overscroll-behavior-y: auto; }
+.calendar-resize { display: grid; place-items: center; height: 24px; border-bottom: 1px solid light-dark(#dedede, #394741); border-radius: 0 0 5px 5px; cursor: ns-resize; touch-action: none; user-select: none; }
+.calendar-resize::before { content: ""; width: 32px; height: 4px; border-radius: 2px; background: light-dark(#a3a3a3, #75857c); }
+.calendar-resize:hover, .calendar-resize:active { background: light-dark(#eef3f0, #26342e); }
+.calendar-resize:focus-visible { outline: 2px solid var(--accent-solid); outline-offset: -2px; }
 .calendar-viewport:focus, .calendar-week-content:focus { outline: none; }
 .calendar-week { position: relative; min-height: calc(var(--calendar-week-height) + var(--calendar-header-extra, 14px)); scroll-snap-align: start; }
 .calendar-viewport.is-dragging-sticker { scroll-snap-type: none; }

@@ -22,6 +22,22 @@ const activeOrderDays = (order) =>
 
 Непосредственные вызовы: `Object.keys(order.calendar_events || {}).filter`, `Object.keys`.
 
+<a id="symbol-bindResizeHandle"></a>
+
+## bindResizeHandle
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function bindResizeHandle(handle)
+```
+
+Подключает перетаскивание разделителя, клавиатуру и сброс размера.
+
+Захватывает указатель на время жеста, включая перетаскивание пальцем.
+
+Непосредственные вызовы: `handle.setAttribute`, `String`, `handle.addEventListener`.
+
 <a id="symbol-calendarRange"></a>
 
 ## calendarRange
@@ -29,12 +45,12 @@ const activeOrderDays = (order) =>
 [static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
 
 ```javascript
-function calendarRange(now = new Date(), calendarOrders = [], freeEvents = [], plans = [], history = false, stickerWeeks = [])
+function calendarRange(now = new Date(), calendarOrders = [], freeEvents = [], plans = [], history = false, stickerWeeks = [], visibleCount = DEFAULT_VISIBLE_WEEKS, expandedThrough)
 ```
 
 Выбирает недели календаря с учётом событий, планов и стикеров.
 
-Текущая и будущие недели непрерывны; прошлые без видимых записей доступны в истории.
+Добавляет будущие недели для открытого размера сетки; закрытое прошлое доступно в истории.
 
 Непосредственные вызовы: `moscowDate`, `monday`, `dateKey`, `Set`, `shiftDays`, `visibleOrderWeeks`, `include`, `["day", "week"].includes`, `pendingRecord`, `[...past].sort`, `weeks.push`.
 
@@ -116,11 +132,11 @@ const dateKey = (date) =>
 function fitViewport(index)
 ```
 
-Подгоняет высоту окна календаря под две полные недели.
+Подгоняет высоту окна календаря под выбранное число полных недель.
 
 Учитывает закреплённые подписи дней и высоту горизонтальной полосы прокрутки.
 
-Непосредственные вызовы: `weekHeights.slice(index, index + VISIBLE_WEEKS).reduce`, `weekHeights.slice`, `get`, `weekHeights.slice(-VISIBLE_WEEKS).reduce`, `Math.max`, `Math.round`.
+Непосредственные вызовы: `weekHeights.slice(index, index + visibleWeekCount).reduce`, `weekHeights.slice`, `get`, `weekHeights.slice(-visibleWeekCount).reduce`, `Math.max`, `Math.round`.
 
 Прямые присваивания полям/свойствам: `weeks.style.paddingBottom`, `viewport.style.height`.
 
@@ -152,9 +168,25 @@ const maxScroll = () =>
 
 Вычисляет максимальную прокрутку календарного контейнера.
 
-Использует `Math.max`, `Math.min`, `get`.
+Учитывает текущее число видимых недель и реальную высоту области прокрутки.
 
-Непосредственные вызовы: `Math.max`, `Math.min`, `get`.
+Непосредственные вызовы: `Math.max`, `Math.min`, `get`, `maxWeekIndex`.
+
+<a id="symbol-maxWeekIndex"></a>
+
+## maxWeekIndex
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `ArrowFunctionExpression`.
+
+```javascript
+const maxWeekIndex = () =>
+```
+
+Возвращает последний индекс, с которого помещается выбранное число недель.
+
+Использует измеренные строки календаря.
+
+Непосредственные вызовы: `Math.max`.
 
 <a id="symbol-measureWeeks"></a>
 
@@ -342,6 +374,22 @@ function renderWeekOrders()
 
 Прямые присваивания полям/свойствам: `list.dataset.signature`, `item.dataset.orderKey`, `item.className`, `link.className`, `markers.className`, `markers.innerHTML`, `title.className`, `object.className`, `slot.type`, `slot.className`, `item.dataset.groupKey`, `markers.hidden`, `link.href`, `link.dataset.calendarOrder`, `link.querySelector(".calendar-order-title").textContent`, `object.textContent`, `object.hidden`, `slot.disabled`, `empty.className`, `empty.textContent`, `list.parentElement.scrollTop`.
 
+<a id="symbol-resizeCalendar"></a>
+
+## resizeCalendar
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function resizeCalendar(count)
+```
+
+Расширяет или сворачивает область просмотра календаря целыми неделями.
+
+Сохраняет верхнюю неделю, пока она доступна в выбранном размере.
+
+Непосредственные вызовы: `Math.max`, `Math.min`, `get`, `Date`, `weekIndex`, `dateKey`, `shiftDays`, `viewport.classList.toggle`, `get("calendarResize").setAttribute`, `String`, `show`.
+
 <a id="symbol-scrollToIndex"></a>
 
 ## scrollToIndex
@@ -356,7 +404,7 @@ function scrollToIndex(index)
 
 Использует `Math.max`, `Math.min`, `fitViewport`.
 
-Непосредственные вызовы: `Math.max`, `Math.min`, `fitViewport`, `get("calendarViewport").scrollTo`, `get`, `maxScroll`, `updateHeading`.
+Непосредственные вызовы: `Math.max`, `Math.min`, `maxWeekIndex`, `fitViewport`, `get("calendarViewport").scrollTo`, `get`, `maxScroll`, `updateHeading`.
 
 <a id="symbol-scrollToWeek"></a>
 
@@ -372,7 +420,7 @@ function scrollToWeek(date)
 
 Поиск по ключам поддерживает пропущенные закрытые недели прошлого.
 
-Непосредственные вызовы: `dateKey`, `monday`, `range.weeks.findIndex`, `scrollToIndex`.
+Непосредственные вызовы: `dateKey`, `monday`, `range.weeks.findIndex`, `scrollToIndex`, `maxWeekIndex`.
 
 <a id="symbol-shiftDays"></a>
 
@@ -404,7 +452,7 @@ function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date())
 
 Подключает обработчики событий к существующим элементам компонента.
 
-Непосредственные вызовы: `Array.isArray`, `nextOrders.filter`, `calendarRange`, `stickers?.weeks`, `dateKey`, `range.weeks.join`, `nextRange.weeks.join`, `get`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `shiftDays`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
+Непосредственные вызовы: `Array.isArray`, `nextOrders.filter`, `calendarRange`, `stickers?.weeks`, `dateKey`, `range.weeks.join`, `nextRange.weeks.join`, `get`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `shiftDays`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
 
 Прямые присваивания полям/свойствам: `row.className`, `row.dataset.week`, `orderCell.className`, `orderCell.style.gridArea`, `content.className`, `list.className`, `free.className`, `spacer.className`, `cell.className`, `add.type`, `add.className`, `add.dataset.calendarEvent`, `add.dataset.calendarFree`, `add.textContent`, `weekCell.className`, `weekCell.style.gridArea`, `weekLabel.className`, `weekLabel.textContent`, `cell.style.gridArea`, `label.dateTime`, `label.textContent`, `viewport.scrollTop`.
 
@@ -508,7 +556,7 @@ function updateHeading()
 
 В доступное имя добавляет подсказку о горизонтальной прокрутке, когда сетка шире окна.
 
-Непосредственные вызовы: `get`, `[...get("calendarWeeks").children].some`, `maxScroll`, `weekIndex`, `fitViewport`, `Date`, `shiftDays`, `Math.min`, `viewport.setAttribute`, `fullDate.format`, `first.getUTCMonth`, `last.getUTCMonth`, `first.getUTCFullYear`, `last.getUTCFullYear`, `monthName.format`.
+Непосредственные вызовы: `get`, `[...get("calendarWeeks").children].some`, `maxScroll`, `Math.min`, `weekIndex`, `maxWeekIndex`, `fitViewport`, `Date`, `shiftDays`, `viewport.setAttribute`, `fullDate.format`, `first.getUTCMonth`, `last.getUTCMonth`, `first.getUTCFullYear`, `last.getUTCFullYear`, `monthName.format`.
 
 Прямые присваивания полям/свойствам: `viewport.scrollTop`, `get("calendarTitle").textContent`, `get("calendarEarlier").disabled`, `get("calendarLater").disabled`.
 
@@ -560,9 +608,7 @@ function weekIndex(top)
 
 Находит неделю, соответствующую текущей позиции прокрутки.
 
-Использует `Math.min`, `Math.max`.
-
-Непосредственные вызовы: `Math.min`, `Math.max`.
+Возвращает индекс измеренной строки до подгонки высоты нового окна.
 
 <a id="symbol-weekNumber"></a>
 
