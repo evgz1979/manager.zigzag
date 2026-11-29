@@ -218,7 +218,7 @@ const HomeCalendar = (() => {
   }
 
   // Подключает перетаскивание разделителя, клавиатуру и сброс размера.
-  // Захватывает указатель на время жеста, включая перетаскивание пальцем.
+  // Захватывает указатель без выделения текста, в том числе при перетаскивании пальцем.
   function bindResizeHandle(handle) {
     let drag;
     handle.setAttribute("aria-valuemin", String(DEFAULT_VISIBLE_WEEKS));
@@ -226,6 +226,7 @@ const HomeCalendar = (() => {
     handle.setAttribute("aria-valuenow", String(visibleWeekCount));
     handle.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
       handle.setPointerCapture(event.pointerId);
       handle.focus({ preventScroll: true });
       drag = { pointerId: event.pointerId, y: event.clientY, count: visibleWeekCount };
