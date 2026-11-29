@@ -106,7 +106,10 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Не удалось отправить календарь");
-      notify(result.todo_messages ? "Календарь и списки To-do отправлены в Telegram" : "Общий календарь отправлен в Telegram");
+      const sent = ["Календарь"];
+      if (result.todo_messages) sent.push("списки To-do");
+      if (result.sticker_messages) sent.push("стикеры");
+      notify(sent.length === 1 ? "Общий календарь отправлен в Telegram" : new Intl.ListFormat("ru").format(sent) + " отправлены в Telegram");
     } catch (error) {
       notify(error instanceof TypeError ? "Нет подтверждения отправки. Проверь Telegram перед повтором" : error.message, true, {label: "Настроить бота", run: openSettings});
     } finally {

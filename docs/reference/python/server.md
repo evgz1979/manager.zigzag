@@ -138,9 +138,9 @@ def receive_calendar_telegram(self):
 
 Проверяет общий снимок календаря перед подтверждённой отправкой боту.
 
-При недопустимом состоянии возбуждает ValueError.
+Добавляет задачи и стикеры за период загруженного PNG под общей блокировкой отправки.
 
-Непосредственные вызовы: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `self.send_json`, `self.headers.get_all`, `len`, `re.fullmatch`, `ValueError`, `int`, `urllib.parse.parse_qs`, `query.get`, `telegram_calendar.SEND_LOCK.acquire`, `self.connection.settimeout`, `self.rfile.read`, `telegram_calendar.validate_image`, `order_store().database.exists`, `order_store`, `calendar_todos.digest`, `listed_orders`, `telegram_calendar.send`, `str`, `telegram_calendar.SEND_LOCK.release`.
+Непосредственные вызовы: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `self.send_json`, `self.headers.get_all`, `len`, `re.fullmatch`, `ValueError`, `int`, `urllib.parse.parse_qs`, `query.get`, `telegram_calendar.SEND_LOCK.acquire`, `self.connection.settimeout`, `self.rfile.read`, `telegram_calendar.validate_image`, `order_store().database.exists`, `order_store`, `listed_orders`, `calendar_todos.digest`, `calendar_stickers.digest`, `telegram_calendar.send`, `str`, `telegram_calendar.SEND_LOCK.release`.
 
 Явные исключения: `ValueError`.
 
@@ -1928,14 +1928,14 @@ def send_calendar_command():
 
 Собирает и отправляет календарь для команды бота без браузера пользователя.
 
-Возвращает `telegram_calendar.send(image, start, DATA_DIR, through=through, todo_text=calendar_todos.digest(snapshot, start, through))`.
+Использует одну сводку и общий период для PNG, задач и стикеров.
 
-Непосредственные вызовы: `datetime.now`, `listed_orders`, `calendar_delivery.period`, `calendar_delivery.render`, `telegram_calendar.send`, `calendar_todos.digest`.
+Непосредственные вызовы: `datetime.now`, `listed_orders`, `calendar_delivery.period`, `calendar_delivery.render`, `telegram_calendar.send`, `calendar_todos.digest`, `calendar_stickers.digest`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-telegram_calendar.send(image, start, DATA_DIR, through=through, todo_text=calendar_todos.digest(snapshot, start, through))
+telegram_calendar.send(image, start, DATA_DIR, through=through, todo_text=calendar_todos.digest(snapshot, start, through), sticker_text=calendar_stickers.digest(snapshot, start, through))
 ```
 
 <a id="symbol-serve"></a>

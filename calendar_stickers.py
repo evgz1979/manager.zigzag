@@ -1,5 +1,6 @@
 """Movable notes over the interactive calendar grid."""
 import time
+from datetime import date, timedelta
 
 import local_metadata
 from calendar_events import CalendarEvents
@@ -25,6 +26,17 @@ def listed(store):
         schema(db)
         return [dict(row) for row in db.execute(
             "SELECT * FROM calendar_stickers WHERE deleted=0 AND version=1 ORDER BY updated,id")]
+
+
+# Собирает тексты сохранённых стикеров за период снимка Telegram.
+# Сортирует их по неделе и положению, сохраняя переносы текста.
+def digest(snapshot, start, through=None):
+    end = through or (date.fromisoformat(start) + timedelta(days=13)).isoformat()
+    notes = sorted(
+        (note for note in snapshot.get('calendar_stickers', [])
+         if not note.get('deleted') and start <= note['week'] <= end and note['text'].strip()),
+        key=lambda note: (note['week'], note['y'], note['x'], note['id']))
+    return '\n\n'.join(['Стикеры', *(note['text'] for note in notes)]) if notes else ''
 
 
 # Читает один стикер по UUID для разрешения конфликта в редакторе.

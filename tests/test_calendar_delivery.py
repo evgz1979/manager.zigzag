@@ -44,6 +44,8 @@ class CalendarDeliveryTests(unittest.TestCase):
                  self.snapshot(orders=[self.order(deadline_weeks=['2026-10-12'], calendar_week_events={'2026-10-12':'Older'})]),
                  self.snapshot(orders=[{**empty, 'calendar_events': None}])]
         expected = [('2026-10-19' if index in {2,6,7,9} else '2026-10-26', '2026-11-08') for index in range(len(cases))]
+        cases.append(self.snapshot(calendar_stickers=[{'week': '2026-10-19', 'text': 'Стикер прошлой недели'}]))
+        expected.append(('2026-10-26', '2026-11-08'))
         for group in ['calendar_events', 'calendar_invoice_plans']:
             for period in ['day', 'week']:
                 for flags, retained in [({'is_completed': 1}, False), ({'is_inactive': 1}, False),
@@ -145,13 +147,31 @@ class CalendarCommandTests(unittest.TestCase):
             self.assertGreater(db.execute('SELECT count(*) FROM metadata_history').fetchone()[0],0)
 
     def test_only_exact_original_private_human_command_and_plain_tasks_continue(self):
-        foreign = message(11,text='/calendar',chat=99)
+        foreign = message(11,text='/cal',chat=99)
         bot = message(12,text='/calendar',**{'from':{'id':42,'is_bot':True}})
         group = message(13,text='/calendar'); group['message']['chat']['type']='group'
-        edited = {'update_id':14,'edited_message':message(text='/calendar')['message']}
-        inbox.ingest(self.store,'123456','42',[foreign,bot,group,edited,message(15,text='/calendar extra'),message(16,text='/start'),message(17,text='Обычная задача')])
+        edited = {'update_id':14,'edited_message':message(text='/cal')['message']}
+        caption = message(15, caption='/cal')
+        del caption['message']['text']
+        inbox.ingest(self.store,'123456','42',[foreign,bot,group,edited,caption,message(16,text='/calendar extra'),
+                                              message(17,text='/cal extra'),message(18,text='Обычная задача')])
         self.assertEqual(self.records(),[])
         self.assertEqual([item['text'] for item in inbox.items(self.store)],['Обычная задача'])
+
+    def test_cal_uses_the_same_queue_and_never_replays_the_same_message(self):
+        first = message(text='/cal')
+        second = message(11, text='/calendar', message_id=8)
+        self.assertEqual(inbox.ingest(self.store, '123456', '42', [first, second]), 0)
+        with patch.object(telegram, 'bot_api') as reply:
+            sender = unittest.mock.Mock(return_value={'ok': True})
+            commands.process(self.store, self.base, sender)
+            commands.process(self.store, self.base, sender)
+            inbox.ingest(self.store, '123456', '42', [first, second, message(12, text='/cal', message_id=8)])
+            commands.process(self.store, self.base, sender)
+            self.assertEqual(sender.call_count, 2)
+            reply.assert_not_called()
+        self.assertEqual(sorted((row['message_id'], row['state']) for row in self.records()), [(7, 'complete'), (8, 'complete')])
+        self.assertEqual(inbox.items(self.store), [])
 
     def test_lock_busy_waits_pending_and_failed_or_interrupted_send_never_retries(self):
         inbox.ingest(self.store,'123456','42',[message(text='/calendar')])

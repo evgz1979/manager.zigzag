@@ -117,7 +117,7 @@ def ingest(store, bot, chat, updates):
 
 Фиксирует полученные сообщения и курсор в одной транзакции без дублей.
 
-Работает с таблицами metadata_records, metadata_settings.
+Команды /calendar и /cal создают запрос календаря по одному и тому же протоколу.
 
 Непосредственные вызовы: `isinstance`, `any`, `type`, `update.get`, `ValueError`, `MetadataStore(store).connect`, `MetadataStore`, `db.commit`, `db.execute`, `cursor`, `sorted`, `message.get`, `recipient.get`, `str`, `sender.get`, `message.get('text', '').strip`, `calendar_commands.enqueue`, `text.lstrip().startswith`, `text.lstrip`, `enumerate`, `text.splitlines`, `text_line.strip`, `db.execute('SELECT * FROM metadata_records WHERE kind=? AND path=?', (KIND, path)).fetchone`, `decode`, `uuid5`, `json.dumps`.
 

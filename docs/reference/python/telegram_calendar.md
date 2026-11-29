@@ -194,14 +194,14 @@ config
 [telegram_calendar.py](../../../telegram_calendar.py) · `function`.
 
 ```python
-def send(image, start, data_dir, *, now=None, todo_text='', through=None):
+def send(image, start, data_dir, *, now=None, todo_text='', sticker_text='', through=None):
 ```
 
-Отправляет общий PNG и последующие тексты с последовательными подтверждениями.
+Отправляет PNG, задачи и стикеры в этом порядке и проверяет каждый ответ Telegram.
 
-При недопустимом состоянии возбуждает ValueError, TelegramError.
+Возвращает число подтверждённых сообщений по каждому тексту и останавливается при ошибке.
 
-Непосредственные вызовы: `validate_image`, `current_week`, `timedelta`, `week.isoformat`, `end.isoformat`, `(week - timedelta(days=7)).isoformat`, `ValueError`, `settings`, `datetime.fromisoformat(start).date`, `datetime.fromisoformat`, `uuid4`, `chunks.append`, `f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode`, `chunks.extend`, `f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="{filename}"\r\nContent-Type: image/png\r\n\r\n'.encode`, `f'\r\n--{boundary}--\r\n'.encode`, `urllib.request.Request`, `b''.join`, `api_request`, `isinstance`, `type`, `result.get`, `TelegramError`, `through.isoformat`, `message_parts`, `time.sleep`, `bot_api`, `message.get`.
+Непосредственные вызовы: `validate_image`, `current_week`, `timedelta`, `week.isoformat`, `end.isoformat`, `(week - timedelta(days=7)).isoformat`, `ValueError`, `settings`, `datetime.fromisoformat(start).date`, `datetime.fromisoformat`, `uuid4`, `chunks.append`, `f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode`, `chunks.extend`, `f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="{filename}"\r\nContent-Type: image/png\r\n\r\n'.encode`, `f'\r\n--{boundary}--\r\n'.encode`, `urllib.request.Request`, `b''.join`, `api_request`, `isinstance`, `type`, `result.get`, `TelegramError`, `through.isoformat`, `message_parts`, `time.sleep`, `bot_api`, `message.get`, `', '.join`, `confirmed.append`.
 
 Явные исключения: `ValueError`, `TelegramError`.
 

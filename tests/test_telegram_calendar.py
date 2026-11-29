@@ -7,8 +7,10 @@ from pathlib import Path
 import tempfile
 import unittest
 import urllib.error
+from uuid import uuid4
 from unittest.mock import patch
 
+import calendar_stickers
 import telegram_calendar as telegram
 import test_server as fixtures
 
@@ -56,30 +58,39 @@ class TelegramCalendarTests(unittest.TestCase):
 
     def test_digest_follows_single_png_in_order_with_unicode_limits_and_no_parse_mode(self):
         text = 'Смотри ту-ду\n' + '😀 <задача> & *текст*\n' * 900
+        stickers = 'Стикеры\n\n' + '🟨 <заметка> & *текст*\n' * 380
         calls = []
         def send_request(request, **kwargs):
             calls.append(request)
             return {'message_id': len(calls)}
         with patch.object(telegram, 'api_request', side_effect=send_request), patch.object(telegram.time, 'sleep'):
-            result = telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text=text)
+            result = telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text=text, sticker_text=stickers)
         self.assertTrue(calls[0].full_url.endswith('/sendDocument'))
         self.assertEqual(sum(request.full_url.endswith('/sendDocument') for request in calls), 1)
         messages = [json.loads(request.data) for request in calls[1:]]
         self.assertTrue(all(request.full_url.endswith('/sendMessage') for request in calls[1:]))
-        self.assertEqual(''.join(item['text'] for item in messages), text)
+        split = result['todo_messages']
+        self.assertEqual(''.join(item['text'] for item in messages[:split]), text)
+        self.assertEqual(''.join(item['text'] for item in messages[split:]), stickers)
         self.assertTrue(all(len(item['text'].encode('utf-16-le')) // 2 <= 4000 and 'parse_mode' not in item and item['chat_id'] == '-123456' for item in messages))
-        self.assertEqual(result['todo_messages'], len(messages))
+        self.assertGreater(result['sticker_messages'], 1)
+        self.assertEqual(split + result['sticker_messages'], len(messages))
 
     def test_png_failure_never_sends_digest_and_partial_text_failure_never_retries(self):
         with patch.object(telegram, 'api_request', side_effect=telegram.TelegramError('Нет подтверждения')) as post, patch.object(telegram.time, 'sleep'):
             with self.assertRaises(telegram.TelegramError):
-                telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text='Задача')
+                telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text='Задача', sticker_text='Стикер')
             post.assert_called_once()
         with patch.object(telegram, 'api_request', side_effect=[{'message_id': 1}, {'message_id': 2}, telegram.TelegramError('Нет подтверждения')]) as post, patch.object(telegram.time, 'sleep'):
             with self.assertRaisesRegex(telegram.TelegramError, 'PNG отправлен.*To-do: 1'):
-                telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text='я' * 9000)
+                telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text='я' * 9000, sticker_text='Стикер')
             self.assertEqual(post.call_count, 3)
             self.assertEqual(sum(call.args[0].full_url.endswith('/sendDocument') for call in post.call_args_list), 1)
+        with patch.object(telegram, 'api_request', side_effect=[{'message_id': 1}, {'message_id': 2},
+                {'message_id': 3}, {'message_id': None}]) as post, patch.object(telegram.time, 'sleep'):
+            with self.assertRaisesRegex(telegram.TelegramError, 'PNG отправлен.*To-do: 1, со стикерами: 1'):
+                telegram.send(PNG, '2026-10-26', self.data, now=NOW, todo_text='Задача', sticker_text='я' * 9000)
+            self.assertEqual(post.call_count, 4)
 
     def test_errors_never_leak_token_or_retry_ambiguous_send(self):
         for error in (urllib.error.URLError(f'https://api.telegram.org/bot{TOKEN}'),
@@ -152,6 +163,35 @@ class TelegramCalendarHTTPTests(unittest.TestCase):
     folder = fixtures.ManagerTests.folder
     file = fixtures.ManagerTests.file
     http = fixtures.ManagerTests.http
+
+    def test_button_and_command_read_the_same_saved_sticker_text_for_the_snapshot_period(self):
+        manager = fixtures.manager
+        store = manager.order_store()
+        for week, x, y, body, deleted in [
+            ('2026-10-12', 0, 0, 'Старая', False), ('2026-10-19', 100, 50, 'Предыдущая', False),
+            ('2026-10-26', 50, 90, 'Ниже', False), ('2026-10-26', 90, 50, 'Справа', False),
+            ('2026-10-26', 50, 50, '  Первый текст\r\nВторая строка <и> 🟨', False),
+            ('2026-11-02', 10, 10, 'Следующая', False), ('2026-11-02', 10, 10, ' \n ', False),
+            ('2026-11-02', 10, 10, 'Удалена', True), ('2026-11-09', 0, 0, 'Будущая', False),
+        ]:
+            record = calendar_stickers.save(store, {'id': str(uuid4()), 'revision': 0, 'week': week,
+                                                    'text': body, 'x': x, 'y': y, 'deleted': False})
+            if deleted:
+                calendar_stickers.save(store, {**record, 'deleted': True})
+        before = calendar_stickers.listed(store)
+        text = '  Первый текст\nВторая строка <и> 🟨\n\nСправа\n\nНиже\n\nСледующая'
+        headers = {'Content-Type': 'image/png', 'X-Manager-Calendar': '1'}
+        with patch.object(manager.telegram_calendar, 'send', return_value={'ok': True, 'sticker_messages': 1}) as send:
+            for query, expected in [('start=2026-10-26', 'Стикеры\n\n' + text),
+                                    ('start=2026-10-19&through=2026-11-08', 'Стикеры\n\nПредыдущая\n\n' + text)]:
+                self.assertEqual(self.http('/api/calendar-telegram?' + query, 'POST', PNG, headers)[0], 200)
+                self.assertEqual(send.call_args.kwargs['sticker_text'], expected)
+                self.assertNotIn('todo_text', send.call_args.kwargs)
+            with patch.object(manager.calendar_delivery, 'period', return_value=('2026-10-19', '2026-11-08')), \
+                    patch.object(manager.calendar_delivery, 'render', return_value=PNG):
+                manager.send_calendar_command()
+            self.assertEqual(send.call_args.kwargs['sticker_text'], 'Стикеры\n\nПредыдущая\n\n' + text)
+        self.assertEqual(calendar_stickers.listed(store), before)
 
     def test_extended_period_is_forwarded_and_duplicate_end_is_rejected(self):
         headers = {'Content-Type':'image/png', 'X-Manager-Calendar':'1'}

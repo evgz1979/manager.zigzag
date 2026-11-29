@@ -96,6 +96,7 @@
       {
         "path": "calendar_stickers.py",
         "symbols": [
+          {"name": "digest", "type": "function", "anchor": "symbol-digest"},
           {"name": "listed", "type": "function", "anchor": "symbol-listed"},
           {"name": "read", "type": "function", "anchor": "symbol-read"},
           {"name": "save", "type": "function", "anchor": "symbol-save"},

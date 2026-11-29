@@ -157,11 +157,11 @@ Apple Calendar читает изменения через свойства ко�
 
 Для команды [ingest](reference/python/telegram_inbox.md#symbol-ingest) в одной SQL-транзакции сохраняет запрос и getUpdates cursor. [enqueue](reference/python/telegram_calendar_commands.md#symbol-enqueue) связывает UUID с ботом, личным чатом и message_id; повтор доставки не создаёт новую отправку. [process](reference/python/telegram_calendar_commands.md#symbol-process) переводит `pending → sending → complete/failed`. Незавершённое `sending` после перезапуска автоматически не отправляется снова.
 
-Одна `SEND_LOCK` сериализует кнопку и команду. Сначала подтверждённый `sendDocument`, затем части `sendMessage`. Каждый ответ проверяется; ошибка после PNG сообщает частичный результат. Идемпотентность приёма команды не равна гарантии exactly-once внешнего Bot API: после обрыва нельзя безопасно повторять неопределённый результат.
+Кнопка и команды `/calendar` и `/cal` используют одну `SEND_LOCK`. [Сводка стикеров](reference/python/calendar_stickers.md#symbol-digest) берёт сохранённые непустые листки между `start` и `through` и сортирует по неделе, вертикальной и горизонтальной координатам. [Отправка](reference/python/telegram_calendar.md#symbol-send) подтверждает PNG, затем части задач и части стикеров. Ошибка прерывает отправку и сообщает число подтверждённых текстов. Журнал команды защищает от повторной обработки сообщения Telegram.
 
 ## Inbox Telegram и файловая папка Inbox
 
-Это разные источники. [poll](reference/python/telegram_inbox.md#symbol-poll) принимает сообщения бота, [ingest](reference/python/telegram_inbox.md#symbol-ingest) делит допустимый человеческий текст по непустым строкам и фиксирует задачи с курсором без дублей. `/calendar` распознаётся отдельно в настроенном личном чате.
+Это разные источники. [poll](reference/python/telegram_inbox.md#symbol-poll) принимает сообщения бота, [ingest](reference/python/telegram_inbox.md#symbol-ingest) делит допустимый человеческий текст по непустым строкам и фиксирует задачи с курсором без дублей. `/calendar` и `/cal` распознаются отдельно в настроенном личном чате.
 
 [snapshot](reference/python/inbox_folder.md#symbol-snapshot) только считает непосредственные видимые обычные файлы `#inbox`/`# inbox`, исключая ссылки. Неоднозначность и ошибка обозначают недоступность счётчика. Кнопка вызывает прежний `/api/open` с точным путём; файл не становится задачей Telegram и папка автоматически не создаётся.
 

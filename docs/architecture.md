@@ -74,7 +74,7 @@ flowchart TD
 | Активность | `client_activity.py`, `object_activity.py`, `event_relevance.py` | Разные уровни неактивности; состояние события не заменяет состояние клиента |
 | Задачи | `order_todos.py`, `supplier_purchases.py` | Вложенные задачи и закупки из исходных заказов |
 | Календарь | `order_calendar.py`, `order_deadlines.py`, `calendar_events.py`, `calendar_layout.py`, `calendar_stickers.py` | Сроки, события, отметки и стикеры над веб-сеткой |
-| Telegram | `telegram_calendar.py`, `calendar_delivery.py`, `calendar_todos.py`, `telegram_inbox.py`, `telegram_calendar_commands.py` | Получение, устойчивая команда, общий PNG и задачи |
+| Telegram | `telegram_calendar.py`, `calendar_delivery.py`, `calendar_todos.py`, `telegram_inbox.py`, `telegram_calendar_commands.py` | Получение сообщений, устойчивые команды, отправка PNG, задач и стикеров |
 | Деньги | `invoices.py`, `invoice_documents.py`, `invoice_discovery.py`, `reconciliations.py` | Счета, платежные планы, PDF, вложения и назначения сверкам |
 | Файловые операции | `order_folders.py`, `order_creation.py`, `event_folders.py`, `folder_rename.py`, `file_trash.py`, `event_trash.py`, `object_years.py`, `object_move.py`, `order_nas_archive.py` | Создание, намерения, сверка содержимого при переносе, журналы и архив заказов на NAS |
 | Просмотр | `icloud_access.py`, `thumbnail_cache.py`, `sketches.py`, `spreadsheet_preview.py`, `image_reports.py`, Swift | Ограниченное чтение и производные изображения/PDF |
@@ -145,7 +145,7 @@ UUID отвечает за идентичность сущности, путь �
 | `order_todo_worker` | Каталог вложенных задач, событие явного обновления и цикл 5 минут |
 | `client_activity_worker` | Индекс активности клиентов и объектов; в SQLite-режиме файловая синхронизация ограничена реализацией адаптера |
 | `mobile_sync_worker` | Поток создаётся исторически, но сразу возвращается при `DATABASE_ONLY = True` |
-| `telegram_inbox.worker` | Получение сообщений, курсор, задачи Inbox и выполнение запросов `/calendar` |
+| `telegram_inbox.worker` | Получение сообщений, курсор, задачи Inbox и выполнение запросов `/calendar` и `/cal` |
 | `thumbnail_cache.supervise` | Контроль отдельного процесса миниатюр с низким приоритетом и его завершения |
 | `recovery_backup.worker` | Ежедневная по Москве ZIP-копия, повтор после ошибки и состояние на главной |
 

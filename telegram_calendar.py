@@ -212,9 +212,11 @@ def current_week(now=None):
     return today - timedelta(days=today.weekday())
 
 
-# Отправляет общий PNG и последующие тексты с последовательными подтверждениями.
-# При недопустимом состоянии возбуждает ValueError, TelegramError.
-def send(image, start, data_dir, *, now=None, todo_text='', through=None):
+# Отправляет PNG, задачи и стикеры в этом порядке и проверяет каждый ответ Telegram.
+# Возвращает число подтверждённых сообщений по каждому тексту и останавливается при ошибке.
+def send(image, start, data_dir, *, now=None, todo_text='', sticker_text='', through=None):
+    from calendar_todos import message_parts
+
     validate_image(image)
     week = current_week(now)
     end = week + timedelta(days=13)
@@ -240,17 +242,21 @@ def send(image, start, data_dir, *, now=None, todo_text='', through=None):
     if not isinstance(result, dict) or type(result.get("message_id")) is not int:
         raise TelegramError("Telegram не подтвердил отправку. Проверь чат перед повтором")
     response = {"ok": True, "start": start, "through": through.isoformat()}
-    if todo_text:
-        from calendar_todos import message_parts
+    confirmed = []
+    for key, label, body in (('todo_messages', 'To-do', todo_text), ('sticker_messages', 'со стикерами', sticker_text)):
+        if not body:
+            continue
         sent = 0
         try:
-            for text in message_parts(todo_text):
+            for text in message_parts(body):
                 time.sleep(1.05)
                 message = bot_api(token, 'sendMessage', {'chat_id': chat, 'text': text, 'link_preview_options': {'is_disabled': True}})
                 if not isinstance(message, dict) or type(message.get('message_id')) is not int:
                     raise TelegramError('Telegram не подтвердил сообщение')
                 sent += 1
         except TelegramError:
-            raise TelegramError(f'PNG отправлен. Подтверждено сообщений To-do: {sent}; дальнейшая отправка остановлена. Проверь Telegram перед повтором') from None
-        response['todo_messages'] = sent
+            counts = ', '.join([*confirmed, f'{label}: {sent}'])
+            raise TelegramError(f'PNG отправлен. Подтверждено сообщений {counts}. Отправка остановлена. Проверь Telegram перед повтором') from None
+        confirmed.append(f'{label}: {sent}')
+        response[key] = sent
     return response

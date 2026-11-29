@@ -9,7 +9,7 @@
 | [calendar_delivery.py](python/calendar_delivery.md) | `calendar_todos.py`, `server.py` | 1 | Нет |
 | [calendar_events.py](python/calendar_events.md) | `calendar_stickers.py`, `server.py` | 5 | Нет |
 | [calendar_layout.py](python/calendar_layout.md) | `order_calendar.py`, `orders.py` | 1 | Нет |
-| [calendar_stickers.py](python/calendar_stickers.md) | `server.py` | 0 | Нет |
+| [calendar_stickers.py](python/calendar_stickers.md) | `server.py` | 1 | Нет |
 | [calendar_todos.py](python/calendar_todos.md) | `server.py`, `telegram_calendar.py` | 3 | Нет |
 | [catalog_groups.py](python/catalog_groups.md) | `folder_structure.py`, `orders.py`, `server.py` | 0 | Нет |
 | [client_activity.py](python/client_activity.md) | `hidden_orders.py`, `object_activity.py`, `server.py`, `supplier_purchases.py` | 2 | Нет |

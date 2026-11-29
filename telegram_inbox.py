@@ -98,7 +98,7 @@ def cursor(db, bot):
 
 
 # Фиксирует полученные сообщения и курсор в одной транзакции без дублей.
-# Работает с таблицами metadata_records, metadata_settings.
+# Команды /calendar и /cal создают запрос календаря по одному и тому же протоколу.
 def ingest(store, bot, chat, updates):
     if (not isinstance(updates, list) or any(not isinstance(update, dict)
             or type(update.get("update_id")) is not int or update["update_id"] < 0 for update in updates)):
@@ -121,7 +121,7 @@ def ingest(store, bot, chat, updates):
                         and type(message.get("message_id")) is int and message["message_id"] > 0
                         and type(message.get("date")) is int and message["date"] > 0
                         and isinstance(text, str)):
-                    if message.get('text', '').strip() == '/calendar':
+                    if message.get('text', '').strip() in {'/calendar', '/cal'}:
                         calendar_commands.enqueue(db, bot, chat, message)
                     if text.lstrip().startswith('/'):
                         offset = update['update_id'] + 1

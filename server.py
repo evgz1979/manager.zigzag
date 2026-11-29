@@ -1062,7 +1062,7 @@ def caldav_orders():
 
 
 # Собирает и отправляет календарь для команды бота без браузера пользователя.
-# Возвращает `telegram_calendar.send(image, start, DATA_DIR, through=through, todo_text=calendar_todos.digest(snapshot, start, through))`.
+# Использует одну сводку и общий период для PNG, задач и стикеров.
 def send_calendar_command():
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc)
@@ -1070,7 +1070,8 @@ def send_calendar_command():
     start, through = calendar_delivery.period(snapshot, now)
     image = calendar_delivery.render(snapshot, APP_DIR, DATA_DIR, now)
     return telegram_calendar.send(image, start, DATA_DIR, through=through,
-                                  todo_text=calendar_todos.digest(snapshot, start, through))
+                                  todo_text=calendar_todos.digest(snapshot, start, through),
+                                  sticker_text=calendar_stickers.digest(snapshot, start, through))
 
 
 # Собирает список заказов выбранного объекта по сохранённому каталогу.
@@ -2019,7 +2020,7 @@ class ManagerHandler(BaseHTTPRequestHandler):
             self.send_json({'error':'Не удалось сохранить файл: '+str(error)},500)
 
     # Проверяет общий снимок календаря перед подтверждённой отправкой боту.
-    # При недопустимом состоянии возбуждает ValueError.
+    # Добавляет задачи и стикеры за период загруженного PNG под общей блокировкой отправки.
     def receive_calendar_telegram(self):
         self.close_connection = True
         acquired = False
@@ -2064,15 +2065,19 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 raise ValueError('Некорректный период календаря')
             telegram_calendar.validate_image(image)
             # No new database, files or cloud scans just to send a calendar.
-            todo_text = calendar_todos.digest(listed_orders(), start, through[0] if through else None) if order_store().database.exists() else ''
-            options = {'todo_text': todo_text} if todo_text else {}
-            if through:
-                options['through'] = through[0]
+            end = through[0] if through else None
+            options = {'through': end} if through else {}
+            if order_store().database.exists():
+                snapshot = listed_orders()
+                if todo_text := calendar_todos.digest(snapshot, start, end):
+                    options['todo_text'] = todo_text
+                if sticker_text := calendar_stickers.digest(snapshot, start, end):
+                    options['sticker_text'] = sticker_text
             self.send_json(telegram_calendar.send(image, start, DATA_DIR, **options))
         except telegram_calendar.TelegramError as error:
             self.send_json({'error': str(error)}, 502)
         except sqlite3.Error:
-            self.send_json({'error': 'Не удалось прочитать To-do. Снимок не отправлен; попробуй позже'}, 503)
+            self.send_json({'error': 'Не удалось прочитать задачи и стикеры. Снимок не отправлен, попробуй позже'}, 503)
         except ValueError as error:
             self.send_json({'error': str(error)}, 400)
         except (BrokenPipeError, ConnectionResetError):

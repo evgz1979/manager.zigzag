@@ -6,9 +6,31 @@
 
 Movable notes over the interactive calendar grid.
 
-Импорты Python, включая локальные: `calendar_events`, `local_metadata`, `order_calendar`, `orders`, `time`.
+Импорты Python, включая локальные: `calendar_events`, `datetime`, `local_metadata`, `order_calendar`, `orders`, `time`.
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
+
+<a id="symbol-digest"></a>
+
+## digest
+
+[calendar_stickers.py](../../../calendar_stickers.py) · `function`.
+
+```python
+def digest(snapshot, start, through=None):
+```
+
+Собирает тексты сохранённых стикеров за период снимка Telegram.
+
+Сортирует их по неделе и положению, сохраняя переносы текста.
+
+Непосредственные вызовы: `(date.fromisoformat(start) + timedelta(days=13)).isoformat`, `date.fromisoformat`, `timedelta`, `sorted`, `snapshot.get`, `note.get`, `note['text'].strip`, `'\n\n'.join`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+'\n\n'.join(['Стикеры', *(note['text'] for note in notes)]) if notes else ''
+```
 
 <a id="symbol-listed"></a>
 
