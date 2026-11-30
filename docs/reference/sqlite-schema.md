@@ -36,6 +36,12 @@ ALTER TABLE calendar_events ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 0
 [schema](python/calendar_events.md#symbol-schema)
 
 ```sql
+ALTER TABLE calendar_events ADD COLUMN is_important INTEGER NOT NULL DEFAULT 0
+```
+
+[schema](python/calendar_events.md#symbol-schema)
+
+```sql
 ALTER TABLE calendar_events ADD COLUMN is_inactive INTEGER NOT NULL DEFAULT 0
 ```
 
@@ -54,7 +60,7 @@ CREATE TABLE IF NOT EXISTS calendar_events (
         created REAL NOT NULL, updated REAL NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         color TEXT NOT NULL DEFAULT 'gray', is_inactive INTEGER NOT NULL DEFAULT 0,
         is_completed INTEGER NOT NULL DEFAULT 0, is_trip INTEGER NOT NULL DEFAULT 0,
-        comment TEXT NOT NULL DEFAULT '')
+        comment TEXT NOT NULL DEFAULT '', is_important INTEGER NOT NULL DEFAULT 0)
 ```
 
 ## calendar_stickers.py

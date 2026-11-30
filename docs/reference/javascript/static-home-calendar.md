@@ -334,7 +334,7 @@ function renderFreeEvents()
 
 Значок и UUID открывают общее окно просмотра; название, узлы и фокус сохраняются.
 
-Непосредственные вызовы: `get`, `row.querySelector`, `Date`, `events.filter`, `JSON.stringify`, `area.contains`, `Map`, `[...area.querySelectorAll(".has-event")].map`, `area.querySelectorAll`, `Set`, `shiftDays`, `dateKey`, `weekNumber`, `fullDate.format`, `add.setAttribute`, `weekly.filter`, `existing.get`, `document.createElement`, `button.setAttribute`, `showTripMark`, `button.removeAttribute`, `Boolean`, `event.comment.trim`, `button.classList.toggle`, `button.insertAdjacentHTML`, `[0, 1].includes`, `["gray", "red", "orange", "yellow", "green", "blue", "purple"].includes`, `button.classList.contains`, `column.insertBefore`, `retained.add`, `existing.values`, `retained.has`, `button.remove`, `(focused.isConnected ? focused : area.querySelector(".calendar-free-add:not(:disabled)") || get("calendarViewport")).focus`, `area.querySelector`.
+Непосредственные вызовы: `get`, `row.querySelector`, `Date`, `events.filter`, `JSON.stringify`, `area.contains`, `Map`, `[...area.querySelectorAll(".has-event")].map`, `area.querySelectorAll`, `Set`, `shiftDays`, `dateKey`, `weekNumber`, `fullDate.format`, `add.setAttribute`, `weekly.filter`, `existing.get`, `document.createElement`, `button.setAttribute`, `showImportantMark`, `showTripMark`, `button.removeAttribute`, `Boolean`, `event.comment.trim`, `button.classList.toggle`, `button.insertAdjacentHTML`, `[0, 1].includes`, `["gray", "red", "orange", "yellow", "green", "blue", "purple"].includes`, `button.classList.contains`, `column.insertBefore`, `retained.add`, `existing.values`, `retained.has`, `button.remove`, `(focused.isConnected ? focused : area.querySelector(".calendar-free-add:not(:disabled)") || get("calendarViewport")).focus`, `area.querySelector`.
 
 Прямые присваивания полям/свойствам: `area.dataset.signature`, `add.dataset.calendarDate`, `add.dataset.calendarPeriod`, `add.disabled`, `button.type`, `button.className`, `button.dataset.calendarEvent`, `button.dataset.calendarFree`, `button.textContent`, `button.dataset.calendarComment`, `button.dataset.calendarColor`, `button.dataset.calendarDate`, `button.dataset.calendarPeriod`, `button.disabled`, `area.parentElement.scrollTop`.
 
@@ -352,7 +352,7 @@ function renderInvoicePlans()
 
 Обращается к DOM текущего документа или переданного контейнера.
 
-Непосредственные вызовы: `Map`, `['incoming', 'outgoing'].includes`, `dateKey`, `monday`, `Date`, `byDate.has`, `byDate.set`, `byDate.get(key).push`, `byDate.get`, `get("calendarWeeks").querySelectorAll`, `get`, `JSON.stringify`, `area.contains`, `[...area.querySelectorAll('.calendar-invoice-plan')].map`, `area.querySelectorAll`, `area.querySelector`, `Object.values(targets).map`, `Object.values`, `Set`, `existing.get`, `document.createElement`, `new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format`, `Intl.NumberFormat`, `link.classList.toggle`, `link.setAttribute`, `link.replaceChildren`, `showTripMark`, `showTodoMark`, `Boolean`, `encodeURIComponent`, `fullDate.format`, `shiftDays`, `[payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join`, `[payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter`, `before.get`, `target.insertBefore`, `before.set`, `retained.add`, `existing.values`, `retained.has`, `link.remove`, `(focused.isConnected ? focused : get('calendarViewport')).focus`, `sizeInvoicePlanHeaders`.
+Непосредственные вызовы: `Map`, `['incoming', 'outgoing'].includes`, `dateKey`, `monday`, `Date`, `byDate.has`, `byDate.set`, `byDate.get(key).push`, `byDate.get`, `get("calendarWeeks").querySelectorAll`, `get`, `JSON.stringify`, `area.contains`, `[...area.querySelectorAll('.calendar-invoice-plan')].map`, `area.querySelectorAll`, `area.querySelector`, `Object.values(targets).map`, `Object.values`, `Set`, `existing.get`, `document.createElement`, `new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format`, `Intl.NumberFormat`, `link.classList.toggle`, `link.setAttribute`, `link.replaceChildren`, `showImportantMark`, `showTripMark`, `showTodoMark`, `Boolean`, `encodeURIComponent`, `fullDate.format`, `shiftDays`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter`, `before.get`, `target.insertBefore`, `before.set`, `retained.add`, `existing.values`, `retained.has`, `link.remove`, `(focused.isConnected ? focused : get('calendarViewport')).focus`, `sizeInvoicePlanHeaders`.
 
 Прямые присваивания полям/свойствам: `area.dataset.signature`, `link.className`, `link.type`, `link.dataset.invoicePlan`, `link.dataset.operation`, `link.dataset.calendarDate`, `link.dataset.calendarPeriod`, `value.className`, `value.textContent`, `caption.className`, `caption.textContent`, `link.href`, `link.dataset.calendarOrder`, `link.dataset.calendarPlanEdit`, `link.title`.
 
@@ -455,6 +455,24 @@ function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date())
 Непосредственные вызовы: `Array.isArray`, `nextOrders.filter`, `calendarRange`, `stickers?.weeks`, `dateKey`, `range.weeks.join`, `nextRange.weeks.join`, `get`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `shiftDays`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
 
 Прямые присваивания полям/свойствам: `row.className`, `row.dataset.week`, `orderCell.className`, `orderCell.style.gridArea`, `content.className`, `list.className`, `free.className`, `spacer.className`, `cell.className`, `add.type`, `add.className`, `add.dataset.calendarEvent`, `add.dataset.calendarFree`, `add.textContent`, `weekCell.className`, `weekCell.style.gridArea`, `weekLabel.className`, `weekLabel.textContent`, `cell.style.gridArea`, `label.dateTime`, `label.textContent`, `viewport.scrollTop`.
+
+<a id="symbol-showImportantMark"></a>
+
+## showImportantMark
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function showImportantMark(element, marked, content = element)
+```
+
+Обрамляет важный текст календаря знаками >>> и <<<.
+
+Переносит подготовленное содержимое в рамку до добавления остальных значков.
+
+Непосредственные вызовы: `element.classList.toggle`, `document.createElement`, `frame.children[1].append`, `content.append`.
+
+Прямые присваивания полям/свойствам: `frame.className`, `frame.innerHTML`.
 
 <a id="symbol-showTodoMark"></a>
 
@@ -574,9 +592,9 @@ function updateOrderEvent(slot, order, key, period, periodLabel, content = slot)
 
 Сохраняет идентичность кнопки; пустой текст не открывает меню сохранённого события.
 
-Непосредственные вызовы: `Boolean`, `Array.isArray`, `order.deadline_weeks.includes`, `["trip", "watch_todos", "inactive", "completed"].map`, `[flags[1] && "Смотри ту-ду", flags[3] && "Выполнено", flags[0] && "Выезд", flags[2] && "Неактуально",
-      unselected && "Отметка недели снята", text ? "Изменить событие: " + text : "Добавить событие", order.title || order.path, periodLabel].filter(Boolean).join`, `[flags[1] && "Смотри ту-ду", flags[3] && "Выполнено", flags[0] && "Выезд", flags[2] && "Неактуально",
-      unselected && "Отметка недели снята", text ? "Изменить событие: " + text : "Добавить событие", order.title || order.path, periodLabel].filter`, `JSON.stringify`, `showTripMark`, `showTodoMark`, `slot.classList.toggle`, `slot.setAttribute`, `slot.removeAttribute`.
+Непосредственные вызовы: `Boolean`, `Array.isArray`, `order.deadline_weeks.includes`, `["trip", "watch_todos", "inactive", "completed"].map`, `order.calendar_important?.[period]?.includes`, `[important && "Важно !", flags[1] && "Смотри ту-ду", flags[3] && "Выполнено", flags[0] && "Выезд", flags[2] && "Неактуально",
+      unselected && "Отметка недели снята", text ? "Изменить событие: " + text : "Добавить событие", order.title || order.path, periodLabel].filter(Boolean).join`, `[important && "Важно !", flags[1] && "Смотри ту-ду", flags[3] && "Выполнено", flags[0] && "Выезд", flags[2] && "Неактуально",
+      unselected && "Отметка недели снята", text ? "Изменить событие: " + text : "Добавить событие", order.title || order.path, periodLabel].filter`, `JSON.stringify`, `showImportantMark`, `showTripMark`, `showTodoMark`, `slot.classList.toggle`, `slot.setAttribute`, `slot.removeAttribute`.
 
 Прямые присваивания полям/свойствам: `slot.dataset.eventSignature`, `slot.dataset.calendarEvent`, `slot.dataset.calendarDate`, `slot.dataset.calendarPeriod`, `slot.dataset.calendarColor`, `content.textContent`.
 

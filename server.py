@@ -2540,6 +2540,15 @@ class ManagerHandler(BaseHTTPRequestHandler):
             elif route == "/api/invoice-plan-calendar-trip":
                 self.send_json(invoice_store().save_plan_calendar_trip(payload))
                 return
+            elif route == "/api/order-calendar-important":
+                self.send_json(order_store().save_calendar_important(payload))
+                return
+            elif route == "/api/calendar-important":
+                self.send_json(calendar_events.CalendarEvents(order_store()).set_important(payload))
+                return
+            elif route == "/api/invoice-plan-calendar-important":
+                self.send_json(invoice_store().save_plan_calendar_important(payload))
+                return
             elif route == "/api/calendar-inactive":
                 self.send_json(calendar_events.CalendarEvents(order_store()).set_inactive(payload))
                 return

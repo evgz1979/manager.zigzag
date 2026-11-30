@@ -7,7 +7,7 @@
 | [caldav.py](python/caldav.md) | `remote_access.py`, `server.py` | 1 | Нет |
 | [caldav_events.py](python/caldav_events.md) | `caldav.py` | 1 | Нет |
 | [calendar_delivery.py](python/calendar_delivery.md) | `calendar_todos.py`, `server.py` | 1 | Нет |
-| [calendar_events.py](python/calendar_events.md) | `calendar_stickers.py`, `server.py` | 5 | Нет |
+| [calendar_events.py](python/calendar_events.md) | `calendar_stickers.py`, `server.py` | 6 | Нет |
 | [calendar_layout.py](python/calendar_layout.md) | `order_calendar.py`, `orders.py` | 1 | Нет |
 | [calendar_stickers.py](python/calendar_stickers.md) | `server.py` | 1 | Нет |
 | [calendar_todos.py](python/calendar_todos.md) | `server.py`, `telegram_calendar.py` | 3 | Нет |

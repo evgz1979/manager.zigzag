@@ -91,11 +91,13 @@ class FreeCalendarTests(unittest.TestCase):
             local_metadata.audit(db, 'calendar_events')
         old = self.events.get(identity)
         self.assertEqual((old['comment'], old['revision'], old['text'], old['is_trip']), ('', 7, 'Прежнее', 1))
+        self.assertEqual(old['is_important'], 0)
         changed = self.events.save(self.payload(old, comment='Добавлено'))
         self.events.save(self.payload(changed, comment='Правка'))
         with self.store.connect() as db:
             history = [json.loads(row[0]) for row in db.execute("SELECT data FROM metadata_history WHERE entity='calendar_events'")]
         self.assertEqual([row['comment'] for row in history], ['', 'Добавлено'])
+        self.assertEqual([row['is_important'] for row in history], [0, 0])
 
     def test_daily_soft_delete_and_undo_reject_stale_and_unknown_events(self):
         original = self.payload()

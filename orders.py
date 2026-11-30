@@ -145,6 +145,7 @@ class OrderStore:
         result["calendar_completed"] = order_calendar.read_completed(result["extra_blocks"])
         result["calendar_trip"] = order_calendar.read_trip(result["extra_blocks"])
         result["calendar_watch_todos"] = order_calendar.read_watch_todos(result["extra_blocks"])
+        result["calendar_important"] = order_calendar.read_important(result["extra_blocks"])
         result["calendar_colors"] = order_calendar.read_colors(result["extra_blocks"])
         result["calendar_week_events"] = order_calendar.read(result["extra_blocks"], "week")
         result["deadline_comments"] = result["calendar_week_events"]  # Old browser/API compatibility, never stored separately.
@@ -389,7 +390,13 @@ class OrderStore:
     # Восстанавливает удалённое событие вместе с его прежними отметками.
     # Формирует возвращаемое значение из проверенного локального состояния.
     def restore_calendar_event(self, payload):
-        return self._save_extra_block(payload, lambda blocks: order_calendar.restore(blocks, payload.get('date'), payload.get('text'), payload.get('is_inactive'), payload.get('period', 'day'), payload.get('color'), payload.get('is_completed', False), payload.get('is_trip', False), payload.get('is_watch_todos', None if order_calendar.WATCH_TODOS_BLOCK in blocks else False)), update_time=False)
+        return self._save_extra_block(payload, lambda blocks: order_calendar.restore(
+            blocks, payload.get('date'), payload.get('text'), payload.get('is_inactive'),
+            payload.get('period', 'day'), payload.get('color'), payload.get('is_completed', False),
+            payload.get('is_trip', False),
+            watch_todos=payload.get('is_watch_todos', None if order_calendar.WATCH_TODOS_BLOCK in blocks else False),
+            important=payload.get('is_important', None if order_calendar.IMPORTANT_BLOCK in blocks else False)),
+            update_time=False)
 
     # Меняет цвет выбранного события заказа с проверкой версии.
     # При недопустимом состоянии возбуждает ValueError.
@@ -417,6 +424,12 @@ class OrderStore:
     # Формирует возвращаемое значение из проверенного локального состояния.
     def save_calendar_watch_todos(self, payload):
         return self._save_extra_block(payload, lambda blocks: order_calendar.set_watch_todos(blocks, payload.get("date"), payload.get("is_watch_todos"), payload.get("period", "day")), update_time=False)
+
+    # Сохраняет важность выбранного события заказа.
+    # Проверяет UUID/revision и пишет историю без изменения даты сортировки.
+    def save_calendar_important(self, payload):
+        return self._save_extra_block(payload, lambda blocks: order_calendar.set_important(
+            blocks, payload.get("date"), payload.get("is_important"), payload.get("period", "day")), update_time=False)
 
     # Переносит событие заказа вместе с его независимыми отметками.
     # Формирует возвращаемое значение из проверенного локального состояния.
@@ -451,6 +464,8 @@ class OrderStore:
                 order_calendar.mark_trip_contract(db)
             if self.database_only and order_calendar.WATCH_TODOS_BLOCK in blocks:
                 order_calendar.mark_watch_todos_contract(db)
+            if self.database_only and order_calendar.IMPORTANT_BLOCK in blocks:
+                order_calendar.mark_important_contract(db)
             if self.database_only and order_calendar.COLORS_BLOCK in blocks:
                 db.execute("INSERT INTO metadata_settings VALUES ('order_calendar_colors','1') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
             if self.database_only and order_calendar.WEEK_BLOCK in blocks:

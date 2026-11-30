@@ -23,7 +23,7 @@ def schema(db):
         created REAL NOT NULL, updated REAL NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         color TEXT NOT NULL DEFAULT 'gray', is_inactive INTEGER NOT NULL DEFAULT 0,
         is_completed INTEGER NOT NULL DEFAULT 0, is_trip INTEGER NOT NULL DEFAULT 0,
-        comment TEXT NOT NULL DEFAULT '')""")
+        comment TEXT NOT NULL DEFAULT '', is_important INTEGER NOT NULL DEFAULT 0)""")
     if "color" not in {row[1] for row in db.execute("PRAGMA table_info(calendar_events)")}:
         db.execute("ALTER TABLE calendar_events ADD COLUMN color TEXT NOT NULL DEFAULT 'gray'")
     if "is_inactive" not in {row[1] for row in db.execute("PRAGMA table_info(calendar_events)")}:
@@ -40,6 +40,10 @@ def schema(db):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_calendar_events_" + event)
     if "comment" not in {row[1] for row in db.execute("PRAGMA table_info(calendar_events)")}:
         db.execute("ALTER TABLE calendar_events ADD COLUMN comment TEXT NOT NULL DEFAULT ''")
+        for event in ("UPDATE", "DELETE"):
+            db.execute("DROP TRIGGER IF EXISTS metadata_audit_calendar_events_" + event)
+    if "is_important" not in {row[1] for row in db.execute("PRAGMA table_info(calendar_events)")}:
+        db.execute("ALTER TABLE calendar_events ADD COLUMN is_important INTEGER NOT NULL DEFAULT 0")
         for event in ("UPDATE", "DELETE"):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_calendar_events_" + event)
     local_metadata.audit(db, "calendar_events")
@@ -89,11 +93,12 @@ class CalendarEvents:
     def record(row):
         return dict(row) if row is not None else None
 
-    # Проверяет период, реальную дату, текст, комментарий и цвет свободного события.
+    # Проверяет дату, текст, комментарий, цвет и независимые отметки события.
     # При недопустимом состоянии возбуждает ValueError.
     @staticmethod
     def validate(row):
-        if row["version"] != 1 or row["color"] not in COLORS or row["is_inactive"] not in (0, 1) or row['is_completed'] not in (0, 1) or row['is_trip'] not in (0, 1):
+        if (row["version"] != 1 or row["color"] not in COLORS or any(
+                row[flag] not in (0, 1) for flag in ("is_inactive", "is_completed", "is_trip", "is_important"))):
             raise ValueError("Событие имеет неизвестный формат и сохранено без изменений")
         order_calendar.block_name(row["period"])
         order_calendar.validate_key(row["date"], row["period"])
@@ -236,6 +241,11 @@ class CalendarEvents:
     # Возвращает `self._set_flag(payload, 'is_trip')`.
     def set_trip(self, payload):
         return self._set_flag(payload, 'is_trip')
+
+    # Меняет только независимую важность свободного события.
+    # Общая транзакция проверяет UUID/revision и сохраняет историю.
+    def set_important(self, payload):
+        return self._set_flag(payload, 'is_important')
 
     # Обрабатывает общий контракт независимой отметки календаря.
     # Работает с таблицами calendar_events.

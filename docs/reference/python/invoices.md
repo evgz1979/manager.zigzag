@@ -727,6 +727,28 @@ def save_plan_calendar_completed(self, payload):
 self._save_plan_calendar_flag(payload, 'is_completed', '_calendar_completed')
 ```
 
+<a id="symbol-InvoiceStore.save_plan_calendar_important"></a>
+
+## InvoiceStore.save_plan_calendar_important
+
+[invoices.py](../../../invoices.py) · `function`.
+
+```python
+def save_plan_calendar_important(self, payload):
+```
+
+Сохраняет важность плана счёта или платежа.
+
+Пишет одну логическую отметку с UUID/revision и историей.
+
+Непосредственные вызовы: `self._save_plan_calendar_flag`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+self._save_plan_calendar_flag(payload, 'is_important', '_calendar_important')
+```
+
 <a id="symbol-InvoiceStore.save_plan_calendar_inactive"></a>
 
 ## InvoiceStore.save_plan_calendar_inactive

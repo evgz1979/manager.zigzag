@@ -26,7 +26,7 @@ const CalendarSnapshot = (() => {
     try {
       for (const amount of element.querySelectorAll(".calendar-plan-amount")) {
         amount.style.fontSize = "";
-        const available = amount.parentElement.clientWidth;
+        const available = amount.clientWidth;
         if (available && amount.scrollWidth > available) amount.style.fontSize = (parseFloat(getComputedStyle(amount).fontSize) * available / amount.scrollWidth * .97) + "px";
       }
       // Expand every internal list, including free events below the orders.

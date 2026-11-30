@@ -2185,6 +2185,48 @@ self.send_json(invoice_store().save_plan_calendar_trip(payload))
 
 Вызовы ветки: `invoice_store().save_plan_calendar_trip`, `invoice_store`.
 
+## POST /api/order-calendar-important
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route == '/api/order-calendar-important'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(order_store().save_calendar_important(payload))
+```
+
+Вызовы ветки: `order_store().save_calendar_important`, `order_store`.
+
+## POST /api/calendar-important
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route == '/api/calendar-important'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(calendar_events.CalendarEvents(order_store()).set_important(payload))
+```
+
+Вызовы ветки: `calendar_events.CalendarEvents(order_store()).set_important`, `calendar_events.CalendarEvents`, `order_store`.
+
+## POST /api/invoice-plan-calendar-important
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route == '/api/invoice-plan-calendar-important'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(invoice_store().save_plan_calendar_important(payload))
+```
+
+Вызовы ветки: `invoice_store().save_plan_calendar_important`, `invoice_store`.
+
 ## POST /api/calendar-inactive
 
 [ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).

@@ -4101,6 +4101,7 @@ function applyCalendarInvoicePlan(saved) {
     is_inactive: saved.data._calendar_inactive || false,
     is_completed: saved.data._calendar_completed ?? false,
     is_trip: saved.data._calendar_trip ?? false,
+    is_important: saved.data._calendar_important === undefined ? false : saved.data._calendar_important,
     is_watch_todos: saved.data._calendar_watch_todos ?? false,
     is_carryover: saved.data._calendar_carryover ?? false,
     is_notified: saved.data._calendar_notified === undefined ? false : saved.data._calendar_notified,
@@ -4147,12 +4148,13 @@ function openCalendarEventMenu(slot, x, y, trigger = slot) {
   const inactive = plan ? order.is_inactive : free ? Boolean(order.is_inactive) : Boolean(order.calendar_inactive?.[period]?.includes(date));
   const completed = plan ? order.is_completed === true : free ? order.is_completed === 1 : Boolean(order.calendar_completed?.[period]?.includes(date));
   const trip = plan ? order.is_trip === true : free ? order.is_trip === 1 : Boolean(order.calendar_trip?.[period]?.includes(date));
+  const important = plan ? order.is_important === true : free ? order.is_important === 1 : Boolean(order.calendar_important?.[period]?.includes(date));
   const watch_todos = plan ? order.is_watch_todos === true : !free && Boolean(order.calendar_watch_todos?.[period]?.includes(date));
   const canColor = !plan && (Boolean(free) || !order.work_supplier && order.calendar_colors !== null);
   const color = free ? order.color : order.calendar_colors?.[period]?.[date];
   const carryover = Boolean(plan) && order.is_carryover === true;
   const notified = Boolean(plan) && order.is_notified === true;
-  state.calendarMenu = { free: Boolean(free), plan: Boolean(plan), path: order.path, id: order.id, revision: order.revision, date, period, inactive, completed, trip, watch_todos, carryover, notified, color, canColor, slot, trigger, sidebar };
+  state.calendarMenu = { free: Boolean(free), plan: Boolean(plan), path: order.path, id: order.id, revision: order.revision, date, period, inactive, completed, trip, important, watch_todos, carryover, notified, color, canColor, slot, trigger, sidebar };
   const menu = $("calendarEventMenu");
   menu.classList.remove("favorite-order-context");
   menu.setAttribute("aria-label", "Действия с событием");
@@ -4185,6 +4187,10 @@ function openCalendarEventMenu(slot, x, y, trigger = slot) {
   });
   $("calendarEventMoveDivider").hidden = Boolean(sidebar);
   $("calendarEventMoves").hidden = Boolean(sidebar);
+  $("calendarEventImportant").hidden = Boolean(sidebar);
+  $("calendarEventImportant").disabled = plan ? order.is_important !== undefined && typeof order.is_important !== "boolean" :
+    free ? ![0, 1].includes(order.is_important ?? 0) : order.calendar_important === null;
+  $("calendarEventImportant").setAttribute("aria-checked", String(important));
   $("calendarEventCompleted").hidden = Boolean(sidebar);
   $("calendarEventTrip").hidden = Boolean(sidebar);
   $("calendarEventInactive").hidden = Boolean(sidebar);
@@ -4255,6 +4261,7 @@ async function toggleCalendarEventFlag(flag) {
     else applyCalendarOrderEvent(saved, menu.revision);
     if (flag === 'completed') notify(menu.completed ? 'Отметка «Выполнено» снята' : 'Отмечено «Выполнено»');
     if (flag === 'trip') notify(menu.trip ? 'Отметка «Выезд» снята' : 'Отмечено «Выезд»');
+    if (flag === 'important') notify(menu.important ? 'Отметка «Важно !» снята' : 'Отмечено «Важно !»');
     if (flag === 'watch_todos') notify(menu.watch_todos ? 'Отметка «Смотри ту-ду» снята' : 'Отмечено «Смотри ту-ду»');
     if (flag === 'carryover') notify(menu.carryover ? 'Платёж возвращён к своей дате' : 'Платёж помещён в перенос слева');
     if (flag === 'notified') notify(menu.notified ? 'Отметка «Сообщил» снята' : 'Отмечено «Сообщил»');
@@ -4276,7 +4283,7 @@ function applyCalendarDeletion(entry, saved, deleted, revision = entry.revision)
     state.calendarInvoicePlans = state.calendarInvoicePlans.filter((plan) => plan.id !== saved.id);
     if (!deleted) state.calendarInvoicePlans.push({ ...entry.originalPlan, revision: saved.revision,
       date: saved.data.date, period: saved.data.period || 'day', operation: saved.data.operation,
-      amount: saved.data.amount, text: saved.data.text || '', is_inactive: saved.data._calendar_inactive || false, is_completed: saved.data._calendar_completed ?? false, is_trip: saved.data._calendar_trip ?? false, is_watch_todos: saved.data._calendar_watch_todos ?? false, is_carryover: saved.data._calendar_carryover ?? false, is_notified: saved.data._calendar_notified === undefined ? false : saved.data._calendar_notified });
+      amount: saved.data.amount, text: saved.data.text || '', is_inactive: saved.data._calendar_inactive || false, is_completed: saved.data._calendar_completed ?? false, is_trip: saved.data._calendar_trip ?? false, is_important: saved.data._calendar_important === undefined ? false : saved.data._calendar_important, is_watch_todos: saved.data._calendar_watch_todos ?? false, is_carryover: saved.data._calendar_carryover ?? false, is_notified: saved.data._calendar_notified === undefined ? false : saved.data._calendar_notified });
   } else if (entry.free) applyFreeCalendarEvent(saved);
   else applyCalendarOrderEvent(saved, revision);
 }
@@ -4290,7 +4297,7 @@ async function restoreCalendarDeletion(entry, revision) {
   ++state.ordersRequest;
   try {
     const route = entry.plan ? '/api/calendar-payment-restore' : entry.free ? '/api/calendar-event-restore' : '/api/order-calendar-event-restore';
-    const saved = await request(route, { path: entry.path || '', id: entry.id, revision, date: entry.date, period: entry.period, text: entry.previous, is_inactive: entry.inactive, is_completed: entry.completed, is_trip: entry.trip, is_watch_todos: entry.watch_todos, color: entry.color });
+    const saved = await request(route, { path: entry.path || '', id: entry.id, revision, date: entry.date, period: entry.period, text: entry.previous, is_inactive: entry.inactive, is_completed: entry.completed, is_trip: entry.trip, is_important: entry.important, is_watch_todos: entry.watch_todos, color: entry.color });
     applyCalendarDeletion(entry, saved, false, revision);
     notify('Удаление отменено');
   } finally {
@@ -4403,9 +4410,10 @@ function openCalendarEvent(slot) {
   const inactive = free ? Boolean(order?.is_inactive) : Boolean(order.calendar_inactive?.[period]?.includes(date));
   const completed = free ? order?.is_completed === 1 : Boolean(order.calendar_completed?.[period]?.includes(date));
   const trip = free ? order?.is_trip === 1 : Boolean(order.calendar_trip?.[period]?.includes(date));
+  const important = free ? order?.is_important === 1 : Boolean(order.calendar_important?.[period]?.includes(date));
   const watch_todos = !free && Boolean(order.calendar_watch_todos?.[period]?.includes(date));
   const color = free ? order?.color : order.calendar_colors?.[period]?.[date];
-  state.calendarEvent = { free: Boolean(free), path: order?.path, id: order?.id || freeCalendarIdentity(), revision: order?.revision || 0, date, period, previous, previousComment, inactive, completed, trip, watch_todos, color, saving: false, conflict: false };
+  state.calendarEvent = { free: Boolean(free), path: order?.path, id: order?.id || freeCalendarIdentity(), revision: order?.revision || 0, date, period, previous, previousComment, inactive, completed, trip, important, watch_todos, color, saving: false, conflict: false };
   $("calendarEventTitle").textContent = period === "week" ? "Событие на неделю" : "Событие календаря";
   $("calendarEventOrder").innerHTML = free ? "Без привязки к заказу" : (order.work_supplier ?
     [escapeHtml(order.title), escapeHtml(order.work_supplier)] :
@@ -4488,6 +4496,7 @@ async function refreshCalendarEvent() {
       edit.inactive = Boolean(order.calendar_inactive?.[edit.period]?.includes(edit.date));
       edit.completed = Boolean(order.calendar_completed?.[edit.period]?.includes(edit.date));
       edit.trip = Boolean(order.calendar_trip?.[edit.period]?.includes(edit.date));
+      edit.important = Boolean(order.calendar_important?.[edit.period]?.includes(edit.date));
       edit.watch_todos = Boolean(order.calendar_watch_todos?.[edit.period]?.includes(edit.date));
       edit.color = order.calendar_colors?.[edit.period]?.[edit.date];
       edit.conflict = false;
@@ -5500,6 +5509,7 @@ $("calendarEventMenu").addEventListener("click", (event) => {
   if (event.target.closest('#calendarEventDelete')) { run(deleteCalendarEventFromMenu); return; }
   if (event.target.closest("#calendarEventInactive")) { run(() => toggleCalendarEventFlag('inactive')); return; }
   if (event.target.closest("#calendarEventCompleted")) { run(() => toggleCalendarEventFlag('completed')); return; }
+  if (event.target.closest("#calendarEventImportant:not(:disabled)")) { run(() => toggleCalendarEventFlag('important')); return; }
   if (event.target.closest("#calendarEventTrip")) { run(() => toggleCalendarEventFlag('trip')); return; }
   if (event.target.closest("#calendarEventWatchTodos:not(:disabled)")) { run(() => toggleCalendarEventFlag('watch_todos')); return; }
   if (event.target.closest("#calendarEventCarryover:not(:disabled)")) { run(() => toggleCalendarEventFlag('carryover')); return; }

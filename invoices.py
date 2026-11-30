@@ -469,6 +469,7 @@ class InvoiceStore:
                                    'revision': row['revision'], 'is_inactive': data.get('_calendar_inactive', False),
                                    'is_completed': data.get('_calendar_completed', False),
                                    'is_trip': data.get('_calendar_trip', False),
+                                   'is_important': data.get('_calendar_important', False),
                                    'is_watch_todos': data.get('_calendar_watch_todos', False),
                                    'is_carryover': data.get('_calendar_carryover', False),
                                    'is_notified': data.get('_calendar_notified', False),
@@ -491,6 +492,11 @@ class InvoiceStore:
     # Возвращает `self._save_plan_calendar_flag(payload, 'is_trip', '_calendar_trip')`.
     def save_plan_calendar_trip(self, payload):
         return self._save_plan_calendar_flag(payload, 'is_trip', '_calendar_trip')
+
+    # Сохраняет важность плана счёта или платежа.
+    # Пишет одну логическую отметку с UUID/revision и историей.
+    def save_plan_calendar_important(self, payload):
+        return self._save_plan_calendar_flag(payload, 'is_important', '_calendar_important')
 
     # Сохраняет ручное размещение плана в переносе слева.
     # Возвращает `self._save_plan_calendar_flag(payload, 'is_carryover', '_calendar_carryover')`.
@@ -532,7 +538,7 @@ class InvoiceStore:
                 raise InvoiceConflict('Платёж в корзине. Восстанови его перед изменением размещения')
             if field == 'is_notified' and data.get('operation') not in ('incoming', 'outgoing'):
                 raise ValueError('Отметка «Сообщил» доступна только у запланированного дохода или расхода')
-            if field == 'is_notified' and data.get('_trash'):
+            if field in ('is_notified', 'is_important') and data.get('_trash'):
                 raise InvoiceConflict('Платёж в корзине. Восстанови его перед изменением отметки')
             db.execute('INSERT INTO invoice_history VALUES (?,?,?,?)', (row['id'], row['revision'], row['data'], time.time()))
             data[key] = value

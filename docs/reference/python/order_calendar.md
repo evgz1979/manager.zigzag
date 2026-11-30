@@ -72,7 +72,7 @@ def _remove_entry(blocks, day, period, *, missing_ok=False):
 
 При недопустимом состоянии возбуждает ValueError.
 
-Непосредственные вызовы: `validate_key`, `read`, `read_inactive`, `read_colors`, `read_completed`, `read_trip`, `read_watch_todos`, `ValueError`, `events.items`, `block_name`, `json.dumps`, `_write_colors`, `colors[period].items`.
+Непосредственные вызовы: `validate_key`, `read`, `read_inactive`, `read_colors`, `read_completed`, `read_trip`, `read_watch_todos`, `read_important`, `any`, `ValueError`, `events.items`, `block_name`, `json.dumps`, `_write_colors`, `colors[period].items`.
 
 Явные исключения: `ValueError`.
 
@@ -80,6 +80,30 @@ def _remove_entry(blocks, day, period, *, missing_ok=False):
 
 ```python
 result
+```
+
+<a id="symbol-_set_event_mark"></a>
+
+## _set_event_mark
+
+[order_calendar.py](../../../order_calendar.py) · `function`.
+
+```python
+def _set_event_mark(blocks, day, marked, period, block, label):
+```
+
+Записывает независимую отметку существующего события.
+
+Проверяет период, логическое значение и весь прежний блок отметок.
+
+Непосредственные вызовы: `block_name`, `unify_weekly_blocks`, `validate_key`, `type`, `ValueError`, `_read_flags`, `read`, `set`, `selected.add`, `selected.discard`, `len`, `json.dumps`, `sorted`.
+
+Явные исключения: `ValueError`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+{**blocks, block: json.dumps({'version': 1, **flags, period: sorted(selected)}, ensure_ascii=False)}
 ```
 
 <a id="symbol-_write_colors"></a>
@@ -178,9 +202,25 @@ def mark_flag_contract(db, field):
 
 Обрабатывает общий контракт независимой отметки календаря.
 
-Передаёт работу `{'is_completed': mark_completion_contract, 'is_inactive': mark_relevance_contract, 'is_trip': mark_trip_contract, 'is_watch_todos': mark_watch_todos_contract, 'is_carryover': calendar_layout.mark_contract}[field]`.
+Записывает признак совместимости для отката в той же транзакции.
 
-Непосредственные вызовы: `{'is_completed': mark_completion_contract, 'is_inactive': mark_relevance_contract, 'is_trip': mark_trip_contract, 'is_watch_todos': mark_watch_todos_contract, 'is_carryover': calendar_layout.mark_contract}[field]`.
+Непосредственные вызовы: `{'is_completed': mark_completion_contract, 'is_inactive': mark_relevance_contract, 'is_trip': mark_trip_contract, 'is_watch_todos': mark_watch_todos_contract, 'is_important': mark_important_contract, 'is_carryover': calendar_layout.mark_contract}[field]`.
+
+<a id="symbol-mark_important_contract"></a>
+
+## mark_important_contract
+
+[order_calendar.py](../../../order_calendar.py) · `function`.
+
+```python
+def mark_important_contract(db):
+```
+
+Отмечает использование сохраняемой важности в базе.
+
+Маркер проверяется перед откатом к старому коду.
+
+Непосредственные вызовы: `local_metadata.schema`, `db.execute`.
 
 <a id="symbol-mark_relevance_contract"></a>
 
@@ -244,7 +284,7 @@ def move(blocks, day, days, period='day'):
 
 При недопустимом состоянии возбуждает ValueError.
 
-Непосредственные вызовы: `block_name`, `unify_weekly_blocks`, `validate_key`, `type`, `ValueError`, `read`, `date.fromisoformat`, `timedelta`, `target_date.isoformat`, `read_inactive`, `read_colors`, `read_completed`, `read_trip`, `read_watch_todos`, `moved.pop`, `json.dumps`, `set`, `selected.remove`, `selected.add`, `sorted`, `entries.pop`, `_write_colors`, `source_date.weekday`, `target_date.weekday`, `order_deadlines.write`, `target_week.isoformat`.
+Непосредственные вызовы: `block_name`, `unify_weekly_blocks`, `validate_key`, `type`, `ValueError`, `read`, `date.fromisoformat`, `timedelta`, `target_date.isoformat`, `read_inactive`, `read_colors`, `read_completed`, `read_trip`, `read_watch_todos`, `read_important`, `any`, `moved.pop`, `json.dumps`, `set`, `selected.remove`, `selected.add`, `sorted`, `entries.pop`, `_write_colors`, `source_date.weekday`, `target_date.weekday`, `order_deadlines.write`, `target_week.isoformat`.
 
 Явные исключения: `ValueError`.
 
@@ -346,6 +386,28 @@ def read_completed(blocks):
 _read_flags(blocks, COMPLETED_BLOCK)
 ```
 
+<a id="symbol-read_important"></a>
+
+## read_important
+
+[order_calendar.py](../../../order_calendar.py) · `function`.
+
+```python
+def read_important(blocks):
+```
+
+Читает отметки важности дневных и недельных событий заказа.
+
+Пустой блок даёт пустые массивы, неизвестный формат даёт None.
+
+Непосредственные вызовы: `_read_flags`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+_read_flags(blocks, IMPORTANT_BLOCK)
+```
+
 <a id="symbol-read_inactive"></a>
 
 ## read_inactive
@@ -443,14 +505,14 @@ _remove_entry(blocks, day, period)
 [order_calendar.py](../../../order_calendar.py) · `function`.
 
 ```python
-def restore(blocks, day, text, inactive, period='day', color=None, completed=False, trip=False, watch_todos=False):
+def restore(blocks, day, text, inactive, period='day', color=None, completed=False, trip=False, watch_todos=False, important=False):
 ```
 
 Возвращает удалённый текст вместе с его отметками, не занимая чужую дату.
 
 При недопустимом состоянии возбуждает ValueError.
 
-Непосредственные вызовы: `ValueError`, `validate_key`, `validate_text`, `type`, `read`, `read_inactive`, `read_colors`, `read_completed`, `read_trip`, `read_watch_todos`, `set_inactive`, `write`, `set_completed`, `set_trip`, `set_watch_todos`, `set_color`.
+Непосредственные вызовы: `ValueError`, `validate_key`, `validate_text`, `any`, `type`, `read`, `read_inactive`, `read_colors`, `read_completed`, `read_trip`, `read_watch_todos`, `read_important`, `set_inactive`, `write`, `set_completed`, `set_trip`, `set_watch_todos`, `set_important`, `set_color`.
 
 Явные исключения: `ValueError`.
 
@@ -506,6 +568,28 @@ def set_completed(blocks, day, completed, period='day'):
 
 ```python
 {**blocks, COMPLETED_BLOCK: json.dumps({'version': 1, **flags, period: sorted(selected)}, ensure_ascii=False)}
+```
+
+<a id="symbol-set_important"></a>
+
+## set_important
+
+[order_calendar.py](../../../order_calendar.py) · `function`.
+
+```python
+def set_important(blocks, day, marked, period='day'):
+```
+
+Меняет только отметку важности у события заказа.
+
+Записывает новую отметку только для существующего события известного формата.
+
+Непосредственные вызовы: `_set_event_mark`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+_set_event_mark(blocks, day, marked, period, IMPORTANT_BLOCK, 'Важно !')
 ```
 
 <a id="symbol-set_inactive"></a>
@@ -568,16 +652,14 @@ def set_watch_todos(blocks, day, marked, period='day'):
 
 Меняет только отметку показа задач у события заказа.
 
-При недопустимом состоянии возбуждает ValueError.
+Передаёт проверку и запись общему обработчику отметок.
 
-Непосредственные вызовы: `block_name`, `unify_weekly_blocks`, `validate_key`, `type`, `ValueError`, `read_watch_todos`, `read`, `set`, `selected.add`, `selected.discard`, `len`, `json.dumps`, `sorted`.
-
-Явные исключения: `ValueError`.
+Непосредственные вызовы: `_set_event_mark`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-{**blocks, WATCH_TODOS_BLOCK: json.dumps({'version': 1, **flags, period: sorted(selected)}, ensure_ascii=False)}
+_set_event_mark(blocks, day, marked, period, WATCH_TODOS_BLOCK, 'Смотри ту-ду')
 ```
 
 <a id="symbol-unify_weekly_blocks"></a>

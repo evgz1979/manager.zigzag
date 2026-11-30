@@ -314,6 +314,28 @@ self.record(row)
 self.record(db.execute('SELECT * FROM calendar_events WHERE id=?', (identity,)).fetchone())
 ```
 
+<a id="symbol-CalendarEvents.set_important"></a>
+
+## CalendarEvents.set_important
+
+[calendar_events.py](../../../calendar_events.py) · `function`.
+
+```python
+def set_important(self, payload):
+```
+
+Меняет только независимую важность свободного события.
+
+Общая транзакция проверяет UUID/revision и сохраняет историю.
+
+Непосредственные вызовы: `self._set_flag`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+self._set_flag(payload, 'is_important')
+```
+
 <a id="symbol-CalendarEvents.set_inactive"></a>
 
 ## CalendarEvents.set_inactive
@@ -368,11 +390,11 @@ self._set_flag(payload, 'is_trip')
 def validate(row):
 ```
 
-Проверяет период, реальную дату, текст, комментарий и цвет свободного события.
+Проверяет дату, текст, комментарий, цвет и независимые отметки события.
 
 При недопустимом состоянии возбуждает ValueError.
 
-Непосредственные вызовы: `ValueError`, `order_calendar.block_name`, `order_calendar.validate_key`, `order_calendar.validate_text`, `validate_comment`.
+Непосредственные вызовы: `any`, `ValueError`, `order_calendar.block_name`, `order_calendar.validate_key`, `order_calendar.validate_text`, `validate_comment`.
 
 Явные исключения: `ValueError`.
 

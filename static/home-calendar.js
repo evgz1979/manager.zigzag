@@ -17,6 +17,18 @@ const HomeCalendar = (() => {
     element.classList.toggle("calendar-trip", marked);
     if (marked) content.insertAdjacentHTML("afterbegin", '<svg class="calendar-trip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 10 2-6h10l2 6M5 10h14a2 2 0 0 1 2 2v6H3v-6a2 2 0 0 1 2-2ZM5 18v3M19 18v3M7 14h.01M17 14h.01"/></svg>');
   }
+  // Обрамляет важный текст календаря знаками >>> и <<<.
+  // Переносит подготовленное содержимое в рамку до добавления остальных значков.
+  function showImportantMark(element, marked, content = element) {
+    element.classList.toggle("calendar-important", marked);
+    if (!marked) return;
+    const frame = document.createElement("span");
+    frame.className = "calendar-important-frame";
+    frame.innerHTML = '<span class="calendar-important-arrow" aria-hidden="true">&gt;&gt;&gt;</span> <span class="calendar-important-value"></span> <span class="calendar-important-arrow" aria-hidden="true">&lt;&lt;&lt;</span>';
+    frame.children[1].append(...content.childNodes);
+    content.append(frame);
+  }
+
   // Добавляет или снимает значок просмотра задач у события заказа.
   // Привязывает кнопку к заказу; значок можно вставить в отдельную подпись.
   function showTodoMark(element, marked, path, content = element) {
@@ -267,7 +279,8 @@ const HomeCalendar = (() => {
     const eventColor = !order.work_supplier && text && order.calendar_colors?.[period]?.[key];
     const unselected = period === "week" && Boolean(text) && Array.isArray(order.deadline_weeks) && !order.deadline_weeks.includes(key);
     const flags = ["trip", "watch_todos", "inactive", "completed"].map(flag => Boolean(text && order["calendar_" + flag]?.[period]?.includes(key)));
-    const label = [flags[1] && "Смотри ту-ду", flags[3] && "Выполнено", flags[0] && "Выезд", flags[2] && "Неактуально",
+    const important = Boolean(text && order.calendar_important?.[period]?.includes(key));
+    const label = [important && "Важно !", flags[1] && "Смотри ту-ду", flags[3] && "Выполнено", flags[0] && "Выезд", flags[2] && "Неактуально",
       unselected && "Отметка недели снята", text ? "Изменить событие: " + text : "Добавить событие", order.title || order.path, periodLabel].filter(Boolean).join(" · ");
     const signature = JSON.stringify([order.path, key, period, label, eventColor]);
     if (slot.dataset.eventSignature === signature) return;
@@ -278,6 +291,7 @@ const HomeCalendar = (() => {
     if (eventColor) slot.dataset.calendarColor = eventColor;
     else delete slot.dataset.calendarColor;
     content.textContent = text;
+    showImportantMark(slot, important, content);
     showTripMark(slot, flags[0], content);
     showTodoMark(slot, flags[1], order.path, content);
     slot.classList.toggle("calendar-inactive", flags[2]);
@@ -319,7 +333,7 @@ const HomeCalendar = (() => {
       const compact = eligible.filter(order => order.calendar_compact === true);
       renderCompactOrders(row.querySelector(".calendar-compact-orders"), compact);
       const weekly = eligible.filter(order => order.calendar_compact !== true);
-      const signature = compact.length + ":" + JSON.stringify(weekly.map((order) => [order.id, order.path, order.title, order.client, order.client_path, order.object, order.is_blue_plus, order.is_dollar, order.is_flagged, order.is_favorite, order.deadline_weeks, order.calendar_events, order.calendar_week_events, order.calendar_inactive, order.calendar_completed, order.calendar_trip, order.calendar_watch_todos, order.calendar_colors]));
+      const signature = compact.length + ":" + JSON.stringify(weekly.map((order) => [order.id, order.path, order.title, order.client, order.client_path, order.object, order.is_blue_plus, order.is_dollar, order.is_flagged, order.is_favorite, order.deadline_weeks, order.calendar_events, order.calendar_week_events, order.calendar_inactive, order.calendar_completed, order.calendar_trip, order.calendar_watch_todos, order.calendar_important, order.calendar_colors]));
       if (list.dataset.signature === signature) continue;
       list.dataset.signature = signature;
       const top = list.parentElement.scrollTop;
@@ -456,7 +470,9 @@ const HomeCalendar = (() => {
             button.dataset.calendarFree = event.id;
             button.setAttribute("aria-haspopup", "menu");
           }
+          const important = event.is_important === 1;
           button.textContent = event.text;
+          showImportantMark(button, important);
           showTripMark(button, event.is_trip === 1);
           button.removeAttribute("title");
           button.removeAttribute("aria-description");
@@ -476,7 +492,7 @@ const HomeCalendar = (() => {
           button.dataset.calendarDate = key;
           button.dataset.calendarPeriod = period;
           button.disabled = event.version !== 1 || (event.comment !== undefined && typeof event.comment !== "string") || ![0, 1].includes(event.is_inactive) || ![0, 1].includes(event.is_completed ?? 0) || ![0, 1].includes(event.is_trip ?? 0) || !["gray", "red", "orange", "yellow", "green", "blue", "purple"].includes(event.color) || add.disabled;
-          button.setAttribute("aria-label", (hasComment ? "Есть комментарий · " : "") + (button.classList.contains("calendar-completed") ? "Выполнено · " : "") + (button.classList.contains("calendar-trip") ? "Выезд · " : "") + (button.classList.contains("calendar-inactive") ? "Неактуально · " : "") + "Изменить событие без заказа: " + event.text + " · " + label);
+          button.setAttribute("aria-label", (important ? "Важно ! · " : "") + (hasComment ? "Есть комментарий · " : "") + (button.classList.contains("calendar-completed") ? "Выполнено · " : "") + (button.classList.contains("calendar-trip") ? "Выезд · " : "") + (button.classList.contains("calendar-inactive") ? "Неактуально · " : "") + "Изменить событие без заказа: " + event.text + " · " + label);
           column.insertBefore(button, add);
           retained.add(button);
         }
@@ -532,6 +548,7 @@ const HomeCalendar = (() => {
         caption.className = 'calendar-plan-caption';
         caption.textContent = plan.path ? plan.title : plan.text || (operation === 'incoming' ? 'поступление' : 'затрата');
         link.replaceChildren(value, caption);
+        showImportantMark(link, plan.is_important === true);
         showTripMark(link, plan.is_trip === true);
         showTodoMark(link, Boolean(plan.path) && plan.is_watch_todos === true, plan.path);
         if (plan.path) {
@@ -540,7 +557,7 @@ const HomeCalendar = (() => {
         } else link.dataset.calendarPlanEdit = plan.id;
         const start = new Date(plan.date + 'T00:00:00Z');
         const periodLabel = plan.period === 'week' ? 'Неделя: ' + fullDate.format(start) + ' — ' + fullDate.format(shiftDays(start, 6)) : fullDate.format(start);
-        const description = [payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join(' · ');
+        const description = [plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join(' · ');
         link.setAttribute('aria-label', description);
         link.title = plan.path ? description : plan.text || '';
         const target = operation === 'outgoing' ? targets.outgoing : targets.incoming, next = before.get(target);
@@ -567,7 +584,7 @@ const HomeCalendar = (() => {
     const previousHeights = weekHeights;
     for (const amount of get('calendarWeeks').querySelectorAll('.calendar-plan-amount')) {
       amount.style.fontSize = '';
-      const available = amount.parentElement.clientWidth;
+      const available = amount.clientWidth;
       if (available && amount.scrollWidth > available) amount.style.fontSize = (parseFloat(getComputedStyle(amount).fontSize) * available / amount.scrollWidth * .97) + 'px';
     }
     for (const row of get('calendarWeeks').children) {

@@ -8,14 +8,14 @@
 
 ## Python
 
-72 файлов; 1029 именованных объявлений.
+72 файлов; 1036 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
 | [caldav.py](python/caldav.md) | 24 |
 | [caldav_events.py](python/caldav_events.md) | 15 |
 | [calendar_delivery.py](python/calendar_delivery.md) | 5 |
-| [calendar_events.py](python/calendar_events.md) | 19 |
+| [calendar_events.py](python/calendar_events.md) | 20 |
 | [calendar_layout.py](python/calendar_layout.md) | 3 |
 | [calendar_stickers.py](python/calendar_stickers.md) | 5 |
 | [calendar_todos.py](python/calendar_todos.md) | 3 |
@@ -41,7 +41,7 @@
 | [invoice_discovery.py](python/invoice_discovery.md) | 6 |
 | [invoice_documents.py](python/invoice_documents.md) | 13 |
 | [invoice_preferences.py](python/invoice_preferences.md) | 10 |
-| [invoices.py](python/invoices.md) | 51 |
+| [invoices.py](python/invoices.md) | 52 |
 | [local_metadata.py](python/local_metadata.md) | 26 |
 | [mobile_sync.py](python/mobile_sync.md) | 24 |
 | [nas_archive.py](python/nas_archive.md) | 7 |
@@ -50,7 +50,7 @@
 | [object_move.py](python/object_move.md) | 26 |
 | [object_orders.py](python/object_orders.md) | 11 |
 | [object_years.py](python/object_years.md) | 4 |
-| [order_calendar.py](python/order_calendar.md) | 31 |
+| [order_calendar.py](python/order_calendar.md) | 35 |
 | [order_creation.py](python/order_creation.md) | 6 |
 | [order_deadlines.py](python/order_deadlines.md) | 15 |
 | [order_document.py](python/order_document.md) | 37 |
@@ -58,7 +58,7 @@
 | [order_links.py](python/order_links.md) | 18 |
 | [order_nas_archive.py](python/order_nas_archive.md) | 11 |
 | [order_todos.py](python/order_todos.md) | 9 |
-| [orders.py](python/orders.md) | 45 |
+| [orders.py](python/orders.md) | 46 |
 | [plotter.py](python/plotter.md) | 8 |
 | [reconciliations.py](python/reconciliations.md) | 19 |
 | [recovery_backup.py](python/recovery_backup.md) | 10 |
@@ -87,7 +87,7 @@
 
 ## JavaScript
 
-28 файлов; 557 именованных объявлений.
+28 файлов; 558 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -99,7 +99,7 @@
 | [static/calendar-telegram.js](javascript/static-calendar-telegram.md) | 6 |
 | [static/client-badge.js](javascript/static-client-badge.md) | 5 |
 | [static/hidden-orders.js](javascript/static-hidden-orders.md) | 10 |
-| [static/home-calendar.js](javascript/static-home-calendar.md) | 37 |
+| [static/home-calendar.js](javascript/static-home-calendar.md) | 38 |
 | [static/inbox.js](javascript/static-inbox.md) | 13 |
 | [static/invoice-documents.js](javascript/static-invoice-documents.md) | 17 |
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |

@@ -92,7 +92,7 @@ def _save_extra_block(self, payload, write, *, update_time=True):
 
 Работает с таблицами orders, metadata_settings.
 
-Непосредственные вызовы: `self.path`, `payload.get`, `isinstance`, `ValueError`, `type`, `self.connect`, `db.execute`, `assert_unlocked`, `db.execute('SELECT extra_blocks FROM orders WHERE path=? AND id=? AND revision=? AND registered=1', (relative, identity, revision)).fetchone`, `OrderConflict`, `write`, `json.loads`, `calendar_layout.mark_contract`, `order_calendar.mark_relevance_contract`, `order_calendar.mark_completion_contract`, `order_calendar.mark_trip_contract`, `order_calendar.mark_watch_todos_contract`, `json.dumps`, `time.time`, `self.get`.
+Непосредственные вызовы: `self.path`, `payload.get`, `isinstance`, `ValueError`, `type`, `self.connect`, `db.execute`, `assert_unlocked`, `db.execute('SELECT extra_blocks FROM orders WHERE path=? AND id=? AND revision=? AND registered=1', (relative, identity, revision)).fetchone`, `OrderConflict`, `write`, `json.loads`, `calendar_layout.mark_contract`, `order_calendar.mark_relevance_contract`, `order_calendar.mark_completion_contract`, `order_calendar.mark_trip_contract`, `order_calendar.mark_watch_todos_contract`, `order_calendar.mark_important_contract`, `json.dumps`, `time.time`, `self.get`.
 
 Явные исключения: `ValueError`, `OrderConflict`.
 
@@ -349,7 +349,7 @@ def record(self, row, db):
 
 Разбирает JSON; вызывающий код должен учитывать ошибки или неизвестный формат.
 
-Непосредственные вызовы: `dict`, `bool`, `client_name`, `result.update`, `order_location`, `work_orders.supplier_name`, `work_orders.supplier_color`, `json.loads`, `work_orders.status_order`, `work_orders.read_status`, `work_orders.archive_time`, `document.read_todos`, `document.read_purchases`, `document.read_favorite`, `document.read_flag`, `document.read_blue_plus`, `document.read_dollar`, `document.read_out_of_focus`, `order_links.read`, `order_links.read_primary`, `order_links.primary_items`, `order_links.scope`, `order_deadlines.read`, `order_deadlines.read_todo_week_layout`, `calendar_layout.read_compact`, `order_calendar.read`, `order_calendar.read_inactive`, `order_calendar.read_completed`, `order_calendar.read_trip`, `order_calendar.read_watch_todos`, `order_calendar.read_colors`, `work_orders.direct_order`, `result.pop`.
+Непосредственные вызовы: `dict`, `bool`, `client_name`, `result.update`, `order_location`, `work_orders.supplier_name`, `work_orders.supplier_color`, `json.loads`, `work_orders.status_order`, `work_orders.read_status`, `work_orders.archive_time`, `document.read_todos`, `document.read_purchases`, `document.read_favorite`, `document.read_flag`, `document.read_blue_plus`, `document.read_dollar`, `document.read_out_of_focus`, `order_links.read`, `order_links.read_primary`, `order_links.primary_items`, `order_links.scope`, `order_deadlines.read`, `order_deadlines.read_todo_week_layout`, `calendar_layout.read_compact`, `order_calendar.read`, `order_calendar.read_inactive`, `order_calendar.read_completed`, `order_calendar.read_trip`, `order_calendar.read_watch_todos`, `order_calendar.read_important`, `order_calendar.read_colors`, `work_orders.direct_order`, `result.pop`.
 
 Выражения возврата (ветки читаются в исходнике):
 
@@ -465,7 +465,7 @@ def restore_calendar_event(self, payload):
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-self._save_extra_block(payload, lambda blocks: order_calendar.restore(blocks, payload.get('date'), payload.get('text'), payload.get('is_inactive'), payload.get('period', 'day'), payload.get('color'), payload.get('is_completed', False), payload.get('is_trip', False), payload.get('is_watch_todos', None if order_calendar.WATCH_TODOS_BLOCK in blocks else False)), update_time=False)
+self._save_extra_block(payload, lambda blocks: order_calendar.restore(blocks, payload.get('date'), payload.get('text'), payload.get('is_inactive'), payload.get('period', 'day'), payload.get('color'), payload.get('is_completed', False), payload.get('is_trip', False), watch_todos=payload.get('is_watch_todos', None if order_calendar.WATCH_TODOS_BLOCK in blocks else False), important=payload.get('is_important', None if order_calendar.IMPORTANT_BLOCK in blocks else False)), update_time=False)
 ```
 
 <a id="symbol-OrderStore.save"></a>
@@ -602,6 +602,28 @@ def save_calendar_event(self, payload):
 
 ```python
 self._save_extra_block(payload, lambda blocks: order_calendar.write(blocks, payload.get('date'), payload.get('text'), payload.get('period', 'day')), update_time=False)
+```
+
+<a id="symbol-OrderStore.save_calendar_important"></a>
+
+## OrderStore.save_calendar_important
+
+[orders.py](../../../orders.py) · `function`.
+
+```python
+def save_calendar_important(self, payload):
+```
+
+Сохраняет важность выбранного события заказа.
+
+Проверяет UUID/revision и пишет историю без изменения даты сортировки.
+
+Непосредственные вызовы: `self._save_extra_block`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+self._save_extra_block(payload, lambda blocks: order_calendar.set_important(blocks, payload.get('date'), payload.get('is_important'), payload.get('period', 'day')), update_time=False)
 ```
 
 <a id="symbol-OrderStore.save_calendar_inactive"></a>
