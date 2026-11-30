@@ -302,6 +302,22 @@ function planHeader(date, label, period = 'day')
 
 Прямые присваивания полям/свойствам: `controls.className`, `button.type`, `button.textContent`, `button.dataset.calendarPaymentAdd`, `button.dataset.calendarDate`, `button.dataset.calendarPeriod`, `button.disabled`, `plans.className`, `plans.dataset.date`, `plans.dataset.period`, `payments.className`, `column.className`, `column.dataset.planColumn`, `rail.className`.
 
+<a id="symbol-readVisibleWeekCount"></a>
+
+## readVisibleWeekCount
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function readVisibleWeekCount()
+```
+
+Читает сохранённое в браузере число видимых недель.
+
+Для недоступного хранилища или значения вне диапазона возвращает две недели.
+
+Непосредственные вызовы: `Number`, `localStorage.getItem`, `Number.isInteger`.
+
 <a id="symbol-renderCompactOrders"></a>
 
 ## renderCompactOrders
@@ -384,11 +400,11 @@ function renderWeekOrders()
 function resizeCalendar(count)
 ```
 
-Расширяет или сворачивает область просмотра календаря целыми неделями.
+Расширяет или сворачивает окно целыми неделями и сохраняет выбранный размер в браузере.
 
 Сохраняет верхнюю неделю, пока она доступна в выбранном размере.
 
-Непосредственные вызовы: `Math.max`, `Math.min`, `get`, `Date`, `weekIndex`, `dateKey`, `shiftDays`, `viewport.classList.toggle`, `get("calendarResize").setAttribute`, `String`, `show`.
+Непосредственные вызовы: `Math.max`, `Math.min`, `get`, `Date`, `weekIndex`, `dateKey`, `shiftDays`, `viewport.classList.toggle`, `get("calendarResize").setAttribute`, `String`, `localStorage.setItem`, `show`.
 
 <a id="symbol-scrollToIndex"></a>
 
@@ -450,9 +466,9 @@ function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date())
 
 Показывает компонент по полученным данным и текущему состоянию в модуле календарной сетки.
 
-Подключает обработчики событий к существующим элементам компонента.
+Восстанавливает сохранённый размер при первом показе сетки с разделителем.
 
-Непосредственные вызовы: `Array.isArray`, `nextOrders.filter`, `calendarRange`, `stickers?.weeks`, `dateKey`, `range.weeks.join`, `nextRange.weeks.join`, `get`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `shiftDays`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
+Непосредственные вызовы: `get`, `readVisibleWeekCount`, `get("calendarViewport").classList.toggle`, `Array.isArray`, `nextOrders.filter`, `calendarRange`, `stickers?.weeks`, `dateKey`, `range.weeks.join`, `nextRange.weeks.join`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `shiftDays`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
 
 Прямые присваивания полям/свойствам: `row.className`, `row.dataset.week`, `orderCell.className`, `orderCell.style.gridArea`, `content.className`, `list.className`, `free.className`, `spacer.className`, `cell.className`, `add.type`, `add.className`, `add.dataset.calendarEvent`, `add.dataset.calendarFree`, `add.textContent`, `weekCell.className`, `weekCell.style.gridArea`, `weekLabel.className`, `weekLabel.textContent`, `cell.style.gridArea`, `label.dateTime`, `label.textContent`, `viewport.scrollTop`.
 

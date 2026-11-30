@@ -87,7 +87,7 @@
 
 ## JavaScript
 
-28 файлов; 558 именованных объявлений.
+28 файлов; 559 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -99,7 +99,7 @@
 | [static/calendar-telegram.js](javascript/static-calendar-telegram.md) | 6 |
 | [static/client-badge.js](javascript/static-client-badge.md) | 5 |
 | [static/hidden-orders.js](javascript/static-hidden-orders.md) | 10 |
-| [static/home-calendar.js](javascript/static-home-calendar.md) | 38 |
+| [static/home-calendar.js](javascript/static-home-calendar.md) | 39 |
 | [static/inbox.js](javascript/static-inbox.md) | 13 |
 | [static/invoice-documents.js](javascript/static-invoice-documents.md) | 17 |
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |

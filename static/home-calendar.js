@@ -4,6 +4,7 @@ const HomeCalendar = (() => {
   const DEFAULT_VISIBLE_WEEKS = 2;
   const MAX_VISIBLE_WEEKS = 12;
   const RESIZE_STEP = 48;
+  const visibleWeeksStorageKey = "zigzag.manager.calendar.visibleWeeks";
   // Inline paths survive PNG capture, which omits the page's SVG sprite.
   const orderMarkers = [
     { field: "is_blue_plus", name: "blue-plus", label: "Синий плюс", content: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' },
@@ -215,7 +216,17 @@ const HomeCalendar = (() => {
     scrollToIndex(index < 0 ? maxWeekIndex() : index);
   }
 
-  // Расширяет или сворачивает область просмотра календаря целыми неделями.
+  // Читает сохранённое в браузере число видимых недель.
+  // Для недоступного хранилища или значения вне диапазона возвращает две недели.
+  function readVisibleWeekCount() {
+    try {
+      const count = Number(localStorage.getItem(visibleWeeksStorageKey));
+      if (Number.isInteger(count) && count >= DEFAULT_VISIBLE_WEEKS && count <= MAX_VISIBLE_WEEKS) return count;
+    } catch (_) { /* Browser storage is optional. */ }
+    return DEFAULT_VISIBLE_WEEKS;
+  }
+
+  // Расширяет или сворачивает окно целыми неделями и сохраняет выбранный размер в браузере.
   // Сохраняет верхнюю неделю, пока она доступна в выбранном размере.
   function resizeCalendar(count) {
     count = Math.max(DEFAULT_VISIBLE_WEEKS, Math.min(count, MAX_VISIBLE_WEEKS));
@@ -226,6 +237,8 @@ const HomeCalendar = (() => {
     visibleWeekCount = count;
     viewport.classList.toggle("is-expanded", count > DEFAULT_VISIBLE_WEEKS);
     get("calendarResize").setAttribute("aria-valuenow", String(count));
+    try { localStorage.setItem(visibleWeeksStorageKey, String(count)); }
+    catch (_) { /* Keep the divider usable without browser storage. */ }
     show();
   }
 
@@ -650,8 +663,12 @@ const HomeCalendar = (() => {
   }
 
   // Показывает компонент по полученным данным и текущему состоянию в модуле календарной сетки.
-  // Подключает обработчики событий к существующим элементам компонента.
+  // Восстанавливает сохранённый размер при первом показе сетки с разделителем.
   function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date()) {
+    if (!initialized && get("calendarResize")) {
+      visibleWeekCount = readVisibleWeekCount();
+      get("calendarViewport").classList.toggle("is-expanded", visibleWeekCount > DEFAULT_VISIBLE_WEEKS);
+    }
     if (Array.isArray(nextOrders)) orders = nextOrders.filter(order => !order.work_supplier);
     if (Array.isArray(nextEvents)) events = nextEvents;
     if (Array.isArray(nextInvoicePlans)) invoicePlans = nextInvoicePlans;

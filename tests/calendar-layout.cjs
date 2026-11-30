@@ -4,7 +4,15 @@ const vm = require("node:vm");
 const path = require("node:path");
 const context = vm.createContext({ Intl, Date });
 const source = fs.readFileSync(path.join(__dirname, "../static/home-calendar.js"), "utf8");
-vm.runInContext(source.replace("snapshotRange, updateOrderEvent };", "snapshotRange, visibleOrderWeeks, moscowDate };") + "\nthis.calendar = HomeCalendar;", context);
+vm.runInContext(source.replace("snapshotRange, updateOrderEvent };", "snapshotRange, visibleOrderWeeks, moscowDate, readVisibleWeekCount };") + "\nthis.calendar = HomeCalendar;", context);
+assert.equal(context.calendar.readVisibleWeekCount(), 2);
+for (const [value, expected] of [["5", 5], ["12", 12], [null, 2], ["error", 2], ["2.5", 2], ["1", 2], ["13", 2]]) {
+  context.localStorage = { getItem: () => value };
+  assert.equal(context.calendar.readVisibleWeekCount(), expected);
+}
+context.localStorage = { getItem: () => { throw new Error("Blocked storage"); } };
+assert.equal(context.calendar.readVisibleWeekCount(), 2);
+
 const now = new Date("2026-11-01T12:00:00Z");
 const order = {
   path: "client/order", registered: true, deadline_weeks: ["2026-11-02"],
