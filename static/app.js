@@ -1182,11 +1182,10 @@ async function saveEventRelevance(path, value) {
 }
 
 // Собирает представление открытой папки и доступные её роли блоки интерфейса.
-// Использует `renderMoneyOverview`, `document.dispatchEvent`, `CustomEvent`.
+// Вызывает `mountOrderList`, чтобы применить режим списка для открытой папки.
 function renderFolder(preserveForm = false) {
   const folder = state.folder;
   const reconciliation = folder.reconciliation;
-  renderMoneyOverview();
   document.dispatchEvent(new CustomEvent("manager-folder-rendered"));
   renderClientActivity();
   const printView = folder.view === "print";
@@ -2680,7 +2679,7 @@ function focusOrderGroup(group) {
 }
 
 // Перемещает общий DOM списка в место текущего представления.
-// Настраивает заголовки по типу списка, включая колонку «Деньги» на главной.
+// Настраивает заголовки по типу списка и включает календарь и сводку денег только на главной.
 function mountOrderList() {
   const object = isObjectOrderList(), workspace = $("ordersWorkspace");
   const work = isWorkOrderList(), scoped = object || work;
@@ -2725,6 +2724,7 @@ function mountOrderList() {
     if (workspace.parentElement !== $("workOrdersSlot")) $("workOrdersSlot").append(workspace);
   } else if (workspace.parentElement !== $("folderView").parentElement) $("folderView").before(workspace);
   workspace.hidden = !hasOrderList();
+  renderMoneyOverview();
   renderWorkArchive();
   if (home) renderHomeCalendar();
   workspace.setAttribute("aria-label", work ? workTitle : object ? "Заказы объекта" : "Все заказы");
@@ -3851,9 +3851,9 @@ function compareOrders(a, b, key = state.orderSort, direction = state.orderDirec
 }
 
 // Обновляет помесячную сводку из текущих планов платежей.
-// Использует `MoneyOverview.show`.
+// Показывает `MoneyOverview` только на главной, используя состояние общего опроса заказов.
 function renderMoneyOverview() {
-  MoneyOverview.show(state.calendarInvoicePlans, state.view === "folder" && state.folder?.folderKind === "moneys_root", {
+  MoneyOverview.show(state.calendarInvoicePlans, state.view === "orders", {
     loaded: state.calendarPlansLoaded, error: state.calendarPlansError,
   });
 }
@@ -4829,7 +4829,6 @@ async function navigate(path, { history = true } = {}) {
     renderTree();
     renderFolder();
     document.dispatchEvent(new Event("manager:navigated"));
-    if (data.folderKind === "moneys_root" && state.calendarPlansLoaded) run(loadOrders);
     run(async () => {
       if (hasDescendantTodos(data) && !data.order) await request("/api/todos-refresh", { path: data.path });
       await loadDescendantTodos(data);

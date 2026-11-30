@@ -143,10 +143,10 @@ const shift = (month, offset) =>
 function show(records, visible, { loaded = false, error = "" } = {})
 ```
 
-Показывает компонент по полученным данным и текущему состоянию в модуле помесячной сводки денег.
+Обновляет состояние сводки и последние планы платежей.
 
-Подключает обработчики событий к существующим элементам компонента.
+Перерисовывает таблицу в раскрытом блоке и при его открытии.
 
-Непосредственные вызовы: `document.getElementById`, `panel.setAttribute`, `String`, `document.getElementById(id).addEventListener`, `panel.addEventListener`, `render`.
+Непосредственные вызовы: `document.getElementById`, `panel.setAttribute`, `String`, `panel.addEventListener`, `document.getElementById(id).addEventListener`, `render`.
 
-Прямые присваивания полям/свойствам: `panel.hidden`, `document.getElementById("moneyNavigation").hidden`, `document.getElementById("moneyScroll").hidden`, `document.getElementById("moneyState").textContent`.
+Прямые присваивания полям/свойствам: `panel.hidden`, `document.getElementById("moneyScroll").hidden`, `document.getElementById("moneyState").textContent`.

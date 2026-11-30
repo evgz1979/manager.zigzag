@@ -1585,9 +1585,9 @@ function mountOrderList()
 
 Перемещает общий DOM списка в место текущего представления.
 
-Настраивает заголовки по типу списка, включая колонку «Деньги» на главной.
+Настраивает заголовки по типу списка и включает календарь и сводку денег только на главной.
 
-Непосредственные вызовы: `isObjectOrderList`, `$`, `isWorkOrderList`, `["title", "folder_date"].includes`, `workspace.classList.toggle`, `workspace.querySelector`, `workspace.querySelector('[data-sort="status"]').closest`, `deadlineHeader.after`, `workspace.querySelectorAll("thead th").forEach`, `workspace.querySelectorAll`, `deadlineHeader.before`, `document.querySelector`, `pane.classList.toggle`, `pane.querySelector`, `heading.append`, `heading.firstElementChild.append`, `toolbarSlot.append`, `syncSlot.append`, `window.ManagerInbox?.load`, `$("objectOrdersSlot").append`, `$("workOrdersSlot").append`, `$("folderView").before`, `hasOrderList`, `renderWorkArchive`, `renderHomeCalendar`, `workspace.setAttribute`.
+Непосредственные вызовы: `isObjectOrderList`, `$`, `isWorkOrderList`, `["title", "folder_date"].includes`, `workspace.classList.toggle`, `workspace.querySelector`, `workspace.querySelector('[data-sort="status"]').closest`, `deadlineHeader.after`, `workspace.querySelectorAll("thead th").forEach`, `workspace.querySelectorAll`, `deadlineHeader.before`, `document.querySelector`, `pane.classList.toggle`, `pane.querySelector`, `heading.append`, `heading.firstElementChild.append`, `toolbarSlot.append`, `syncSlot.append`, `window.ManagerInbox?.load`, `$("objectOrdersSlot").append`, `$("workOrdersSlot").append`, `$("folderView").before`, `hasOrderList`, `renderMoneyOverview`, `renderWorkArchive`, `renderHomeCalendar`, `workspace.setAttribute`.
 
 Прямые присваивания полям/свойствам: `state.orderSort`, `state.orderDirection`, `$("orderDateSort").dataset.sort`, `$("orderDateSort").textContent`, `$("orderRelatedHeading").hidden`, `$("supplierStatusHeading").hidden`, `workspace.querySelector('[data-sort="status"]').hidden`, `workspace.querySelector("caption").textContent`, `$("orderSearch").placeholder`, `$("orderMoneyHeading").hidden`, `$("homeToolbarSlot").hidden`, `$("homeSyncSlot").hidden`, `$("homeCalendar").hidden`, `$("inboxPanel").hidden`, `$("objectOrdersSection").hidden`, `workspace.hidden`, `$("syncOrdersButton").hidden`, `state.orderListScope`, `state.orderQuery`, `$("orderSearch").value`.
 
@@ -3021,9 +3021,9 @@ function renderFolder(preserveForm = false)
 
 Собирает представление открытой папки и доступные её роли блоки интерфейса.
 
-Использует `renderMoneyOverview`, `document.dispatchEvent`, `CustomEvent`.
+Вызывает `mountOrderList`, чтобы применить режим списка для открытой папки.
 
-Непосредственные вызовы: `renderMoneyOverview`, `document.dispatchEvent`, `CustomEvent`, `renderClientActivity`, `Boolean`, `Object.hasOwn`, `isWorkOrderPath`, `hasDescendantTodos`, `hasCardDeadlines`, `usesTodoWeekLayout`, `$`, `$("orderOverview").classList.toggle`, `$("orderPlanning").classList.toggle`, `commentAnchor.after`, `folder.breadcrumbs.map((part, index) =>
+Непосредственные вызовы: `document.dispatchEvent`, `CustomEvent`, `renderClientActivity`, `Boolean`, `Object.hasOwn`, `isWorkOrderPath`, `hasDescendantTodos`, `hasCardDeadlines`, `usesTodoWeekLayout`, `$`, `$("orderOverview").classList.toggle`, `$("orderPlanning").classList.toggle`, `commentAnchor.after`, `folder.breadcrumbs.map((part, index) =>
     (index ? '<span class="breadcrumb-divider">/</span>' : "") +
     '<button data-path="' + escapeHtml(part.path) + '"' + (index === folder.breadcrumbs.length - 1 ? ' aria-current="page"' : "") + ">" +
     ClientBadge.markup(part.name, part.path && part.path.normalize("NFC") === folder.client_path?.normalize("NFC") ? part.path : "") + "</button>").join`, `folder.breadcrumbs.map`, `renderOrderHeading`, `renderServiceFolderControls`, `updateNasArchive`, `renderOrderCardLinks`, `ClientBadge.markup`, `printCountLabel`, `folder.directories.filter`, `formatSize`, `foldersAnchor.before`, `renderSubfolders`, `renderSketches`, `renderOrderFileFolders`, `renderDescendantTodos`, `$("statusForm").classList.toggle`, `["supplier_root", "work_section"].includes`, `renderPurchases`, `(card[key] / 100).toFixed`, `renderOrderCalculated`, `renderExportState`, `Object.entries(supplierStatusLabels).map(([key, label]) => '<option value="' + key + '">' + label + '</option>').join`, `Object.entries(supplierStatusLabels).map`, `Object.entries`, `resizeOrderNote`, `renderStatus`, `$("todoList").classList.contains`, `renderTodos`, `warnings.push`, `warnings.join`, `["events", "subfolders"].includes`, `renderUpload`, `renderPrintList`, `new URLSearchParams(location.search).get`, `URLSearchParams`, `printFiles().find`, `printFiles`, `run`, `renderFiles`, `$("files").replaceChildren`, `renderCardDeadlines`, `mountOrderList`, `isFolderOrderList`, `renderOrders`.
@@ -3076,7 +3076,7 @@ function renderMoneyOverview()
 
 Обновляет помесячную сводку из текущих планов платежей.
 
-Использует `MoneyOverview.show`.
+Показывает `MoneyOverview` только на главной, используя состояние общего опроса заказов.
 
 Непосредственные вызовы: `MoneyOverview.show`.
 

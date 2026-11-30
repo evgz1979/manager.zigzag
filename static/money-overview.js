@@ -86,12 +86,11 @@ const MoneyOverview = (() => {
     pane.scrollTop = top;
   }
 
-  // Показывает компонент по полученным данным и текущему состоянию в модуле помесячной сводки денег.
-  // Подключает обработчики событий к существующим элементам компонента.
+  // Обновляет состояние сводки и последние планы платежей.
+  // Перерисовывает таблицу в раскрытом блоке и при его открытии.
   function show(records, visible, { loaded = false, error = "" } = {}) {
     const panel = document.getElementById("moneyOverview");
     panel.hidden = !visible;
-    document.getElementById("moneyNavigation").hidden = !visible;
     if (!visible) return;
     plans = records;
     document.getElementById("moneyScroll").hidden = !loaded;
@@ -100,6 +99,7 @@ const MoneyOverview = (() => {
     panel.setAttribute("aria-busy", String(!loaded && !error));
     if (!initialized) {
       initialized = true;
+      panel.addEventListener("toggle", () => { if (panel.open && !panel.hidden) render(); });
       for (const [id, step] of [["moneyEarlier", -1], ["moneyLater", 1], ["moneyToday", 0]]) {
         document.getElementById(id).addEventListener("click", () => { offset = step ? offset + step : 0; render(); });
       }
@@ -108,7 +108,7 @@ const MoneyOverview = (() => {
         if (button) document.dispatchEvent(new CustomEvent("manager-plan-payment", { detail: { id: button.dataset.moneyPlan, path: "" } }));
       });
     }
-    render();
+    if (panel.open) render();
   }
 
   return { show, months };
