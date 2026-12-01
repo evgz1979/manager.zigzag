@@ -1585,7 +1585,7 @@ function mountOrderList()
 
 Перемещает общий DOM списка в место текущего представления.
 
-Настраивает заголовки по типу списка и включает календарь и сводку денег только на главной.
+Показывает колонку связей на главной и у объекта, календарь и деньги на главной.
 
 Непосредственные вызовы: `isObjectOrderList`, `$`, `isWorkOrderList`, `["title", "folder_date"].includes`, `workspace.classList.toggle`, `workspace.querySelector`, `workspace.querySelector('[data-sort="status"]').closest`, `deadlineHeader.after`, `workspace.querySelectorAll("thead th").forEach`, `workspace.querySelectorAll`, `deadlineHeader.before`, `document.querySelector`, `pane.classList.toggle`, `pane.querySelector`, `heading.append`, `heading.firstElementChild.append`, `toolbarSlot.append`, `syncSlot.append`, `window.ManagerInbox?.load`, `$("objectOrdersSlot").append`, `$("workOrdersSlot").append`, `$("folderView").before`, `hasOrderList`, `renderMoneyOverview`, `renderWorkArchive`, `renderHomeCalendar`, `workspace.setAttribute`.
 
@@ -1937,9 +1937,9 @@ async function openObjectYears()
 async function openOrderLinks(path)
 ```
 
-Открывает окно связей выбранного заказа объекта.
+Открывает одно окно связей из таблицы главной или объекта.
 
-Использует `isObjectOrderList`, `findListOrder`, `orderRowSaving`.
+Проверяет доступность связей у выбранного зарегистрированного заказа.
 
 Непосредственные вызовы: `isObjectOrderList`, `findListOrder`, `orderRowSaving`, `$`, `$("orderLinksDialog").showModal`, `$("orderLinksSearch").focus`, `refreshOrderLinks`.
 
@@ -3448,9 +3448,9 @@ function renderOrderPurchases(order)
 function renderOrderRelatedButton(order)
 ```
 
-Строит цепочку связанных заказов выбранного объекта.
+Строит общую для главной и объекта кнопку связи.
 
-Использует `Boolean`, `escapeHtml`, `orderRowSaving`.
+Выделяет главного и блокирует кнопку при неизвестном формате, недоступной связи или сохранении строки.
 
 Непосредственные вызовы: `Boolean`, `escapeHtml`, `orderRowSaving`, `icon`.
 
@@ -3532,16 +3532,19 @@ function renderOrders({ force = false } = {})
 
 Перестраивает строки текущего списка из локальных данных.
 
-Приглушает строки вне фокуса и оставляет в них доступной только кнопку восстановления.
+На главной показывает связи под главным заказом и исключает отдельные строки со статусом «Связанный».
 
-Непосредственные вызовы: `document.activeElement?.closest("#ordersTableBody tr")?.querySelector`, `document.activeElement?.closest`, `relatedLink.closest('tr').querySelector`, `relatedLink.closest`, `focusedLocation?.closest("tr").querySelector`, `focusedLocation?.closest`, `$("ordersWorkspace").querySelector`, `$`, `document.querySelector`, `orderListRows().filter`, `orderListRows`, `isObjectOrderList`, `isWorkOrderList`, `orderListDeadlineOptions`, `renderWorkArchive`, `renderHomeCalendar`, `normalize`, `state.orderQuery.trim`, `orders.filter`, `filtered.sort`, `orderGroupScope`, `orderListGroups().map`, `orderListGroups`, `filtered.forEach`, `renderWorkOrders`, `groups.filter((group) => group.orders.length).map((group) =>
-    '<tr class="order-group-divider"><th colspan="' + (object || home ? 12 : 11) + '"><button type="button" class="order-group-toggle" data-order-group-toggle="' + group.key +
+Непосредственные вызовы: `document.activeElement?.closest("#ordersTableBody tr")?.querySelector`, `document.activeElement?.closest`, `relatedLink.closest('tr').querySelector`, `relatedLink.closest`, `focusedLocation?.closest("tr").querySelector`, `focusedLocation?.closest`, `$("ordersWorkspace").querySelector`, `$`, `document.querySelector`, `orderListRows().filter`, `orderListRows`, `isObjectOrderList`, `isWorkOrderList`, `Number`, `orderListDeadlineOptions`, `renderWorkArchive`, `renderHomeCalendar`, `normalize`, `state.orderQuery.trim`, `orders.filter`, `filtered.sort`, `orderGroupScope`, `orderListGroups().map`, `orderListGroups`, `filtered.forEach`, `renderWorkOrders`, `groups.filter((group) => group.orders.length).map((group) =>
+    '<tr class="order-group-divider"><th colspan="' + groupTitleColumns + '"><button type="button" class="order-group-toggle" data-order-group-toggle="' + group.key +
     '" data-order-group-scope="' + escapeHtml(groupScope) + '" aria-expanded="' + !group.collapsed +
     '"><span class="order-group-chevron" aria-hidden="true">▸</span><span>' + escapeHtml(group.label) +
     '</span><span class="count-badge">' + group.orders.length + '</span></button></th><td class="order-deadline-column">' + renderDeadlineMonthLegend(deadlineOptions) + '</td><td colspan="2"></td></tr>' +
     group.orders.map((order) => '<tr data-order-group-row="' + group.key + '"' + (group.collapsed ? ' hidden' : '') +
     (order.is_out_of_focus === true && order.registered !== false ? ' data-order-out-of-focus' : '') + '><td class="order-focus-column">' + renderOrderMarkerButton(order, "focus") + '</td>' +
-    '<td class="order-blue-plus-column">' + renderOrderMarkerButton(order, "bluePlus") + '</td><td class="order-dollar-column">' + renderOrderMarkerButton(order, "dollar") + '</td><td class="order-flag-column">' + renderOrderMarkerButton(order, "flag") + '</td><td class="order-favorite-column">' + renderOrderFavoriteButton(order) + '</td>' + (object ? '<td class="order-related-column">' + renderOrderRelatedButton(order) + '</td>' : '') + '<td class="order-todo-column">' + renderOrderTodoButton(order) + '</td><td class="order-todo-column">' + renderOrderPurchaseButton(order) + '</td><td class="order-client-column">' + renderOrderLocationLink(order.client, order.client_path, true) + '</td><td class="order-object-column">' + renderOrderLocationLink(order.object, order.object_path) + '</td><td><button class="order-row-link" data-order="' + escapeHtml(order.path) + '">' + escapeHtml(order.title) + '</button>' + (order.registered === false ? '<span class="order-unregistered-label">Не добавлен</span>' : '') + '<span class="order-row-path">' + escapeHtml(order.path) + '</span>' + (object ? renderCompactOrderLinks(order) : '') + '</td>' +
+    '<td class="order-blue-plus-column">' + renderOrderMarkerButton(order, "bluePlus") + '</td><td class="order-dollar-column">' + renderOrderMarkerButton(order, "dollar") + '</td><td class="order-flag-column">' + renderOrderMarkerButton(order, "flag") + '</td><td class="order-favorite-column">' + renderOrderFavoriteButton(order) + '</td>' +
+    (showLinks ? '<td class="order-related-column">' + renderOrderRelatedButton(order) + '</td>' : '') +
+    '<td class="order-todo-column">' + renderOrderTodoButton(order) + '</td><td class="order-todo-column">' + renderOrderPurchaseButton(order) + '</td><td class="order-client-column">' + renderOrderLocationLink(order.client, order.client_path, true) + '</td><td class="order-object-column">' + renderOrderLocationLink(order.object, order.object_path) + '</td>' +
+    '<td><button class="order-row-link" data-order="' + escapeHtml(order.path) + '">' + escapeHtml(order.title) + '</button>' + (order.registered === false ? '<span class="order-unregistered-label">Не добавлен</span>' : '') + '<span class="order-row-path">' + escapeHtml(order.path) + '</span>' + (showLinks ? renderCompactOrderLinks(order) : '') + '</td>' +
     '<td class="order-comment-column">' + renderOrderComment(order) + '</td>' +
     (home ? '<td class="order-money">' + renderOrderListMoney(order) + '</td>' : '') +
     '<td class="order-deadline-column">' + renderOrderDeadlines(order, { options: deadlineOptions }) + '</td><td>' + renderOrderProductionStatus(order) + '</td>' +

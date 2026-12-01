@@ -13,6 +13,8 @@
 
 Обычный опрос главной не обходит документы iCloud. Первоначальный импорт и обновление каталога задач работают отдельно. Ошибка файлового обхода не должна превращаться в удаление рабочих записей.
 
+Таблицы главной и объекта используют [renderOrderRelatedButton](reference/javascript/static-app.md#symbol-renderOrderRelatedButton) для цепочки и [renderCompactOrderLinks](reference/javascript/static-app.md#symbol-renderCompactOrderLinks) для ссылок под главным заказом. Список читается из `primary_related_orders`. На главной [renderOrders](reference/javascript/static-app.md#symbol-renderOrders) исключает отдельные строки со статусом `related`. Цепочка в обеих таблицах открывает окно группы через [openOrderLinks](reference/javascript/static-app.md#symbol-openOrderLinks) и `/api/order-links`.
+
 Цвет клиента редактируется из его карточки. [read](reference/python/client_colors.md#symbol-read) возвращает сохранённый RGB и версию, [save](reference/python/client_colors.md#symbol-save) проверяет путь, формат и версию в транзакции с историей. После ответа плашки в открытой вкладке меняются сразу. Другие вкладки получают цвета с очередной сводкой. Переименование клиента перепривязывает цвет вместе с метаданными, перенос объекта меняет его принадлежность к клиенту в сохранённых путях.
 
 ## Открытие папки
