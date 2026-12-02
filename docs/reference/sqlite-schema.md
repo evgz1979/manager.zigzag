@@ -180,6 +180,12 @@ CREATE TABLE IF NOT EXISTS invoice_pdf_history (
 [InvoiceStore.connect](python/invoices.md#symbol-InvoiceStore.connect)
 
 ```sql
+CREATE TABLE IF NOT EXISTS invoice_seller_images (digest TEXT PRIMARY KEY, png BLOB NOT NULL)
+```
+
+[InvoiceStore.connect](python/invoices.md#symbol-InvoiceStore.connect)
+
+```sql
 CREATE TABLE IF NOT EXISTS invoice_sequences (year INTEGER PRIMARY KEY, value INTEGER NOT NULL)
 ```
 

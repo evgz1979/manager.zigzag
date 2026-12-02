@@ -1812,7 +1812,7 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 self.send_json({"items": service.with_links(invoice_store().list(relative)), "trash": service.with_links(invoice_store().list(relative, trashed=True))}, head=head)
             elif parsed.path == '/api/invoice-catalog':
                 self.send_json({'items': invoice_store().catalog()}, head=head)
-            elif parsed.path in {'/api/invoice-seller', '/api/invoice-products'}:
+            elif parsed.path in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers'}:
                 self.send_json(invoice_preferences.resource(invoice_store(), parsed.path.rsplit('-', 1)[1]), head=head)
             elif parsed.path == '/api/deadline-highlights':
                 self.send_json({**order_deadlines.highlight_settings(order_store()),
@@ -2156,17 +2156,22 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 if self.headers.get_content_type() != 'application/json' or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get('Host')):
                     raise ValueError('Прикрепляй документы через форму в строке счёта')
             length = int(self.headers.get("Content-Length", "0"))
-            limit = invoices.EXTERNAL_REQUEST_LIMIT if route in {'/api/invoice-upload', '/api/invoice-document-upload'} else (1024 * 1024 if route in {"/api/file-comment", "/api/order-save", "/api/status", "/api/reconciliation-save"} else 256 * 1024)
+            if route == '/api/invoice-seller':
+                limit = invoice_preferences.SELLER_REQUEST_LIMIT
+            elif route in {'/api/invoice-upload', '/api/invoice-document-upload'}:
+                limit = invoices.EXTERNAL_REQUEST_LIMIT
+            else:
+                limit = 1024 * 1024 if route in {"/api/file-comment", "/api/order-save", "/api/status", "/api/reconciliation-save"} else 256 * 1024
             if length < 0 or length > limit:
                 raise ValueError("Слишком большой запрос")
             payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             if not isinstance(payload, dict):
                 raise ValueError("Некорректный запрос")
-            if route in {'/api/invoice-seller', '/api/invoice-products'}:
+            if route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers'}:
                 origin = self.headers.get('Origin')
                 if (self.headers.get('X-Manager-Invoice-Preferences') != '1' or self.headers.get_content_type() != 'application/json'
                         or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get('Host'))):
-                    self.send_json({'error': 'Изменяй товары и реквизиты через страницу менеджера'}, 403)
+                    self.send_json({'error': 'Изменяй реквизиты и справочники через страницу Менеджера'}, 403)
                     return
                 self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
                 return

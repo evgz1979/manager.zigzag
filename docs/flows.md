@@ -171,6 +171,10 @@ Apple Calendar читает изменения через свойства ко�
 
 ## Счёт, выпуск, копия
 
+В «Справочнике покупателей» [renderBuyers](reference/javascript/static-invoices.md#symbol-renderBuyers) показывает поиск по названию, ИНН и КПП. Новая карточка предлагает поля открытого счёта. Сохранение карточки использует версию справочника, а выбор копирует значения в редактор. При конфликте можно перечитать сохранённую запись, сохранив ввод.
+
+В реквизитах исполнителя [saveSeller](reference/javascript/static-settings.md#symbol-saveSeller) передаёт только изменённые сканы вместе с текстовыми полями. [InvoiceStore.issue](reference/python/invoices.md#symbol-InvoiceStore.issue) берёт актуальные сканы по ИНН, собирает PDF вне транзакции и сохраняет ссылки на них после повторной проверки версии черновика. Правка выпуска использует зафиксированные ссылки.
+
 В общей таблице редактора счёта и счёта-договора [стили](../static/styles.css) задают компактные колонки для количества, единицы, цены, суммы и кнопки удаления. Оставшаяся ширина достаётся названию позиции. Обёртка таблицы отвечает за горизонтальную прокрутку на узком экране.
 
 [scheduleInvoiceComment](reference/javascript/static-invoices.md#symbol-scheduleInvoiceComment) откладывает запись рабочего комментария до 700 мс паузы в наборе. [saveInvoiceComment](reference/javascript/static-invoices.md#symbol-saveInvoiceComment) отправляет снимок текста через [InvoiceStore.save_comment](reference/python/invoices.md#symbol-InvoiceStore.save_comment). Более поздний ввод сохраняется отдельным запросом по подтверждённой версии. [paintInvoiceComment](reference/javascript/static-invoices.md#symbol-paintInvoiceComment) сохраняет локальный текст при опросе. Ошибка оставляет текст в поле. Если другое окно изменило комментарий, для замены нужно нажать Enter после показа текущего текста. Событие `manager-invoice-saved` обновляет общую сводку.

@@ -73,8 +73,14 @@ h1, h2, h3, p { margin: 0; }
 .deadline-highlight-scroll .order-deadline-weeks { width: max-content; margin-top: 8px; }
 #deadlineHighlightState:empty { display: none; }
 .confirm-dialog.manager-settings-dialog .confirm-actions { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--line); }
-.manager-settings-dialog #invoiceSellerSettingsFields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-#invoiceSellerSettingsFields label:first-child, #invoiceSellerSettingsFields label:nth-child(4), #invoiceSellerSettingsFields label:nth-child(5) { grid-column: 1 / -1; }
+.manager-settings-dialog #invoiceSellerDetails, .invoice-seller-scans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#invoiceSellerDetails label:first-child, #invoiceSellerDetails label:nth-child(4), #invoiceSellerDetails label:nth-child(5) { grid-column: 1 / -1; }
+.invoice-seller-scans { padding-top: 10px; border-top: 1px solid var(--line); }
+.invoice-seller-scans > div { display: grid; gap: 7px; align-content: start; min-width: 0; }
+.invoice-seller-scans input[type="file"] { min-width: 0; max-width: 100%; font-size: 13px; }
+.invoice-seller-scans img { width: 100%; height: 64px; object-fit: contain; background: white; border: 1px solid var(--line); border-radius: 5px; }
+.invoice-seller-scans button { justify-self: start; }
+.invoice-seller-scans small { color: var(--muted); grid-column: 1 / -1; }
 .manager-settings-dialog .appearance-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 3vw, 18px); padding: 4px; }
 .manager-settings-dialog .appearance-option { position: relative; display: grid; gap: 7px; min-width: 0; text-align: center; cursor: pointer; font-size: clamp(11px, 3vw, 13px); color: var(--muted); overflow-wrap: anywhere; }
 .appearance-preview { display: flex; aspect-ratio: 1.65; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
@@ -102,7 +108,8 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 480px) {
   .manager-settings-tabs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .manager-settings-tabs button { padding-inline: 2px; }
-  #invoiceSellerSettingsFields label:has([data-seller-field="account"]), #invoiceSellerSettingsFields label:has([data-seller-field="correspondent"]) { grid-column: 1 / -1; }
+  #invoiceSellerDetails label:has([data-seller-field="account"]), #invoiceSellerDetails label:has([data-seller-field="correspondent"]) { grid-column: 1 / -1; }
+  .invoice-seller-scans { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 360px) {
   .appearance-option:last-child > span:last-child { margin-inline: -8px; }
@@ -1412,6 +1419,18 @@ h2 { font-size: 13px; font-weight: 600; }
 .invoice-dialog-heading h2 { margin: 0; font-size: 20px; }
 .invoice-dialog-heading p { color: light-dark(#7a8390, #a5b3ac); font-size: 11px; margin: 4px 0 0; overflow-wrap: anywhere; }
 .invoice-editor-body { padding: 16px 20px; overflow: auto; }
+.invoice-buyer-toolbar { display: flex; justify-content: flex-end; margin: 10px 0 0; }
+.invoice-buyer-toolbar button { min-height: 32px; padding-block: 4px; }
+.buyer-directory-heading, .buyer-directory-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.buyer-directory-heading .icon-button { flex-shrink: 0; }
+.buyer-directory-tools input { flex: 1; min-width: 0; }
+.buyer-directory-tools button { flex-shrink: 0; }
+.buyer-directory-list { margin: 10px 0 0; padding: 0; list-style: none; max-height: min(45vh, 350px); overflow-y: auto; }
+.buyer-directory-list li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-block: 5px; }
+.buyer-directory-list .buyer-choice { display: block; flex: 1; min-width: 0; text-align: left; line-height: 1.35; padding: 7px 9px; white-space: normal; overflow-wrap: anywhere; }
+.buyer-choice small { display: block; margin-top: 2px; color: var(--muted); }
+.buyer-directory-tax { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.buyer-directory .invoice-state:empty { display: none; }
 .invoice-dialog label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: light-dark(#697384, #a5b3ac); }
 .invoice-dialog input, .invoice-dialog select, .invoice-dialog textarea { box-sizing: border-box; width: 100%; border: 1px solid light-dark(#d8dfe7, #39443f); border-radius: 6px; padding: 7px 8px; font: inherit; font-size: 13px; color: light-dark(#263140, #e3ebe6); background: var(--surface); }
 .invoice-dialog input:focus-visible, .invoice-dialog textarea:focus-visible, .invoice-dialog select:focus-visible { outline: 2px solid var(--focus-blue); outline-offset: 1px; }

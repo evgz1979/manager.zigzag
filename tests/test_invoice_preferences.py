@@ -2,6 +2,7 @@ import copy
 import json
 import uuid
 import unittest
+from unittest.mock import patch
 
 import invoice_preferences as preferences
 import invoices
@@ -135,7 +136,7 @@ class InvoicePreferencesTests(unittest.TestCase):
         self.assertEqual(self.resource('seller'), result)
 
     def test_http_preferences_require_json_header_same_origin_and_revision(self):
-        for route in ('/api/invoice-products', '/api/invoice-seller'):
+        for route in ('/api/invoice-products', '/api/invoice-seller', '/api/invoice-buyers'):
             status, _, body = self.http(route)
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(body)['revision'], 0)
@@ -147,6 +148,61 @@ class InvoicePreferencesTests(unittest.TestCase):
         headers = {'X-Manager-Invoice-Preferences': '1', 'Content-Type': 'application/json'}
         self.assertEqual(self.http('/api/invoice-products', 'POST', payload, headers)[0], 200)
         self.assertEqual(self.http('/api/invoice-products', 'POST', payload, headers)[0], 409)
+        self.assertEqual(self.http('/api/invoice-buyers', 'POST', payload, {'Content-Type': 'application/json'})[0], 403)
+
+    def test_buyer_changes_do_not_rewrite_invoices_and_conflicts_preserve_directory(self):
+        manager.order_store().add(self.path, {'status': 'new', 'title': 'Вывеска'})
+        store = manager.invoice_store()
+        invoice = store.create({'path': self.path, 'id': str(uuid.uuid4())})
+        buyer = dict(id=str(uuid.uuid4()), action='create', revision=0, name='ООО «Покупатель»',
+                     inn='7701234567', kpp='770101001', address='Москва')
+        headers = {'X-Manager-Invoice-Preferences': '1', 'Content-Type': 'application/json'}
+        status, _, body = self.http('/api/invoice-buyers', 'POST', json.dumps(buyer), headers)
+        self.assertEqual(status, 200)
+        saved = json.loads(body)
+        invoice['data'].update({f'buyer_{key}': value for key, value in saved['buyers'][0].items() if key != 'id'})
+        invoice = store.save(invoice)
+        with self.assertRaises(invoices.InvoiceConflict):
+            self.resource('buyers', dict(buyer, action='update', name='Устаревшее название'))
+        with self.assertRaises(ValueError):
+            self.resource('buyers', dict(buyer, action='update', revision=1, inn='ошибка'))
+        self.resource('buyers', dict(buyer, action='update', revision=1, name='Новое название'))
+        self.resource('buyers', dict(buyer, action='delete', revision=2, confirmed=True))
+        with self.assertRaises(invoices.InvoiceConflict):
+            self.resource('buyers', dict(buyer, revision=3))
+        self.assertEqual(self.resource('buyers')['buyers'], [])
+        self.assertEqual(store.get(self.path, invoice['id']), invoice)
+        with store.connect() as db:
+            history = db.execute("SELECT revision FROM invoice_settings_history WHERE key='buyers' ORDER BY revision").fetchall()
+            self.assertEqual([row['revision'] for row in history], [0, 1, 2])
+
+    def test_seller_scan_snapshot_survives_removal_and_pdf_revision(self):
+        manager.order_store().add(self.path, {'status': 'new', 'title': 'Вывеска'})
+        store = manager.invoice_store()
+        draft = store.create({'path': self.path, 'id': str(uuid.uuid4())})
+        draft['data'].update(items=[dict(name='Панель', quantity='1', unit='шт', price='100')])
+        draft = store.save(draft)
+        settings = self.resource('seller')
+        with self.assertRaisesRegex(ValueError, 'PNG или JPEG'):
+            self.resource('seller', dict(settings, images={'stamp': 'data:image/png;base64,<not base64>'}))
+        self.assertEqual(self.resource('seller'), settings)
+        with patch.object(preferences, 'prepare_images', return_value={'stamp': b'example png'}):
+            saved = self.resource('seller', dict(settings, images={'stamp': 'input'}))
+        self.assertEqual(saved['images']['stamp'], 'data:image/png;base64,ZXhhbXBsZSBwbmc=')
+        with patch.object(invoices, 'render', return_value=b'%PDF-test') as render:
+            store.preview(self.path, draft['id'])
+            self.assertEqual(render.call_args.args[0]['seller_scans'], {'stamp': 'ZXhhbXBsZSBwbmc='})
+            issued = store.issue(draft)
+            self.assertEqual(set(issued['data']['_seller_images']), {'stamp'})
+            self.assertNotIn('seller_scans', issued['data'])
+            self.resource('seller', dict(saved, images={'stamp': None}))
+            changed = dict(issued, data=dict(issued['data'], note='Правка'))
+            revised = store.revise(changed)
+            self.assertEqual(render.call_args.args[0]['seller_scans'], {'stamp': 'ZXhhbXBsZSBwbmc='})
+            self.assertEqual(revised['data']['_seller_images'], issued['data']['_seller_images'])
+            second = store.create({'path': self.path, 'id': str(uuid.uuid4()), 'source': issued['id']})
+            store.preview(self.path, second['id'])
+            self.assertNotIn('seller_scans', render.call_args.args[0])
 
 
 if __name__ == '__main__':

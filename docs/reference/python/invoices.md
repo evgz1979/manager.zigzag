@@ -221,9 +221,9 @@ def issue(self, payload):
 
 Выпускает PDF из проверенного черновика и ставит копию в очередь.
 
-Работает с таблицами invoices.
+Фиксирует использованные сканы после повторной проверки версии черновика.
 
-Непосредственные вызовы: `self.connect`, `self.current`, `payload.get`, `self.record`, `ValueError`, `type`, `InvoiceConflict`, `validate`, `json.loads`, `render`, `re.sub`, `db.execute`, `self.owner`, `time.time`.
+Непосредственные вызовы: `self.connect`, `self.current`, `payload.get`, `self.record`, `ValueError`, `type`, `InvoiceConflict`, `json.loads`, `validate`, `invoice_preferences.draft_images`, `invoice_preferences.printable_images`, `render`, `re.sub`, `db.execute`, `self.owner`, `json.dumps`, `time.time`.
 
 Явные исключения: `ValueError`, `InvoiceConflict`.
 
@@ -415,7 +415,7 @@ def preview(self, path, identity):
 
 При недопустимом состоянии возбуждает ValueError.
 
-Непосредственные вызовы: `self.get`, `ValueError`, `self.pdf`, `validate`, `render`.
+Непосредственные вызовы: `self.get`, `ValueError`, `self.pdf`, `validate`, `self.connect`, `invoice_preferences.draft_images`, `record['data'].get`, `invoice_preferences.printable_images`, `render`.
 
 Явные исключения: `ValueError`.
 
@@ -423,7 +423,7 @@ def preview(self, path, identity):
 
 ```python
 self.pdf(path, identity)[0]
-render({**data, 'preview': True}, self.app_dir, self.store.database.parent)
+render({**printable, 'preview': True}, self.app_dir, self.store.database.parent)
 ```
 
 <a id="symbol-InvoiceStore.preview_revision"></a>
@@ -440,12 +440,12 @@ def preview_revision(self, payload):
 
 Использует текущую версию выпуска и правила одностраничного документа.
 
-Непосредственные вызовы: `self.connect`, `self.issued_for_revision`, `self.revised_data`, `payload.get`, `render`.
+Непосредственные вызовы: `self.connect`, `self.issued_for_revision`, `self.revised_data`, `payload.get`, `invoice_preferences.printable_images`, `data.get`, `render`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-render({**data, 'preview': True}, self.app_dir, self.store.database.parent)
+render({**printable, 'preview': True}, self.app_dir, self.store.database.parent)
 ```
 
 <a id="symbol-InvoiceStore.publish_copy"></a>
@@ -576,7 +576,7 @@ def revise(self, payload):
 
 После сборки сверяет версию и атомарно сохраняет прежний PDF, историю и намерение обновить копию.
 
-Непосредственные вызовы: `self.connect`, `self.issued_for_revision`, `self.revised_data`, `payload.get`, `json.loads`, `invoice_documents.with_copy_status`, `self.record`, `render`, `db.execute`, `time.time`, `hashlib.sha256(row['pdf']).hexdigest`, `hashlib.sha256`, `json.dumps`, `self.current`.
+Непосредственные вызовы: `self.connect`, `self.issued_for_revision`, `self.revised_data`, `payload.get`, `json.loads`, `invoice_documents.with_copy_status`, `self.record`, `invoice_preferences.printable_images`, `data.get`, `render`, `db.execute`, `time.time`, `hashlib.sha256(row['pdf']).hexdigest`, `hashlib.sha256`, `json.dumps`, `self.current`.
 
 Выражения возврата (ветки читаются в исходнике):
 

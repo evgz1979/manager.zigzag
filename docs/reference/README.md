@@ -8,7 +8,7 @@
 
 ## Python
 
-72 файлов; 1036 именованных объявлений.
+72 файлов; 1044 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -40,7 +40,7 @@
 | [inbox_folder.py](python/inbox_folder.md) | 1 |
 | [invoice_discovery.py](python/invoice_discovery.md) | 6 |
 | [invoice_documents.py](python/invoice_documents.md) | 13 |
-| [invoice_preferences.py](python/invoice_preferences.md) | 10 |
+| [invoice_preferences.py](python/invoice_preferences.md) | 18 |
 | [invoices.py](python/invoices.md) | 52 |
 | [local_metadata.py](python/local_metadata.md) | 26 |
 | [mobile_sync.py](python/mobile_sync.md) | 24 |
@@ -87,7 +87,7 @@
 
 ## JavaScript
 
-28 файлов; 559 именованных объявлений.
+28 файлов; 568 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -103,7 +103,7 @@
 | [static/inbox.js](javascript/static-inbox.md) | 13 |
 | [static/invoice-documents.js](javascript/static-invoice-documents.md) | 17 |
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |
-| [static/invoices.js](javascript/static-invoices.md) | 55 |
+| [static/invoices.js](javascript/static-invoices.md) | 62 |
 | [static/mobile.js](javascript/static-mobile.md) | 3 |
 | [static/money-overview.js](javascript/static-money-overview.md) | 8 |
 | [static/navigation.js](javascript/static-navigation.md) | 1 |
@@ -113,7 +113,7 @@
 | [static/reconciliations.js](javascript/static-reconciliations.md) | 12 |
 | [static/remote-access.js](javascript/static-remote-access.md) | 2 |
 | [static/row-reorder.js](javascript/static-row-reorder.md) | 5 |
-| [static/settings.js](javascript/static-settings.md) | 13 |
+| [static/settings.js](javascript/static-settings.md) | 15 |
 | [static/spreadsheet-preview.js](javascript/static-spreadsheet-preview.md) | 7 |
 | [static/spreadsheet-worker.js](javascript/static-spreadsheet-worker.md) | 2 |
 | [static/supplier-purchases.js](javascript/static-supplier-purchases.md) | 9 |
@@ -122,14 +122,14 @@
 
 ## Swift и C
 
-10 файлов; 91 именованных объявлений.
+10 файлов; 99 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
 | [calendar_renderer.swift](native/calendar_renderer.md) | 8 |
 | [icloud_read.swift](native/icloud_read.md) | 0 |
 | [image_report.swift](native/image_report.md) | 4 |
-| [invoice_pdf.swift](native/invoice_pdf.md) | 10 |
+| [invoice_pdf.swift](native/invoice_pdf.md) | 18 |
 | [mobile/Core.swift](native/mobile-Core.md) | 20 |
 | [mobile/DriveTransport.swift](native/mobile-DriveTransport.md) | 7 |
 | [mobile/PhoneApp.swift](native/mobile-PhoneApp.md) | 36 |

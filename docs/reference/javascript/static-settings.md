@@ -74,9 +74,12 @@ async function loadSeller(preserve = false)
 
 Явная проверка конфликта сохраняет ввод и показывает актуальные значения перед повторной записью.
 
-Непосредственные вызовы: `fetch`, `response.json`, `Error`, `sellerFields.querySelectorAll`, `Object.entries(sellerLabels).map(([key, caption]) => caption + ': ' + (data.seller[key] || '—')).join`, `Object.entries(sellerLabels).map`, `Object.entries`.
+Непосредственные вызовы: `fetch`, `response.json`, `Error`, `sellerDetails.querySelectorAll`, `paintSellerImages`, `[
+        ...Object.entries(sellerLabels).map(([key, caption]) => caption + ' — ' + (data.seller[key] || 'пусто')),
+        ...Object.entries(sellerImageLabels).map(([key, caption]) => caption + ' — ' + (sellerImages[key] ? 'есть файл' : 'без файла'))
+      ].join`, `Object.entries(sellerLabels).map`, `Object.entries`, `Object.entries(sellerImageLabels).map`.
 
-Прямые присваивания полям/свойствам: `sellerStatus.textContent`, `input.value`, `sellerFields.disabled`, `sellerSave.disabled`.
+Прямые присваивания полям/свойствам: `sellerSave.disabled`, `sellerReload.disabled`, `sellerStatus.textContent`, `input.value`, `sellerFields.disabled`.
 
 <a id="symbol-loadWeekHighlights"></a>
 
@@ -113,6 +116,24 @@ async function openSettings()
 Непосредственные вызовы: `form.reset`, `selectSettingsTab`, `dialog.showModal`, `loadSeller`, `fetch`, `response.json`, `document.getElementById`.
 
 Прямые присваивания полям/свойствам: `fields.disabled`, `status.textContent`, `caldavTab.hidden`, `sellerFields.disabled`, `sellerSave.disabled`, `document.getElementById('managerCalDAVAddress').textContent`, `document.getElementById('managerCalDAVHTTPSLink').href`, `document.getElementById('managerCalDAVHTTPS').hidden`, `document.getElementById('managerCalDAVControls').hidden`, `document.getElementById('managerSettingsAddress').textContent`, `document.getElementById('managerCurrentPasswordLabel').hidden`, `current.required`.
+
+<a id="symbol-paintSellerImages"></a>
+
+## paintSellerImages
+
+[static/settings.js](../../../static/settings.js) · `FunctionDeclaration`.
+
+```javascript
+function paintSellerImages()
+```
+
+Показывает сохранённые или выбранные сканы, пока открыта форма.
+
+При замене и закрытии освобождает временные URL локальных файлов.
+
+Непосредственные вызовы: `sellerFields.querySelectorAll`, `control.querySelector`, `preview.getAttribute`, `old?.startsWith`, `URL.revokeObjectURL`, `Object.hasOwn`, `URL.createObjectURL`, `preview.removeAttribute`.
+
+Прямые присваивания полям/свойствам: `preview.src`, `preview.hidden`, `control.querySelector('button').hidden`.
 
 <a id="symbol-renderWeekHighlights"></a>
 
@@ -172,9 +193,9 @@ async function saveSeller(event)
 
 Ошибка оставляет поля; ни конфликт, ни потеря ответа не вызывают автоматического повтора.
 
-Непосредственные вызовы: `event.preventDefault`, `Object.fromEntries`, `[...sellerFields.querySelectorAll('input')].map`, `sellerFields.querySelectorAll`, `fetch`, `JSON.stringify`, `response.json`, `Error`.
+Непосредственные вызовы: `event.preventDefault`, `Object.fromEntries`, `[...sellerDetails.querySelectorAll('input')].map`, `sellerDetails.querySelectorAll`, `Object.keys`, `Promise.all`, `Object.entries(sellerImageEdits).map`, `Object.entries`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `sellerFields.querySelectorAll`, `paintSellerImages`.
 
-Прямые присваивания полям/свойствам: `sellerFields.disabled`, `sellerSave.disabled`, `close.disabled`, `sellerStatus.textContent`.
+Прямые присваивания полям/свойствам: `sellerFields.disabled`, `sellerSave.disabled`, `close.disabled`, `sellerStatus.textContent`, `body.images`, `input.value`.
 
 <a id="symbol-saveSettings"></a>
 
@@ -229,6 +250,22 @@ function selectSettingsTab(selected)
 Непосредственные вызовы: `tab.setAttribute`, `String`, `document.getElementById`, `tab.getAttribute`, `Set`, `loadWeekHighlights`, `loadPlotterSettings`, `editNasSettings`.
 
 Прямые присваивания полям/свойствам: `tab.tabIndex`, `document.getElementById(tab.getAttribute('aria-controls')).hidden`, `content.scrollTop`.
+
+<a id="symbol-sellerImageData"></a>
+
+## sellerImageData
+
+[static/settings.js](../../../static/settings.js) · `FunctionDeclaration`.
+
+```javascript
+function sellerImageData(file)
+```
+
+Готовит один выбранный файл для общей записи реквизитов.
+
+MIME браузера приводится к поддерживаемому типу по расширению, содержимое проверит сервер.
+
+Непосредственные вызовы: `Promise.resolve`, `/\.png$/i.test`, `Promise`.
 
 <a id="symbol-updateWeekHighlights"></a>
 

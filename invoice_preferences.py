@@ -1,10 +1,20 @@
-"""Shared seller details and grouped products; invoices keep independent snapshots."""
+"""Shared seller details, buyer directory and grouped products for invoices."""
+import base64
+import hashlib
 import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
 import time
 import uuid
 
 import invoices
 
+SELLER_IMAGE_FIELDS = {'stamp': 'Печать', 'signature': 'Подпись'}
+MAX_SELLER_IMAGE_BYTES = 2 * 1024 * 1024
+SELLER_REQUEST_LIMIT = 2 * (((MAX_SELLER_IMAGE_BYTES + 2) // 3) * 4) + 64 * 1024
+BUYER_FIELDS = {'name': (300, 'Название'), 'inn': (12, 'ИНН'), 'kpp': (9, 'КПП'), 'address': (500, 'Адрес')}
 
 # Проверяет однострочное название или единицу каталога.
 # Пустые значения допускаются только для единицы; управляющие символы запрещены.
@@ -38,16 +48,86 @@ def seller_data(value):
 # Читает единые реквизиты вместе с монотонной версией настроек.
 # Прежний ключ seller поддерживается; неизвестные данные не заменяются значениями по умолчанию.
 def read_seller(db):
-    row = db.execute("SELECT value FROM invoice_settings WHERE key='seller'").fetchone()
-    revision = db.execute("SELECT value FROM invoice_settings WHERE key='seller_revision'").fetchone()
-    raw = revision[0] if revision else '0'
+    rows = dict(db.execute("SELECT key,value FROM invoice_settings WHERE key IN ('seller','seller_revision','seller_images')"))
+    raw = rows.get('seller_revision', '0')
     if not raw.isascii() or not raw.isdecimal() or str(int(raw)) != raw:
         raise ValueError('Неизвестная версия реквизитов исполнителя')
     try:
-        data = seller_data(json.loads(row[0]) if row else dict(invoices.DEFAULT_SELLER))
+        data = seller_data(json.loads(rows['seller']) if 'seller' in rows else dict(invoices.DEFAULT_SELLER))
+        images = json.loads(rows.get('seller_images', '{}'))
+        if (not isinstance(images, dict) or set(images) - SELLER_IMAGE_FIELDS.keys()
+                or any(not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest) for digest in images.values())):
+            raise ValueError()
     except (ValueError, TypeError):
         raise ValueError('Неизвестный формат реквизитов исполнителя') from None
-    return dict(revision=int(raw), seller=data)
+    return dict(revision=int(raw), seller=data, images=images)
+
+
+# Читает подготовленные сканы по неизменяемым хешам из настроек или выпуска.
+# Возвращает base64 для локального рендера; отсутствие сохранённого файла явно останавливает операцию.
+def image_payload(db, images):
+    result = {}
+    for key, digest in images.items():
+        row = db.execute("SELECT png FROM invoice_seller_images WHERE digest=?", (digest,)).fetchone()
+        if not row:
+            raise ValueError('Сохранённый скан не найден: ' + SELLER_IMAGE_FIELDS[key])
+        result[key] = base64.b64encode(row[0]).decode('ascii')
+    return result
+
+
+# Выбирает изображения для нового выпуска или просмотра черновика.
+# Изображения применяются только к совпадающему непустому ИНН исполнителя.
+def draft_images(db, seller):
+    settings = read_seller(db)
+    return settings['images'] if seller['inn'] and seller['inn'] == settings['seller']['inn'] else {}
+
+
+# Дополняет модель для Swift временными данными изображений.
+# Base64 передаётся рендереру; в записи счёта сохраняются только хеши.
+def printable_images(db, data, images):
+    return {**data, 'seller_scans': image_payload(db, images)} if images else data
+
+
+# Готовит ответ формы с миниатюрами только текущих реквизитов.
+# Хеши и исторические сканы остаются в SQLite; браузер получает нормализованные PNG.
+def seller_view(db, settings):
+    return dict(revision=settings['revision'], seller=settings['seller'],
+                images={key: 'data:image/png;base64,' + png for key, png in image_payload(db, settings['images']).items()})
+
+
+# Проверяет и нормализует присланные сканы до начала записи SQLite.
+# Принимает PNG/JPEG до 2 МиБ на файл; null удаляет соответствующее изображение.
+def prepare_images(store, value):
+    if not isinstance(value, dict) or set(value) - SELLER_IMAGE_FIELDS.keys():
+        raise ValueError('Неизвестный формат сканов исполнителя')
+    prepared = {}
+    for key, source in value.items():
+        label = SELLER_IMAGE_FIELDS[key]
+        if source is None:
+            prepared[key] = None
+            continue
+        try:
+            if not isinstance(source, str) or len(source) > SELLER_REQUEST_LIMIT // 2:
+                raise ValueError()
+            prefix, encoded = source.split(',', 1)
+            if prefix not in {'data:image/png;base64', 'data:image/jpeg;base64'}:
+                raise ValueError()
+            raw = base64.b64decode(encoded, validate=True)
+            if not 0 < len(raw) <= MAX_SELLER_IMAGE_BYTES:
+                raise ValueError()
+        except ValueError:
+            raise ValueError(label + ': выбери PNG или JPEG до 2 МБ') from None
+        with tempfile.TemporaryDirectory(prefix='.invoice-image-', dir=store.store.database.parent) as work:
+            original, normalized = Path(work) / 'source', Path(work) / 'normalized.png'
+            original.write_bytes(raw)
+            try:
+                subprocess.run([str(invoices.renderer(store.app_dir, store.store.database.parent)),
+                                '--normalize-image', str(original), str(normalized)],
+                               check=True, capture_output=True, timeout=15)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                raise ValueError(label + ': не удалось прочитать изображение PNG или JPEG') from None
+            prepared[key] = normalized.read_bytes()
+    return prepared
 
 
 # Сохраняет снимок прежней настройки в общей SQLite-истории.
@@ -61,19 +141,107 @@ def history(db, key, previous):
 
 
 # Записывает единые реквизиты с проверкой версии и историей одной транзакции.
-# Совместим с прежним remember_seller; существующие документы не переписывает.
-def write_seller(db, value, revision):
+# Сканы хранятся по хешу; при смене ИНН остаются только заново загруженные сканы.
+def write_seller(db, value, revision, image_changes=None):
     previous, data = read_seller(db), seller_data(value)
     if type(revision) is not int or revision != previous['revision']:
         raise invoices.InvoiceConflict('Реквизиты уже изменены. Обнови настройки перед сохранением; ввод остался в форме')
-    if data == previous['seller']:
+    if not data['inn'] and any((image_changes or {}).values()):
+        raise ValueError('Укажи ИНН исполнителя перед сохранением печати или подписи')
+    images = dict(previous['images']) if data['inn'] == previous['seller']['inn'] else {}
+    for key, png in (image_changes or {}).items():
+        if png is None:
+            images.pop(key, None)
+        else:
+            digest = hashlib.sha256(png).hexdigest()
+            db.execute("INSERT OR IGNORE INTO invoice_seller_images VALUES (?,?)", (digest, png))
+            images[key] = digest
+    if data == previous['seller'] and images == previous['images']:
         return previous
     history(db, 'seller', previous)
     db.execute("INSERT INTO invoice_settings VALUES ('seller',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                (json.dumps(data, ensure_ascii=False),))
     db.execute("INSERT INTO invoice_settings VALUES ('seller_revision',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                (str(revision + 1),))
-    return dict(revision=revision + 1, seller=data)
+    db.execute("INSERT INTO invoice_settings VALUES ('seller_images',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+               (json.dumps(images),))
+    return dict(revision=revision + 1, seller=data, images=images)
+
+
+# Проверяет поля покупателя в справочнике по ограничениям формы счёта.
+# ИНН, КПП и адрес необязательны; идентификатор карточки не зависит от названия или ИНН.
+def buyer_data(value):
+    result = {key: text(value.get(key, ''), length, label, empty=key != 'name')
+              for key, (length, label) in BUYER_FIELDS.items()}
+    for key, sizes in (('inn', (10, 12)), ('kpp', (9,))):
+        field = result[key]
+        if field and (not field.isascii() or not field.isdigit() or len(field) not in sizes):
+            raise ValueError('Проверь ' + BUYER_FIELDS[key][1] + ' покупателя')
+    return result
+
+
+# Читает версионируемый справочник покупателей, пустой до первой записи.
+# Неизвестный формат блокирует чтение и изменения существующих карточек.
+def read_buyers(db):
+    row = db.execute("SELECT value FROM invoice_settings WHERE key='buyers'").fetchone()
+    if not row:
+        return dict(version=1, revision=0, buyers=[])
+    try:
+        result = json.loads(row[0])
+        if (not isinstance(result, dict) or set(result) != {'version', 'revision', 'buyers'}
+                or type(result['version']) is not int or result['version'] != 1
+                or type(result['revision']) is not int or result['revision'] < 0
+                or not isinstance(result['buyers'], list) or len(result['buyers']) > 2000):
+            raise ValueError()
+        seen = set()
+        for buyer in result['buyers']:
+            if not isinstance(buyer, dict) or set(buyer) != {'id', *BUYER_FIELDS}:
+                raise ValueError()
+            key = identity(buyer['id'])
+            if key in seen or buyer != dict(id=key, **buyer_data(buyer)):
+                raise ValueError()
+            seen.add(key)
+        return result
+    except (ValueError, TypeError):
+        raise ValueError('Неизвестный формат справочника покупателей') from None
+
+
+# Сохраняет карточку покупателя по версии справочника, либо удаляет после подтверждения.
+# Пишет предыдущий снимок в той же транзакции; реквизиты сохранённых счетов не перечитываются.
+def write_buyers(db, payload):
+    previous = read_buyers(db)
+    if type(payload.get('revision')) is not int or payload['revision'] != previous['revision']:
+        raise invoices.InvoiceConflict('Справочник уже изменился. Обнови список и проверь данные')
+    key, action = identity(payload.get('id')), payload.get('action')
+    buyers = previous['buyers'][:]
+    index = next((i for i, buyer in enumerate(buyers) if buyer['id'] == key), None)
+    if action == 'create':
+        if index is not None:
+            raise invoices.InvoiceConflict('Покупатель с таким идентификатором уже добавлен')
+        if previous['revision'] and db.execute('''SELECT 1 FROM invoice_settings_history AS h, json_each(h.value,'$.buyers') AS b
+                WHERE h.key='buyers' AND json_extract(b.value,'$.id')=? LIMIT 1''', (key,)).fetchone():
+            raise invoices.InvoiceConflict('Эта карточка покупателя уже удалена. Создай новую карточку')
+        if len(buyers) >= 2000:
+            raise ValueError('В справочнике уже 2000 покупателей')
+        buyers.append(dict(id=key, **buyer_data(payload)))
+    elif action in ('update', 'delete'):
+        if index is None:
+            raise invoices.InvoiceConflict('Покупатель уже удалён. Обнови справочник')
+        if action == 'delete':
+            if payload.get('confirmed') is not True:
+                raise ValueError('Подтверди удаление покупателя')
+            buyers.pop(index)
+        else:
+            buyers[index] = dict(id=key, **buyer_data(payload))
+    else:
+        raise ValueError('Неизвестное действие с покупателем')
+    if buyers == previous['buyers']:
+        return previous
+    result = dict(version=1, revision=previous['revision'] + 1, buyers=buyers)
+    history(db, 'buyers', previous)
+    db.execute("INSERT INTO invoice_settings VALUES ('buyers',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+               (json.dumps(result, ensure_ascii=False),))
+    return result
 
 
 # Проверяет сохранённый каталог групп и товаров известной версии.
@@ -170,9 +338,14 @@ def write_catalog(db, payload):
 # Обслуживает чтение или явную запись одной общей настройки счёта.
 # Все записи используют BEGIN IMMEDIATE; отсутствующий payload означает только чтение.
 def resource(store, kind, payload=None):
+    image_changes = prepare_images(store, payload['images']) if kind == 'seller' and payload is not None and 'images' in payload else None
     with store.connect() as db:
         if payload is not None:
             db.execute('BEGIN IMMEDIATE')
         if kind == 'seller':
-            return read_seller(db) if payload is None else write_seller(db, payload.get('seller'), payload.get('revision'))
+            settings = (read_seller(db) if payload is None
+                        else write_seller(db, payload.get('seller'), payload.get('revision'), image_changes))
+            return seller_view(db, settings)
+        if kind == 'buyers':
+            return read_buyers(db) if payload is None else write_buyers(db, payload)
         return read_catalog(db) if payload is None else write_catalog(db, payload)

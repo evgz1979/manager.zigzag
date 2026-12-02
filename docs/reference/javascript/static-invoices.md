@@ -54,6 +54,22 @@ function addItem(item = { name: "", quantity: "1", unit: "шт", price: "0" })
 
 Непосредственные вызовы: `$`, `first.querySelector('[data-field="name"]').value.trim`, `first.querySelector`, `Number`, `first.querySelector('[data-field="price"]').value.replace`, `first.remove`, `message`, `$("invoiceItems").insertAdjacentHTML`, `itemMarkup`, `updateItemMoves`, `$("invoiceItems").lastElementChild.querySelector("input").focus`, `$("invoiceItems").lastElementChild.querySelector`, `changed`.
 
+<a id="symbol-buyerDetails"></a>
+
+## buyerDetails
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function buyerDetails(buyer)
+```
+
+Описывает реквизиты покупателя в результатах поиска и при проверке конфликта.
+
+Пропускает пустые необязательные поля.
+
+Непосредственные вызовы: `[buyer.inn && "ИНН " + buyer.inn, buyer.kpp && "КПП " + buyer.kpp, buyer.address].filter(Boolean).join`, `[buyer.inn && "ИНН " + buyer.inn, buyer.kpp && "КПП " + buyer.kpp, buyer.address].filter`.
+
 <a id="symbol-cash"></a>
 
 ## cash
@@ -157,6 +173,24 @@ async function checkPlan()
 Непосредственные вызовы: `readPlanSource`, `$`, `request`, `apiUrl`, `Error`, `invoiceLabel`, `displayPlanDate`, `planAmount`, `$("planInvoiceState").classList.remove`.
 
 Прямые присваивания полям/свойствам: `button.disabled`, `current.record`, `current.conflict`, `$("planInvoiceState").textContent`, `button.hidden`, `$("saveInvoicePlan").disabled`, `$("deleteInvoicePlan").disabled`.
+
+<a id="symbol-chooseBuyer"></a>
+
+## chooseBuyer
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function chooseBuyer(buyer)
+```
+
+Подставляет снимок реквизитов покупателя в счёт одним изменением.
+
+Срабатывает обычное автосохранение черновика или режим правки выпуска.
+
+Непосредственные вызовы: `$`, `changed`, `buyerDialog.close`, `$("invoiceBuyer").focus`.
+
+Прямые присваивания полям/свойствам: `$(fields["buyer_" + key]).value`.
 
 <a id="symbol-close"></a>
 
@@ -310,6 +344,24 @@ const displayPlanDate = (record) =>
 
 Непосредственные вызовы: `Date`, `Number.isNaN`, `end.getTime`, `displayDate`, `end.setUTCDate`, `end.getUTCDate`, `end.toISOString().slice`, `end.toISOString`.
 
+<a id="symbol-editBuyer"></a>
+
+## editBuyer
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function editBuyer(buyer = null)
+```
+
+Открывает карточку существующего покупателя или предлагает реквизиты из счёта.
+
+У новой карточки свой UUID; запись выполняется только при сохранении формы.
+
+Непосредственные вызовы: `newIdentity`, `$`, `buyerForm.elements.name.focus`.
+
+Прямые присваивания полям/свойствам: `buyerForm.elements[key].value`, `$("invoiceBuyerListPanel").hidden`, `buyerForm.hidden`, `$("deleteInvoiceBuyer").hidden`, `$("deleteInvoiceBuyer").disabled`, `$("saveInvoiceBuyer").disabled`, `$("saveInvoiceBuyer").textContent`, `$("reloadInvoiceBuyers").hidden`, `buyerStatus.textContent`.
+
 <a id="symbol-focusInvoiceEdit"></a>
 
 ## focusInvoiceEdit
@@ -442,6 +494,24 @@ function itemMarkup(item)
         return '<td>' + (key === "name" ? '<div class="invoice-item-name">' + handle + input + '</div>' : input) + '</td>';
       }).join`, `[["name", "Наименование", 500], ["quantity", "Количество", 30], ["unit", "Единица", 16], ["price", "Цена", 30]]
       .map`.
+
+<a id="symbol-loadBuyers"></a>
+
+## loadBuyers
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+async function loadBuyers()
+```
+
+Перечитывает справочник без замены открытых полей редактирования.
+
+При конфликте показывает сохранённую карточку и оставляет решение за пользователем.
+
+Непосредственные вызовы: `$`, `fetch`, `response.json`, `Error`, `renderBuyers`, `data.buyers.find`, `Boolean`, `[saved.name, buyerDetails(saved)].filter(Boolean).join`, `[saved.name, buyerDetails(saved)].filter`, `buyerDetails`.
+
+Прямые присваивания полям/свойствам: `$("newInvoiceBuyer").disabled`, `$("reloadInvoiceBuyers").disabled`, `$("saveInvoiceBuyer").disabled`, `$("deleteInvoiceBuyer").disabled`, `buyerStatus.textContent`, `$("reloadInvoiceBuyers").hidden`.
 
 <a id="symbol-message"></a>
 
@@ -656,6 +726,26 @@ async function refreshList(force = false, background = false)
 
 Прямые присваивания полям/свойствам: `$("invoiceSection").hidden`, `$("invoiceCount").textContent`, `$("invoiceTrash").hidden`, `$("invoiceTrash").open`, `$("invoiceListState").textContent`, `$("invoiceTrashCount").textContent`, `$("invoiceTrashList").innerHTML`, `$("invoiceTrashList").invoiceRecords`.
 
+<a id="symbol-renderBuyers"></a>
+
+## renderBuyers
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function renderBuyers()
+```
+
+Показывает покупателей по названию, ИНН или КПП в алфавитном порядке.
+
+Каждая строка отдельно предлагает выбор для счёта и правку карточки.
+
+Непосредственные вызовы: `$("invoiceBuyerSearch").value.trim().toLocaleLowerCase`, `$("invoiceBuyerSearch").value.trim`, `$`, `(buyerDirectory?.buyers || []).filter(buyer =>
+      [buyer.name, buyer.inn, buyer.kpp].some(value => value.toLocaleLowerCase("ru").includes(query))
+    ).sort`, `(buyerDirectory?.buyers || []).filter`, `results.map`, `$("invoiceBuyerList").replaceChildren`.
+
+Прямые присваивания полям/свойствам: `buyerStatus.textContent`.
+
 <a id="symbol-renderCandidates"></a>
 
 ## renderCandidates
@@ -769,6 +859,24 @@ async function save()
 Непосредственные вызовы: `clearTimeout`, `save`, `collect`, `JSON.stringify`, `message`, `request`, `controls`, `refreshList`, `document.dispatchEvent`, `Event`.
 
 Прямые присваивания полям/свойствам: `current.saving`, `current.record`, `current.saved`, `current.dirty`.
+
+<a id="symbol-saveBuyer"></a>
+
+## saveBuyer
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+async function saveBuyer(remove = false)
+```
+
+Записывает карточку по версии справочника и предлагает явное обновление при конфликте.
+
+Новые реквизиты подставляются в счёт только после успешной записи карточки.
+
+Непосредственные вызовы: `$`, `confirm`, `Object.fromEntries`, `buyerFields.map`, `Object.assign`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `chooseBuyer`, `data.buyers.find`, `showBuyerList`.
+
+Прямые присваивания полям/свойствам: `body.confirmed`, `$(control).disabled`, `buyerStatus.textContent`, `$("reloadInvoiceBuyers").hidden`, `$("saveInvoiceBuyer").disabled`, `$("deleteInvoiceBuyer").disabled`.
 
 <a id="symbol-saveExternal"></a>
 
@@ -907,6 +1015,24 @@ function show(record, returnFocus = null)
 Непосредственные вызовы: `clearItemDrag`, `$`, `Object.entries`, `record.data.items.map(itemMarkup).join`, `record.data.items.map`, `JSON.stringify`, `collect`, `message`, `controls`, `totals`, `$("invoiceDialog").showModal`, `$("invoiceBuyer").focus`, `InvoiceProducts.load({ resetGroup: true }).catch`, `InvoiceProducts.load`.
 
 Прямые присваивания полям/свойствам: `$("invoiceTitle").textContent`, `$("invoiceOrderPath").textContent`, `$(id).value`, `$("invoiceItems").innerHTML`, `editor.saved`.
+
+<a id="symbol-showBuyerList"></a>
+
+## showBuyerList
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function showBuyerList()
+```
+
+Возвращает список покупателей из формы редактирования.
+
+Сохраняет текущий поисковый запрос до закрытия справочника.
+
+Непосредственные вызовы: `$`, `renderBuyers`, `$("invoiceBuyerSearch").focus`.
+
+Прямые присваивания полям/свойствам: `buyerForm.hidden`, `$("invoiceBuyerListPanel").hidden`.
 
 <a id="symbol-showExternal"></a>
 

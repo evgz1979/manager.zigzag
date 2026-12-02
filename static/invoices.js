@@ -28,6 +28,10 @@
   const fields = { kind: "invoiceKind", number: "invoiceNumber", date: "invoiceDate", due_date: "invoiceDue",
     buyer_name: "invoiceBuyer", buyer_inn: "invoiceBuyerInn", buyer_kpp: "invoiceBuyerKpp", buyer_address: "invoiceBuyerAddress",
     note: "invoiceNote", work_start: "invoiceWorkStart", work_end: "invoiceWorkEnd", terms: "invoiceTerms" };
+  const buyerFields = ["name", "inn", "kpp", "address"];
+  const buyerDialog = $("invoiceBuyersDialog"), buyerForm = $("invoiceBuyerForm"), buyerStatus = $("invoiceBuyersState");
+  const buyerSort = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
+  let buyerDirectory = null, buyerEdit = null, buyerWriting = false, buyerLoad = 0;
   // Форматирует денежное значение для соответствующего компонента.
   // Использует `Intl.NumberFormat`.
   const cash = (cents) => new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" }).format(cents / 100);
@@ -424,6 +428,142 @@
     return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
   }
 
+  // Описывает реквизиты покупателя в результатах поиска и при проверке конфликта.
+  // Пропускает пустые необязательные поля.
+  function buyerDetails(buyer) {
+    return [buyer.inn && "ИНН " + buyer.inn, buyer.kpp && "КПП " + buyer.kpp, buyer.address].filter(Boolean).join(" · ");
+  }
+
+  // Показывает покупателей по названию, ИНН или КПП в алфавитном порядке.
+  // Каждая строка отдельно предлагает выбор для счёта и правку карточки.
+  function renderBuyers() {
+    const query = $("invoiceBuyerSearch").value.trim().toLocaleLowerCase("ru");
+    const results = (buyerDirectory?.buyers || []).filter(buyer =>
+      [buyer.name, buyer.inn, buyer.kpp].some(value => value.toLocaleLowerCase("ru").includes(query))
+    ).sort((a, b) => buyerSort.compare(a.name, b.name));
+    const rows = results.map(buyer => {
+      const row = document.createElement("li"), choose = document.createElement("button"), edit = document.createElement("button");
+      choose.type = edit.type = "button";
+      choose.className = "secondary-button buyer-choice"; edit.className = "icon-button";
+      choose.textContent = buyer.name;
+      const details = buyerDetails(buyer);
+      if (details) {
+        const secondary = document.createElement("small");
+        secondary.textContent = details; choose.append(secondary);
+      }
+      edit.textContent = "✎"; edit.title = "Изменить реквизиты";
+      edit.setAttribute("aria-label", "Изменить реквизиты — " + buyer.name);
+      choose.addEventListener("click", () => chooseBuyer(buyer));
+      edit.addEventListener("click", () => editBuyer(buyer));
+      row.append(choose, edit);
+      return row;
+    });
+    $("invoiceBuyerList").replaceChildren(...rows);
+    buyerStatus.textContent = rows.length ? "" : query ? "Покупатели не найдены." : "Справочник пуст.";
+  }
+
+  // Перечитывает справочник без замены открытых полей редактирования.
+  // При конфликте показывает сохранённую карточку и оставляет решение за пользователем.
+  async function loadBuyers() {
+    const version = ++buyerLoad;
+    $("newInvoiceBuyer").disabled = $("reloadInvoiceBuyers").disabled = true;
+    if (buyerEdit) $("saveInvoiceBuyer").disabled = $("deleteInvoiceBuyer").disabled = true;
+    buyerStatus.textContent = "Загрузка справочника…";
+    try {
+      const response = await fetch("/api/invoice-buyers", { cache: "no-store" });
+      const data = await response.json();
+      if (version !== buyerLoad || !buyerDialog.open) return;
+      if (!response.ok) throw new Error(data.error || "Не удалось открыть справочник");
+      buyerDirectory = data;
+      $("newInvoiceBuyer").disabled = $("reloadInvoiceBuyers").hidden = false;
+      if (!buyerEdit) {
+        $("reloadInvoiceBuyers").hidden = true;
+        renderBuyers();
+        return;
+      }
+      const saved = data.buyers.find(buyer => buyer.id === buyerEdit.id);
+      const changed = buyerEdit.create ? Boolean(saved) : !saved;
+      $("saveInvoiceBuyer").disabled = $("deleteInvoiceBuyer").disabled = changed;
+      $("reloadInvoiceBuyers").hidden = true;
+      buyerStatus.textContent = changed
+        ? (saved ? "Покупатель уже добавлен. Его можно выбрать в списке." : "Покупатель удалён. Чтобы сохранить реквизиты, добавь новую карточку.")
+        : saved ? "Сейчас сохранено: " + [saved.name, buyerDetails(saved)].filter(Boolean).join(" · ") + ". Твой ввод оставлен."
+          : "Справочник обновлён. Твой ввод оставлен.";
+    } catch (error) {
+      if (version !== buyerLoad || !buyerDialog.open) return;
+      buyerStatus.textContent = error.message;
+      $("reloadInvoiceBuyers").hidden = false;
+    } finally {
+      if (version === buyerLoad) $("reloadInvoiceBuyers").disabled = false;
+    }
+  }
+
+  // Подставляет снимок реквизитов покупателя в счёт одним изменением.
+  // Срабатывает обычное автосохранение черновика или режим правки выпуска.
+  function chooseBuyer(buyer) {
+    if (!editor || editor.issuing) return;
+    for (const key of buyerFields) $(fields["buyer_" + key]).value = buyer[key];
+    changed();
+    buyerDialog.close();
+    $("invoiceBuyer").focus();
+  }
+
+  // Открывает карточку существующего покупателя или предлагает реквизиты из счёта.
+  // У новой карточки свой UUID; запись выполняется только при сохранении формы.
+  function editBuyer(buyer = null) {
+    if (!buyerDirectory || buyerWriting) return;
+    buyerEdit = { id: buyer?.id || newIdentity(), create: !buyer };
+    for (const key of buyerFields) buyerForm.elements[key].value = buyer ? buyer[key] : $(fields["buyer_" + key]).value;
+    $("invoiceBuyerListPanel").hidden = true; buyerForm.hidden = false;
+    $("deleteInvoiceBuyer").hidden = !buyer;
+    $("deleteInvoiceBuyer").disabled = $("saveInvoiceBuyer").disabled = false;
+    $("saveInvoiceBuyer").textContent = buyer ? "Сохранить" : "Сохранить и выбрать";
+    $("reloadInvoiceBuyers").hidden = true;
+    buyerStatus.textContent = "";
+    buyerForm.elements.name.focus();
+  }
+
+  // Возвращает список покупателей из формы редактирования.
+  // Сохраняет текущий поисковый запрос до закрытия справочника.
+  function showBuyerList() {
+    buyerEdit = null;
+    buyerForm.hidden = true; $("invoiceBuyerListPanel").hidden = false;
+    renderBuyers();
+    $("invoiceBuyerSearch").focus();
+  }
+
+  // Записывает карточку по версии справочника и предлагает явное обновление при конфликте.
+  // Новые реквизиты подставляются в счёт только после успешной записи карточки.
+  async function saveBuyer(remove = false) {
+    if (!buyerEdit || !buyerDirectory || buyerWriting || $("saveInvoiceBuyer").disabled) return;
+    if (remove && !confirm("Удалить покупателя из справочника?")) return;
+    const { id, create } = buyerEdit;
+    const body = Object.fromEntries(buyerFields.map(key => [key, buyerForm.elements[key].value]));
+    Object.assign(body, { id, revision: buyerDirectory.revision, action: remove ? "delete" : create ? "create" : "update" });
+    if (remove) body.confirmed = true;
+    buyerWriting = true;
+    for (const control of ["invoiceBuyerFields", "saveInvoiceBuyer", "deleteInvoiceBuyer", "cancelInvoiceBuyer", "closeInvoiceBuyers", "reloadInvoiceBuyers"]) $(control).disabled = true;
+    buyerStatus.textContent = "Сохранение…";
+    let conflict = false;
+    try {
+      const response = await fetch("/api/invoice-buyers", { method: "POST",
+        headers: { "Content-Type": "application/json", "X-Manager-Invoice-Preferences": "1" }, body: JSON.stringify(body) });
+      const data = await response.json();
+      conflict = response.status === 409;
+      if (!response.ok) throw new Error(data.error || "Не удалось сохранить покупателя");
+      buyerDirectory = data;
+      if (create) chooseBuyer(data.buyers.find(buyer => buyer.id === id));
+      else showBuyerList();
+    } catch (error) {
+      $("reloadInvoiceBuyers").hidden = false;
+      buyerStatus.textContent = error.message;
+    } finally {
+      buyerWriting = false;
+      for (const control of ["invoiceBuyerFields", "cancelInvoiceBuyer", "closeInvoiceBuyers", "reloadInvoiceBuyers"]) $(control).disabled = false;
+      $("saveInvoiceBuyer").disabled = $("deleteInvoiceBuyer").disabled = conflict;
+    }
+  }
+
   // Открывает редактор самостоятельного или связанного плана платежа.
   // Использует `Intl.DateTimeFormat`, `Date`.
   function showPlan(record = null, options = {}) {
@@ -768,7 +908,7 @@
     for (const id of ["invoiceKind", "invoiceNumber", "invoiceDate"]) $(id).disabled = issued || editor.issuing;
     updateItemMoves();
     InvoiceProducts.setEditable(!editor.issuing);
-    for (const id of ["addInvoiceItem", "addInvoiceSeparator"]) $(id).disabled = editor.issuing;
+    for (const id of ["addInvoiceItem", "addInvoiceSeparator", "openInvoiceBuyers"]) $(id).disabled = editor.issuing;
     for (const id of ["saveInvoice", "previewInvoice", "closeInvoice"]) $(id).disabled = Boolean(editor.saving || editor.issuing);
     $("saveInvoice").hidden = issued;
     $("issueInvoice").textContent = issued ? "Обновить PDF" : "Выпустить PDF";
@@ -896,6 +1036,22 @@
    * Использует `refreshList`. */ refresh: () => refreshList(true), accept: acceptInvoiceRecord });
   $("invoiceForm").addEventListener("input", changed);
   $("invoiceForm").addEventListener("change", changed);
+  $("openInvoiceBuyers").addEventListener("click", () => {
+    buyerDirectory = null;
+    $("invoiceBuyerSearch").value = "";
+    buyerDialog.showModal();
+    showBuyerList();
+    loadBuyers();
+  });
+  buyerDialog.addEventListener("cancel", event => { if (buyerWriting) event.preventDefault(); });
+  buyerDialog.addEventListener("close", () => { ++buyerLoad; });
+  $("closeInvoiceBuyers").addEventListener("click", () => buyerDialog.close());
+  $("invoiceBuyerSearch").addEventListener("input", () => { if (buyerDirectory) renderBuyers(); });
+  $("newInvoiceBuyer").addEventListener("click", () => editBuyer());
+  $("reloadInvoiceBuyers").addEventListener("click", loadBuyers);
+  $("cancelInvoiceBuyer").addEventListener("click", showBuyerList);
+  $("deleteInvoiceBuyer").addEventListener("click", () => saveBuyer(true));
+  buyerForm.addEventListener("submit", event => { event.preventDefault(); saveBuyer(); });
   $("invoiceForm").addEventListener("submit", (event) => { event.preventDefault(); action(save); });
   $("closeInvoice").addEventListener("click", () => action(close));
   $("invoiceDialog").addEventListener("cancel", (event) => { event.preventDefault(); action(close); });

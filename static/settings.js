@@ -46,14 +46,66 @@
   const caldavStatus = document.getElementById('managerCalDAVState');
   const sellerForm = document.getElementById('invoiceSellerSettingsForm');
   const sellerFields = document.getElementById('invoiceSellerSettingsFields');
+  const sellerDetails = document.getElementById('invoiceSellerDetails');
   const sellerStatus = document.getElementById('invoiceSellerSettingsState');
   const sellerSave = document.getElementById('saveInvoiceSellerSettings');
+  const sellerReload = document.getElementById('reloadInvoiceSellerSettings');
   const sellerLabels = { name: 'Исполнитель', inn: 'ИНН', kpp: 'КПП', address: 'Адрес', bank: 'Банк', bik: 'БИК', account: 'Расчётный счёт', correspondent: 'Корреспондентский счёт', signer: 'Подписант' };
+  const sellerImageLabels = { stamp: 'Печать', signature: 'Подпись' };
+  let sellerImages = {}, sellerImageEdits = {};
   for (const [key, caption] of Object.entries(sellerLabels)) {
     const label = document.createElement('label'), input = document.createElement('input');
     label.textContent = caption; input.dataset.sellerField = key; input.maxLength = key === 'address' ? 500 : 300;
     if (['inn', 'kpp', 'bik', 'account', 'correspondent'].includes(key)) input.inputMode = 'numeric';
-    label.append(input); sellerFields.append(label);
+    label.append(input); sellerDetails.append(label);
+  }
+  for (const control of sellerFields.querySelectorAll('[data-seller-image]')) {
+    const key = control.dataset.sellerImage, input = control.querySelector('input');
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (!file.size || file.size > 2 * 1024 * 1024 || !/\.(png|jpe?g)$/i.test(file.name)) {
+        sellerStatus.textContent = sellerImageLabels[key] + ': выбери PNG или JPEG до 2 МБ.';
+        input.value = '';
+        return;
+      }
+      sellerImageEdits[key] = file;
+      sellerStatus.textContent = '';
+      paintSellerImages();
+    });
+    control.querySelector('button').addEventListener('click', () => {
+      sellerImageEdits[key] = null;
+      input.value = '';
+      paintSellerImages();
+      sellerStatus.textContent = sellerImageLabels[key] + ' будет убрана после сохранения реквизитов.';
+    });
+  }
+
+  // Показывает сохранённые или выбранные сканы, пока открыта форма.
+  // При замене и закрытии освобождает временные URL локальных файлов.
+  function paintSellerImages() {
+    for (const control of sellerFields.querySelectorAll('[data-seller-image]')) {
+      const key = control.dataset.sellerImage, preview = control.querySelector('img');
+      const old = preview.getAttribute('src');
+      if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
+      const source = Object.hasOwn(sellerImageEdits, key) ? sellerImageEdits[key] : sellerImages[key];
+      if (source) preview.src = typeof source === 'string' ? source : URL.createObjectURL(source);
+      else preview.removeAttribute('src');
+      preview.hidden = control.querySelector('button').hidden = !source;
+    }
+  }
+
+  // Готовит один выбранный файл для общей записи реквизитов.
+  // MIME браузера приводится к поддерживаемому типу по расширению, содержимое проверит сервер.
+  function sellerImageData(file) {
+    if (!file) return Promise.resolve(null);
+    const mime = /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg';
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve('data:' + mime + ';base64,' + reader.result.split(',')[1]);
+      reader.onerror = () => reject(new Error('Не удалось прочитать ' + file.name));
+      reader.readAsDataURL(file);
+    });
   }
 
   // Показывает выбранный раздел настроек и обновляет доступность вкладок для клавиатуры.
@@ -263,16 +315,23 @@
   // Явная проверка конфликта сохраняет ввод и показывает актуальные значения перед повторной записью.
   async function loadSeller(preserve = false) {
     const version = ++sellerLoading;
+    sellerSave.disabled = sellerReload.disabled = true;
     sellerStatus.textContent = 'Загрузка реквизитов…';
     try {
       const response = await fetch('/api/invoice-seller', { cache: 'no-store' }), data = await response.json();
       if (!dialog.open || version !== sellerLoading) return;
       if (!response.ok) throw new Error(data.error || 'Не удалось открыть реквизиты');
       sellerRevision = data.revision;
-      if (!preserve) for (const input of sellerFields.querySelectorAll('input')) input.value = data.seller[input.dataset.sellerField] || '';
+      if (!preserve) for (const input of sellerDetails.querySelectorAll('input')) input.value = data.seller[input.dataset.sellerField] || '';
+      sellerImages = data.images || {};
+      paintSellerImages();
       sellerFields.disabled = false; sellerSave.disabled = false;
-      sellerStatus.textContent = preserve ? 'Сейчас сохранено: ' + Object.entries(sellerLabels).map(([key, caption]) => caption + ': ' + (data.seller[key] || '—')).join('; ') + '. Твой ввод оставлен. Проверь и сохрани.' : '';
+      sellerStatus.textContent = preserve ? 'Сейчас сохранено: ' + [
+        ...Object.entries(sellerLabels).map(([key, caption]) => caption + ' — ' + (data.seller[key] || 'пусто')),
+        ...Object.entries(sellerImageLabels).map(([key, caption]) => caption + ' — ' + (sellerImages[key] ? 'есть файл' : 'без файла'))
+      ].join(' · ') + '. Твой ввод оставлен. Проверь и сохрани.' : '';
     } catch (error) { if (version === sellerLoading) sellerStatus.textContent = error.message; }
+    finally { if (version === sellerLoading) sellerReload.disabled = false; }
   }
 
   // Сохраняет единые реквизиты по ожидаемой версии, не переписывая счета.
@@ -280,14 +339,22 @@
   async function saveSeller(event) {
     event.preventDefault();
     if (sellerBusy || busy || caldavBusy || plotterBusy || nasSaving || highlightEdit?.saving || sellerRevision === null) return;
-    const seller = Object.fromEntries([...sellerFields.querySelectorAll('input')].map(input => [input.dataset.sellerField, input.value]));
+    const seller = Object.fromEntries([...sellerDetails.querySelectorAll('input')].map(input => [input.dataset.sellerField, input.value]));
     sellerBusy = true; sellerFields.disabled = true; sellerSave.disabled = true; close.disabled = true;
     sellerStatus.textContent = 'Сохранение…';
     try {
-      const response = await fetch('/api/invoice-seller', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Manager-Invoice-Preferences': '1' }, body: JSON.stringify({ revision: sellerRevision, seller }) });
+      const body = { revision: sellerRevision, seller };
+      if (Object.keys(sellerImageEdits).length) {
+        body.images = Object.fromEntries(await Promise.all(Object.entries(sellerImageEdits).map(async ([key, file]) => [key, await sellerImageData(file)])));
+      }
+      const response = await fetch('/api/invoice-seller', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Manager-Invoice-Preferences': '1' }, body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Не удалось сохранить реквизиты');
-      sellerRevision = data.revision; sellerStatus.textContent = 'Реквизиты сохранены для новых счетов.';
+      sellerRevision = data.revision;
+      sellerImages = data.images || {}; sellerImageEdits = {};
+      for (const input of sellerFields.querySelectorAll('input[type="file"]')) input.value = '';
+      paintSellerImages();
+      sellerStatus.textContent = 'Реквизиты сохранены.';
     } catch (error) { sellerStatus.textContent = error.message + ' Ввод остался в форме. Нажми «Обновить», чтобы проверить сохранённые реквизиты.'; }
     finally { sellerBusy = false; sellerFields.disabled = false; sellerSave.disabled = false; close.disabled = busy; }
   }
@@ -396,7 +463,7 @@
     next.focus();
   });
   sellerForm.addEventListener('submit', saveSeller);
-  document.getElementById('reloadInvoiceSellerSettings').addEventListener('click', () => { if (!sellerBusy) loadSeller(sellerRevision !== null); });
+  sellerReload.addEventListener('click', () => { if (!sellerBusy) loadSeller(sellerRevision !== null); });
   form.addEventListener('submit', saveSettings);
   caldavGenerate.addEventListener('click', () => changeCalendarPassword('generate'));
   caldavRevoke.addEventListener('click', () => changeCalendarPassword('revoke'));
@@ -425,6 +492,7 @@
   dialog.addEventListener('cancel', event => { if (busy || sellerBusy || caldavBusy || plotterBusy || nasSaving || highlightEdit?.saving) event.preventDefault(); });
   dialog.addEventListener('close', () => {
     ++request; ++sellerLoading; form.reset(); sellerForm.reset(); csrf = ''; status.textContent = ''; sellerStatus.textContent = '';
+    sellerImages = {}; sellerImageEdits = {}; paintSellerImages();
     highlightEdit = null;
     plotterRevision = null;
     plotterForm.reset();

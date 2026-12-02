@@ -339,6 +339,7 @@
           </aside>
           <div class="invoice-editor-body">
           <div class="invoice-meta"><label>Документ<select id="invoiceKind"><option value="invoice">Счёт на оплату</option><option value="contract">Счёт-договор</option></select></label><label>Номер<input id="invoiceNumber" maxlength="40" required></label><label>Дата<input id="invoiceDate" type="date" required></label><label>Оплатить до<input id="invoiceDue" type="date"></label></div>
+          <div class="invoice-buyer-toolbar"><button id="openInvoiceBuyers" class="secondary-button" type="button">Справочник покупателей</button></div>
           <div class="invoice-buyer"><label>Покупатель<input id="invoiceBuyer" maxlength="300" placeholder="Название организации или ФИО"></label><label>ИНН<input id="invoiceBuyerInn" inputmode="numeric" maxlength="12"></label><label>КПП<input id="invoiceBuyerKpp" inputmode="numeric" maxlength="9"></label><label class="invoice-buyer-address">Адрес покупателя<input id="invoiceBuyerAddress" maxlength="500"></label></div>
           <div class="invoice-items-scroll"><table class="invoice-items"><caption class="visually-hidden">Позиции счёта</caption><thead><tr><th>Товары, работы, услуги</th><th>Кол-во</th><th>Ед.</th><th>Цена, ₽</th><th>Сумма, ₽</th><th><span class="visually-hidden">Удалить</span></th></tr></thead><tbody id="invoiceItems"></tbody></table></div>
           <div class="invoice-total-row">
@@ -373,6 +374,33 @@
         <p id="invoiceProductState" class="invoice-state" role="status"></p>
         <div class="confirm-actions"><button id="deleteInvoiceProduct" class="danger-button" type="button" hidden>Удалить</button><button id="cancelInvoiceProduct" class="secondary-button" type="button">Отмена</button><button id="reloadInvoiceProduct" class="secondary-button" type="button" hidden>Проверить изменения</button><button id="saveInvoiceProduct" class="primary-button" type="submit">Сохранить</button></div>
       </form>
+    </dialog>
+    <dialog id="invoiceBuyersDialog" class="confirm-dialog create-order-dialog buyer-directory" aria-labelledby="invoiceBuyersTitle">
+      <header class="buyer-directory-heading"><h2 id="invoiceBuyersTitle">Справочник покупателей</h2><button id="closeInvoiceBuyers" class="icon-button" type="button" aria-label="Закрыть справочник покупателей">✕</button></header>
+      <section id="invoiceBuyerListPanel">
+        <div class="buyer-directory-tools">
+          <input id="invoiceBuyerSearch" type="search" placeholder="Название, ИНН или КПП" aria-label="Поиск покупателя" autocomplete="off">
+          <button id="newInvoiceBuyer" class="secondary-button" type="button" disabled>+ Покупатель</button>
+        </div>
+        <ul id="invoiceBuyerList" class="buyer-directory-list"></ul>
+      </section>
+      <form id="invoiceBuyerForm" hidden>
+        <fieldset id="invoiceBuyerFields" class="invoice-product-fields">
+          <label>Название организации или ФИО<input name="name" maxlength="300" required autocomplete="off"></label>
+          <div class="buyer-directory-tax">
+            <label>ИНН<input name="inn" maxlength="12" inputmode="numeric" autocomplete="off"></label>
+            <label>КПП<input name="kpp" maxlength="9" inputmode="numeric" autocomplete="off"></label>
+          </div>
+          <label>Адрес<input name="address" maxlength="500" autocomplete="off"></label>
+        </fieldset>
+        <div class="confirm-actions">
+          <button id="deleteInvoiceBuyer" class="danger-button" type="button" hidden>Удалить</button>
+          <button id="cancelInvoiceBuyer" class="secondary-button" type="button">К списку</button>
+          <button id="saveInvoiceBuyer" class="primary-button" type="submit">Сохранить</button>
+        </div>
+      </form>
+      <p id="invoiceBuyersState" class="invoice-state" role="status"></p>
+      <button id="reloadInvoiceBuyers" class="secondary-button" type="button" hidden>Обновить справочник</button>
     </dialog>
     <dialog id="orderLinksDialog" class="order-todo-dialog order-links-dialog" aria-labelledby="orderLinksTitle" aria-describedby="orderLinksOrder">
       <header class="order-todo-dialog-header"><div><h2 id="orderLinksTitle">Связанные заказы</h2><p id="orderLinksOrder"></p></div><button id="closeOrderLinks" class="icon-button" type="button" aria-label="Закрыть связанные заказы">✕</button></header>
@@ -570,9 +598,24 @@
       </div>
       <div id="managerSettingsContent" class="manager-settings-content">
         <section id="managerSellerSettings" role="tabpanel" aria-labelledby="managerSellerTab" tabindex="0">
-          <p class="new-order-preview">Для новых счетов и копий «На основе».</p>
+          <p class="new-order-preview">Реквизиты подставляются при создании счёта. Печать и подпись берутся при выпуске по ИНН исполнителя.</p>
           <form id="invoiceSellerSettingsForm">
-            <fieldset id="invoiceSellerSettingsFields" disabled></fieldset>
+            <fieldset id="invoiceSellerSettingsFields" disabled>
+              <div id="invoiceSellerDetails"></div>
+              <div class="invoice-seller-scans">
+                <div data-seller-image="stamp">
+                  <label>Печать<input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></label>
+                  <img alt="Предпросмотр печати" hidden>
+                  <button class="secondary-button" type="button" aria-label="Убрать печать" hidden>Убрать</button>
+                </div>
+                <div data-seller-image="signature">
+                  <label>Подпись<input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></label>
+                  <img alt="Предпросмотр подписи" hidden>
+                  <button class="secondary-button" type="button" aria-label="Убрать подпись" hidden>Убрать</button>
+                </div>
+                <small>PNG или JPEG, до 2 МБ на файл.</small>
+              </div>
+            </fieldset>
             <p id="invoiceSellerSettingsState" class="invoice-state" role="status"></p>
             <div class="manager-settings-actions">
               <button id="saveInvoiceSellerSettings" class="primary-button" type="submit" disabled>Сохранить реквизиты</button>

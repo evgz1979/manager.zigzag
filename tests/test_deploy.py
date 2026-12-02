@@ -344,6 +344,27 @@ class DeploymentTests(unittest.TestCase):
         (release / 'invoices.py').write_text('INVOICE_TRASH_VERSION = 1')
         remote.check_event_rename_compatibility(self.db, release)
 
+    def test_old_code_cannot_detach_seller_scans_from_settings_or_an_issued_invoice(self):
+        release = self.base / 'old-seller-images'
+        release.mkdir()
+        with sqlite3.connect(self.db) as db:
+            db.execute('CREATE TABLE invoice_settings (key TEXT, value TEXT)')
+            db.execute("INSERT INTO invoice_settings VALUES ('seller_images', '{}')")
+            db.execute('CREATE TABLE invoices (data TEXT)')
+        remote.check_event_rename_compatibility(self.db, release)
+        images = json.dumps({'stamp': 'abc'})
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE invoice_settings SET value=?", (images,))
+        with self.assertRaisesRegex(RuntimeError, 'сканы печати и подписи'):
+            remote.check_event_rename_compatibility(self.db, release)
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE invoice_settings SET value='{}'")
+            db.execute("INSERT INTO invoices VALUES (?)", (json.dumps({'_seller_images': {'stamp': 'abc'}}),))
+        with self.assertRaisesRegex(RuntimeError, 'сканы печати и подписи'):
+            remote.check_event_rename_compatibility(self.db, release)
+        (release / 'invoices.py').write_text('INVOICE_SELLER_IMAGES_VERSION = 1')
+        remote.check_event_rename_compatibility(self.db, release)
+
     def test_old_code_cannot_open_plans_as_invoice_drafts(self):
         release = self.base / 'old-plans'
         release.mkdir()

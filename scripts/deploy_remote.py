@@ -276,7 +276,7 @@ def check_reconciliation_todo_pin_compatibility(db, release_dir):
 
 
 # Проверяет поддержку рабочих форматов и незавершённых операций целевым релизом.
-# Работает с таблицами sqlite_master, metadata_settings, invoices, event_renames, folder_renames.
+# Работает с таблицами sqlite_master, metadata_settings, invoices, invoice_settings и файловыми журналами.
 def check_event_rename_compatibility(database, release_dir):
     if not database.exists():
         return
@@ -414,6 +414,14 @@ def check_event_rename_compatibility(database, release_dir):
             source = release_dir / 'invoices.py'
             if not source.is_file() or 'INVOICE_PDF_REVISION_VERSION = 1' not in source.read_text(encoding='utf-8'):
                 raise RuntimeError('В базе есть обновлённые выпущенные счета. Старый код не публикует замену PDF; откат заблокирован')
+        active_scans = (db.execute("SELECT 1 FROM sqlite_master WHERE name='invoice_settings'").fetchone()
+                        and db.execute("SELECT 1 FROM invoice_settings WHERE key='seller_images' AND value<>'{}'").fetchone())
+        issued_scans = (db.execute("SELECT 1 FROM sqlite_master WHERE name='invoices'").fetchone()
+                        and db.execute("SELECT 1 FROM invoices WHERE json_type(data,'$._seller_images') IS NOT NULL LIMIT 1").fetchone())
+        if active_scans or issued_scans:
+            source = release_dir / 'invoices.py'
+            if not source.is_file() or 'INVOICE_SELLER_IMAGES_VERSION = 1' not in source.read_text(encoding='utf-8'):
+                raise RuntimeError('В реквизитах или выпусках сохранены сканы печати и подписи. Для них нужен поддерживающий их релиз')
         if (db.execute("SELECT 1 FROM sqlite_master WHERE name='invoices'").fetchone()
                 and db.execute("SELECT 1 FROM invoices WHERE json_extract(data,'$.kind')='planned' AND json_extract(data,'$.period')='week' LIMIT 1").fetchone()):
             source = release_dir / 'invoices.py'

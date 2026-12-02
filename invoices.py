@@ -43,6 +43,7 @@ INVOICE_CALENDAR_NOTIFIED_VERSION = 1
 INVOICE_SEPARATOR_VERSION = 1
 INVOICE_ROW_COMMENT_VERSION = 1
 INVOICE_PDF_REVISION_VERSION = 1
+INVOICE_SELLER_IMAGES_VERSION = 1
 LIST_STATUSES = {"none": "Без отметки", "active": "Актуально", "inactive": "Неактуально", "later": "Позже", "sent": "Отправлен", "paid": "Оплачен"}
 EXTERNAL_REQUEST_LIMIT = ((MAX_EXTERNAL_BYTES + 2) // 3) * 4 + 64 * 1024
 DEFAULT_SELLER = {
@@ -326,6 +327,7 @@ class InvoiceStore:
                 UNIQUE(year,number))""")
             db.execute("CREATE TABLE IF NOT EXISTS invoice_sequences (year INTEGER PRIMARY KEY, value INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS invoice_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS invoice_seller_images (digest TEXT PRIMARY KEY, png BLOB NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS invoice_history (id TEXT, revision INTEGER, data TEXT NOT NULL, saved REAL NOT NULL, PRIMARY KEY(id,revision))")
             db.execute("""CREATE TABLE IF NOT EXISTS invoice_pdf_history (
                 id TEXT NOT NULL, revision INTEGER NOT NULL, digest TEXT NOT NULL, pdf BLOB NOT NULL,
@@ -986,8 +988,9 @@ class InvoiceStore:
             return self.record(self.current(db, row["path"], row["id"]))
 
     # Выпускает PDF из проверенного черновика и ставит копию в очередь.
-    # Работает с таблицами invoices.
+    # Фиксирует использованные сканы после повторной проверки версии черновика.
     def issue(self, payload):
+        import invoice_preferences
         with self.connect() as db:
             row = self.current(db, payload.get("path"), payload.get("id"))
             if row["state"] == "issued":
@@ -996,10 +999,13 @@ class InvoiceStore:
                 raise ValueError("Внешний PDF уже прикреплён; выпуск в редакторе ему не нужен")
             if type(payload.get("revision")) is not int or payload["revision"] != row["revision"]:
                 raise InvoiceConflict("Черновик изменился. Обнови его перед выпуском")
-            data = validate(json.loads(row["data"]), issuing=True)
+            previous = json.loads(row["data"])
+            data = validate(previous, issuing=True)
+            images = invoice_preferences.draft_images(db, data['seller'])
+            printable = invoice_preferences.printable_images(db, data, images)
             revision, path, identity = row["revision"], row["path"], row["id"]
         # PDF generation uses only local data; it holds no SQLite writer lock.
-        pdf = render(data, self.app_dir, self.store.database.parent)
+        pdf = render(printable, self.app_dir, self.store.database.parent)
         label = "Счёт-договор" if data["kind"] == "contract" else "Счёт"
         number = re.sub(r"[^0-9А-Яа-яЁёA-Za-z._-]", "-", data["number"])
         filename = f"{label} № {number} от {data['date']} - {identity[:8]}.pdf"
@@ -1011,8 +1017,9 @@ class InvoiceStore:
                 return self.record(row)
             if row["revision"] != revision:
                 raise InvoiceConflict("Черновик изменился во время подготовки PDF. Выпуск отменён")
-            db.execute("UPDATE invoices SET pdf=?,state='issued',filename=?,revision=revision+1,updated=?,sync_error='' WHERE id=?",
-                       (pdf, filename, time.time(), identity))
+            snapshot = json.dumps({**previous, '_seller_images': images}, ensure_ascii=False) if images else row['data']
+            db.execute("UPDATE invoices SET pdf=?,data=?,state='issued',filename=?,revision=revision+1,updated=?,sync_error='' WHERE id=?",
+                       (pdf, snapshot, filename, time.time(), identity))
             return self.record(self.current(db, path, identity))
 
     # Проверяет редактируемый выпущенный счёт и его версию.
@@ -1041,20 +1048,24 @@ class InvoiceStore:
     # Строит PDF для проверки предложенной правки без записи в SQLite или iCloud.
     # Использует текущую версию выпуска и правила одностраничного документа.
     def preview_revision(self, payload):
+        import invoice_preferences
         with self.connect() as db:
             row = self.issued_for_revision(db, payload)
             data = self.revised_data(row, payload.get("data"))
-        return render({**data, "preview": True}, self.app_dir, self.store.database.parent)
+            printable = invoice_preferences.printable_images(db, data, data.get('_seller_images', {}))
+        return render({**printable, "preview": True}, self.app_dir, self.store.database.parent)
 
     # Обновляет выпущенный PDF и данные у того же счёта.
     # После сборки сверяет версию и атомарно сохраняет прежний PDF, историю и намерение обновить копию.
     def revise(self, payload):
+        import invoice_preferences
         with self.connect() as db:
             row = self.issued_for_revision(db, payload)
             data = self.revised_data(row, payload.get("data"))
             if data == json.loads(row["data"]):
                 return invoice_documents.with_copy_status(db, self.record(row))
-        pdf = render(data, self.app_dir, self.store.database.parent)
+            printable = invoice_preferences.printable_images(db, data, data.get('_seller_images', {}))
+        pdf = render(printable, self.app_dir, self.store.database.parent)
         with orders.SYNC_LOCK, self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = self.issued_for_revision(db, payload)
@@ -1078,13 +1089,18 @@ class InvoiceStore:
     # Готовит проверяемое предложение операции без её выполнения.
     # При недопустимом состоянии возбуждает ValueError.
     def preview(self, path, identity):
+        import invoice_preferences
         record = self.get(path, identity)
         if record['state'] == 'planned':
             raise ValueError('Запланирована только выписка счёта; PDF ещё нет')
         if record['state'] == 'external':
             return self.pdf(path, identity)[0]
         data = validate(record["data"], issuing=True)
-        return render({**data, "preview": True}, self.app_dir, self.store.database.parent)
+        with self.connect() as db:
+            images = (invoice_preferences.draft_images(db, data['seller']) if record['state'] == 'draft'
+                      else record['data'].get('_seller_images', {}))
+            printable = invoice_preferences.printable_images(db, data, images)
+        return render({**printable, "preview": True}, self.app_dir, self.store.database.parent)
 
     # Публикует ожидающие документы счетов и согласует состояние их копий.
     # Работает с таблицами invoices.
