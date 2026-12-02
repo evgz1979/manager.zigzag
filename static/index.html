@@ -392,6 +392,7 @@
           </div>
           <div class="buyer-lookup-actions">
             <button id="lookupInvoiceBuyer" class="secondary-button" type="button">Заполнить по ИНН</button>
+            <button id="openInvoiceBuyerLookupSettings" class="secondary-button" type="button" aria-haspopup="dialog" aria-controls="managerSettingsDialog" hidden>Открыть настройки</button>
             <span id="invoiceBuyerLookupState" class="invoice-state" role="status"></span>
           </div>
           <label>Название организации или ФИО<input name="name" maxlength="300" required autocomplete="off"></label>
@@ -405,18 +406,6 @@
       </form>
       <p id="invoiceBuyersState" class="invoice-state" role="status"></p>
       <button id="reloadInvoiceBuyers" class="secondary-button" type="button" hidden>Обновить справочник</button>
-      <details id="invoiceBuyerLookupSettings" class="buyer-lookup-settings">
-        <summary>Настройки поиска по ИНН</summary>
-        <form id="invoiceBuyerLookupConfig">
-          <p>ИНН и указанный КПП отправляются в DaData при нажатии «Заполнить по ИНН».</p>
-          <label>API-ключ DaData<input id="invoiceBuyerLookupToken" type="password" maxlength="128" autocomplete="new-password" required></label>
-          <p id="invoiceBuyerLookupConfigState" class="invoice-state" role="status"></p>
-          <div class="buyer-lookup-actions">
-            <button id="saveInvoiceBuyerLookup" class="secondary-button" type="submit">Подключить</button>
-            <button id="removeInvoiceBuyerLookup" class="secondary-button" type="button" hidden>Отключить</button>
-          </div>
-        </form>
-      </details>
     </dialog>
     <dialog id="orderLinksDialog" class="order-todo-dialog order-links-dialog" aria-labelledby="orderLinksTitle" aria-describedby="orderLinksOrder">
       <header class="order-todo-dialog-header"><div><h2 id="orderLinksTitle">Связанные заказы</h2><p id="orderLinksOrder"></p></div><button id="closeOrderLinks" class="icon-button" type="button" aria-label="Закрыть связанные заказы">✕</button></header>
@@ -605,6 +594,7 @@
       <h2 id="managerSettingsTitle">Настройки</h2>
       <div id="managerSettingsTabs" class="manager-settings-tabs" role="tablist" aria-label="Разделы настроек">
         <button id="managerSellerTab" type="button" role="tab" aria-selected="true" aria-controls="managerSellerSettings" autofocus>Реквизиты исполнителя</button>
+        <button id="managerBuyerLookupTab" type="button" role="tab" aria-selected="false" aria-controls="managerBuyerLookupSettings" tabindex="-1">Поиск по ИНН</button>
         <button id="managerPasswordTab" type="button" role="tab" aria-selected="false" aria-controls="managerPasswordSettings" tabindex="-1">Пароль внешнего входа</button>
         <button id="managerCalDAVTab" type="button" role="tab" aria-selected="false" aria-controls="managerCalDAVSettings" tabindex="-1" hidden>Apple Calendar · CalDAV</button>
         <button id="managerAppearanceTab" type="button" role="tab" aria-selected="false" aria-controls="managerAppearanceSettings" tabindex="-1">Оформление</button>
@@ -638,6 +628,19 @@
               <button id="reloadInvoiceSellerSettings" class="secondary-button" type="button">Обновить</button>
             </div>
           </form>
+        </section>
+        <section id="managerBuyerLookupSettings" role="tabpanel" aria-labelledby="managerBuyerLookupTab" tabindex="0" hidden>
+          <form id="invoiceBuyerLookupConfig">
+            <fieldset id="invoiceBuyerLookupFields" disabled>
+              <label>API-ключ DaData<input id="invoiceBuyerLookupToken" type="password" maxlength="128" autocomplete="new-password" required></label>
+              <div class="manager-settings-actions">
+                <button id="saveInvoiceBuyerLookup" class="primary-button" type="submit">Подключить</button>
+                <button id="removeInvoiceBuyerLookup" class="secondary-button" type="button" hidden>Отключить</button>
+              </div>
+            </fieldset>
+            <p id="invoiceBuyerLookupConfigState" class="invoice-state" role="status"></p>
+          </form>
+          <p class="new-order-preview">ИНН и указанный КПП отправляются в DaData при нажатии «Заполнить по ИНН» в карточке покупателя.</p>
         </section>
         <section id="managerPasswordSettings" role="tabpanel" aria-labelledby="managerPasswordTab" tabindex="0" hidden>
           <p id="managerSettingsAddress" class="new-order-preview"></p>

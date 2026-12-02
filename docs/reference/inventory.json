@@ -1923,7 +1923,6 @@
           {"name": "displayDate", "type": "ArrowFunctionExpression", "anchor": "symbol-displayDate"},
           {"name": "displayPlanDate", "type": "ArrowFunctionExpression", "anchor": "symbol-displayPlanDate"},
           {"name": "editBuyer", "type": "FunctionDeclaration", "anchor": "symbol-editBuyer"},
-          {"name": "editBuyerLookupSettings", "type": "FunctionDeclaration", "anchor": "symbol-editBuyerLookupSettings"},
           {"name": "fillBuyerFromInn", "type": "FunctionDeclaration", "anchor": "symbol-fillBuyerFromInn"},
           {"name": "focusInvoiceEdit", "type": "FunctionDeclaration", "anchor": "symbol-focusInvoiceEdit"},
           {"name": "focusInvoiceStatus", "type": "FunctionDeclaration", "anchor": "symbol-focusInvoiceStatus"},
@@ -1950,7 +1949,6 @@
           {"name": "renderCandidates", "type": "FunctionDeclaration", "anchor": "symbol-renderCandidates"},
           {"name": "renderInvoiceList", "type": "FunctionDeclaration", "anchor": "symbol-renderInvoiceList"},
           {"name": "repaintInvoiceComment", "type": "FunctionDeclaration", "anchor": "symbol-repaintInvoiceComment"},
-          {"name": "requestBuyerLookup", "type": "FunctionDeclaration", "anchor": "symbol-requestBuyerLookup"},
           {"name": "resetBuyerLookup", "type": "FunctionDeclaration", "anchor": "symbol-resetBuyerLookup"},
           {"name": "save", "type": "FunctionDeclaration", "anchor": "symbol-save"},
           {"name": "saveBuyer", "type": "FunctionDeclaration", "anchor": "symbol-saveBuyer"},
@@ -2065,6 +2063,7 @@
         "path": "static/settings.js",
         "symbols": [
           {"name": "changeCalendarPassword", "type": "FunctionDeclaration", "anchor": "symbol-changeCalendarPassword"},
+          {"name": "editBuyerLookupSettings", "type": "FunctionDeclaration", "anchor": "symbol-editBuyerLookupSettings"},
           {"name": "editNasSettings", "type": "FunctionDeclaration", "anchor": "symbol-editNasSettings"},
           {"name": "loadPlotterSettings", "type": "FunctionDeclaration", "anchor": "symbol-loadPlotterSettings"},
           {"name": "loadSeller", "type": "FunctionDeclaration", "anchor": "symbol-loadSeller"},
@@ -2078,6 +2077,7 @@
           {"name": "saveWeekHighlights", "type": "FunctionDeclaration", "anchor": "symbol-saveWeekHighlights"},
           {"name": "selectSettingsTab", "type": "FunctionDeclaration", "anchor": "symbol-selectSettingsTab"},
           {"name": "sellerImageData", "type": "FunctionDeclaration", "anchor": "symbol-sellerImageData"},
+          {"name": "settingsWriting", "type": "FunctionDeclaration", "anchor": "symbol-settingsWriting"},
           {"name": "updateWeekHighlights", "type": "FunctionDeclaration", "anchor": "symbol-updateWeekHighlights"}
         ]
       },

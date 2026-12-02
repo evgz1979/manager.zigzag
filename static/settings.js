@@ -13,6 +13,14 @@
   const tabs = [...tablist.querySelectorAll('[role="tab"]')];
   const content = document.getElementById('managerSettingsContent');
   const sellerTab = document.getElementById('managerSellerTab');
+  const buyerLookupTab = document.getElementById('managerBuyerLookupTab');
+  const buyerLookupForm = document.getElementById('invoiceBuyerLookupConfig');
+  const buyerLookupFields = document.getElementById('invoiceBuyerLookupFields');
+  const buyerLookupToken = document.getElementById('invoiceBuyerLookupToken');
+  const buyerLookupStatus = document.getElementById('invoiceBuyerLookupConfigState');
+  const buyerLookupSave = document.getElementById('saveInvoiceBuyerLookup');
+  const buyerLookupRemove = document.getElementById('removeInvoiceBuyerLookup');
+  let buyerLookupLoaded = false, buyerLookupLoading = false, buyerLookupSaving = false;
   const caldavTab = document.getElementById('managerCalDAVTab');
   const highlightTab = document.getElementById('managerDeadlineHighlightsTab');
   const plotterTab = document.getElementById('managerPlotterTab');
@@ -108,6 +116,12 @@
     });
   }
 
+  // Проверяет, выполняется ли запись из одной из общих форм настроек.
+  // Параллельное чтение настроек не блокирует ввод и закрытие окна.
+  function settingsWriting() {
+    return busy || sellerBusy || caldavBusy || plotterBusy || nasSaving || buyerLookupSaving || Boolean(highlightEdit?.saving);
+  }
+
   // Показывает выбранный раздел настроек и обновляет доступность вкладок для клавиатуры.
   // Скрытые формы остаются в окне вместе с введёнными значениями и состоянием запросов.
   function selectSettingsTab(selected) {
@@ -124,6 +138,45 @@
     }
     if (selected === plotterTab && plotterRevision === null && !plotterReload.disabled) loadPlotterSettings();
     if (selected === nasTab && nasRevision === null && !nasReload.disabled) editNasSettings();
+    if (selected === buyerLookupTab && !buyerLookupLoaded) editBuyerLookupSettings();
+  }
+
+  // Читает состояние поиска или отправляет явное подключение либо отключение DaData.
+  // Ключ остаётся в поле только до подтверждённого сохранения или закрытия окна.
+  async function editBuyerLookupSettings(operation = '') {
+    const saving = Boolean(operation);
+    if (buyerLookupLoading || (saving && settingsWriting())) return;
+    const version = request;
+    buyerLookupLoading = true;
+    buyerLookupSaving = saving;
+    buyerLookupFields.disabled = true;
+    if (saving) close.disabled = true;
+    buyerLookupStatus.textContent = saving ? 'Сохранение…' : 'Загрузка…';
+    try {
+      const payload = operation === 'save' ? { action: operation, token: buyerLookupToken.value } : { action: operation };
+      const response = await fetch('/api/invoice-buyer-lookup-settings', saving ? {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Manager-Invoice-Preferences': '1' },
+        body: JSON.stringify(payload),
+      } : { cache: 'no-store' });
+      const data = await response.json();
+      if (!dialog.open || version !== request) return;
+      if (!response.ok) throw new Error(data.error || 'Не удалось загрузить настройки поиска');
+      buyerLookupLoaded = true;
+      buyerLookupRemove.hidden = !data.configured;
+      buyerLookupSave.textContent = data.configured ? 'Заменить ключ' : 'Подключить';
+      buyerLookupStatus.textContent = data.configured ? 'DaData подключена.' : 'Введи ключ из личного кабинета DaData.';
+      if (saving) {
+        buyerLookupToken.value = '';
+        document.dispatchEvent(new CustomEvent('manager-buyer-lookup-settings-saved', { detail: data }));
+      }
+    } catch (error) {
+      if (dialog.open && version === request) buyerLookupStatus.textContent = error.message;
+    } finally {
+      if (version === request) {
+        buyerLookupLoading = buyerLookupSaving = buyerLookupFields.disabled = false;
+        if (saving) close.disabled = false;
+      }
+    }
   }
 
   // Читает или сохраняет настроенный путь архивного тома.
@@ -131,7 +184,7 @@
   async function editNasSettings(event) {
     const saving = event?.type === 'submit';
     if (saving) event.preventDefault();
-    if (nasReload.disabled || (saving && (nasSave.disabled || busy || sellerBusy || caldavBusy || plotterBusy || highlightEdit?.saving))) return;
+    if (nasReload.disabled || (saving && (nasSave.disabled || settingsWriting()))) return;
     const version = request, payload = { root: nasRoot.value, revision: nasRevision };
     nasSaving = saving;
     nasRoot.disabled = nasSave.disabled = nasReload.disabled = true;
@@ -189,7 +242,7 @@
   // При конфликте оставляет введённые значения и просит загрузить сохранённые.
   async function savePlotterSettings(event) {
     event.preventDefault();
-    if (busy || sellerBusy || caldavBusy || highlightEdit?.saving || plotterBusy || nasSaving || plotterSave.disabled) return;
+    if (settingsWriting() || plotterSave.disabled) return;
     const payload = { revision: plotterRevision, ...Object.fromEntries(new FormData(plotterForm)) };
     plotterBusy = true;
     plotterFields.disabled = plotterSave.disabled = plotterReload.disabled = close.disabled = true;
@@ -285,7 +338,7 @@
   // При конфликте и потере ответа оставляет черновик видимым до загрузки текущих отметок.
   async function saveWeekHighlights() {
     const edit = highlightEdit;
-    if (busy || sellerBusy || caldavBusy || plotterBusy || nasSaving || highlightSave.disabled) return;
+    if (settingsWriting() || highlightSave.disabled) return;
     edit.saving = true;
     close.disabled = true;
     updateWeekHighlights(edit);
@@ -338,7 +391,7 @@
   // Ошибка оставляет поля; ни конфликт, ни потеря ответа не вызывают автоматического повтора.
   async function saveSeller(event) {
     event.preventDefault();
-    if (sellerBusy || busy || caldavBusy || plotterBusy || nasSaving || highlightEdit?.saving || sellerRevision === null) return;
+    if (settingsWriting() || sellerRevision === null) return;
     const seller = Object.fromEntries([...sellerDetails.querySelectorAll('input')].map(input => [input.dataset.sellerField, input.value]));
     sellerBusy = true; sellerFields.disabled = true; sellerSave.disabled = true; close.disabled = true;
     sellerStatus.textContent = 'Сохранение…';
@@ -360,13 +413,19 @@
   }
 
   // Открывает настройки без замены содержимого страницы или её черновиков.
-  // Токен и режим смены пароля загружаются только при явном открытии окна.
-  async function openSettings() {
+  // Шестерёнка открывает реквизиты; переход из карточки может выбрать другую вкладку.
+  async function openSettings(selected = sellerTab) {
+    if (dialog.open) {
+      selectSettingsTab(selected);
+      selected.focus();
+      return;
+    }
     const version = ++request;
     form.reset(); csrf = ''; fields.disabled = true; status.textContent = 'Загрузка…';
     caldavTab.hidden = true;
-    selectSettingsTab(sellerTab);
+    selectSettingsTab(selected);
     dialog.showModal();
+    if (selected !== sellerTab) selected.focus();
     sellerRevision = null; sellerFields.disabled = true; sellerSave.disabled = true; loadSeller();
     try {
       const response = await fetch('/api/manager-settings', { cache: 'no-store' });
@@ -393,7 +452,7 @@
   // При ошибке соединения не повторяет запрос, поскольку пароль мог уже измениться.
   async function saveSettings(event) {
     event.preventDefault();
-    if (busy || sellerBusy || caldavBusy || plotterBusy || nasSaving || highlightEdit?.saving || !csrf) return;
+    if (settingsWriting() || !csrf) return;
     if (password.value !== confirmation.value) {
       status.textContent = 'Новые пароли должны совпадать.'; confirmation.focus(); return;
     }
@@ -420,7 +479,7 @@
   // Меняет отдельный пароль приложения через текущую сессию настроек.
   // Показывает пароль один раз и сохраняет его только до закрытия окна.
   async function changeCalendarPassword(action) {
-    if (busy || sellerBusy || caldavBusy || plotterBusy || nasSaving || highlightEdit?.saving || !csrf) return;
+    if (settingsWriting() || !csrf) return;
     if (action === 'revoke' && !window.confirm('Отключить синхронизацию CalDAV на всех устройствах?')) return;
     caldavBusy = true; caldavGenerate.disabled = true; caldavRevoke.disabled = true; close.disabled = true;
     caldavStatus.textContent = 'Сохранение…';
@@ -439,7 +498,8 @@
     finally { caldavBusy = false; caldavGenerate.disabled = false; caldavRevoke.disabled = false; close.disabled = false; }
   }
 
-  button.addEventListener('click', openSettings);
+  button.addEventListener('click', () => openSettings());
+  document.addEventListener('manager-open-buyer-lookup-settings', () => openSettings(buyerLookupTab));
   tablist.addEventListener('click', event => {
     const tab = event.target.closest('[role="tab"]');
     if (!tab || tab.hidden) return;
@@ -464,6 +524,11 @@
   });
   sellerForm.addEventListener('submit', saveSeller);
   sellerReload.addEventListener('click', () => { if (!sellerBusy) loadSeller(sellerRevision !== null); });
+  buyerLookupForm.addEventListener('submit', event => {
+    event.preventDefault();
+    editBuyerLookupSettings('save');
+  });
+  buyerLookupRemove.addEventListener('click', () => editBuyerLookupSettings('remove'));
   form.addEventListener('submit', saveSettings);
   caldavGenerate.addEventListener('click', () => changeCalendarPassword('generate'));
   caldavRevoke.addEventListener('click', () => changeCalendarPassword('revoke'));
@@ -489,9 +554,13 @@
   nasForm.addEventListener('submit', editNasSettings);
   nasReload.addEventListener('click', editNasSettings);
   close.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('cancel', event => { if (busy || sellerBusy || caldavBusy || plotterBusy || nasSaving || highlightEdit?.saving) event.preventDefault(); });
+  dialog.addEventListener('cancel', event => { if (settingsWriting()) event.preventDefault(); });
   dialog.addEventListener('close', () => {
     ++request; ++sellerLoading; form.reset(); sellerForm.reset(); csrf = ''; status.textContent = ''; sellerStatus.textContent = '';
+    buyerLookupForm.reset();
+    buyerLookupLoaded = buyerLookupLoading = false;
+    buyerLookupFields.disabled = buyerLookupRemove.hidden = true;
+    buyerLookupStatus.textContent = '';
     sellerImages = {}; sellerImageEdits = {}; paintSellerImages();
     highlightEdit = null;
     plotterRevision = null;

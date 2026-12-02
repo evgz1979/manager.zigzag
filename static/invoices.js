@@ -32,11 +32,9 @@
   const buyerDialog = $("invoiceBuyersDialog"), buyerForm = $("invoiceBuyerForm"), buyerStatus = $("invoiceBuyersState");
   const buyerSort = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
   let buyerDirectory = null, buyerEdit = null, buyerWriting = false, buyerLoad = 0;
-  const buyerLookupUrl = "/api/invoice-buyer-lookup-settings";
   const buyerLookupButton = $("lookupInvoiceBuyer"), buyerLookupState = $("invoiceBuyerLookupState");
-  const buyerLookupSettings = $("invoiceBuyerLookupSettings"), buyerLookupConfig = $("invoiceBuyerLookupConfig");
-  const buyerLookupConfigState = $("invoiceBuyerLookupConfigState"), buyerLookupToken = $("invoiceBuyerLookupToken");
-  let buyerLookupVersion = 0, buyerLookupConfigured = null, buyerLookupUpdating = false;
+  const buyerLookupSettingsButton = $("openInvoiceBuyerLookupSettings");
+  let buyerLookupVersion = 0;
   // Форматирует денежное значение для соответствующего компонента.
   // Использует `Intl.NumberFormat`.
   const cash = (cents) => new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" }).format(cents / 100);
@@ -439,46 +437,12 @@
     return [buyer.inn && "ИНН " + buyer.inn, buyer.kpp && "КПП " + buyer.kpp, buyer.address].filter(Boolean).join(" · ");
   }
 
-  // Отправляет JSON через общий путь настроек счета и возвращает разобранный ответ.
-  // Передаёт только указанные поля и сохраняет код ошибки для выбора действия формы.
-  async function requestBuyerLookup(url, payload) {
-    const response = await fetch(url, payload ? { method: "POST", headers: {
-      "Content-Type": "application/json", "X-Manager-Invoice-Preferences": "1"
-    }, body: JSON.stringify(payload) } : { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw Object.assign(new Error(data.error || "Не удалось выполнить поиск"), { status: response.status });
-    return data;
-  }
-
-  // Загружает состояние подключения или сохраняет явное изменение ключа.
-  // Ключ никогда не заполняется из ответа и удаляется из формы после сохранения или закрытия.
-  async function editBuyerLookupSettings(operation = "") {
-    if (buyerLookupUpdating) return;
-    buyerLookupUpdating = true;
-    $("saveInvoiceBuyerLookup").disabled = $("removeInvoiceBuyerLookup").disabled = true;
-    buyerLookupConfigState.textContent = operation ? "Проверка подключения…" : "Загрузка…";
-    try {
-      const payload = operation && { action: operation, ...(operation === "save" ? { token: buyerLookupToken.value } : {}) };
-      const data = await requestBuyerLookup(buyerLookupUrl, payload);
-      buyerLookupConfigured = data.configured;
-      $("removeInvoiceBuyerLookup").hidden = !data.configured;
-      $("saveInvoiceBuyerLookup").textContent = data.configured ? "Заменить ключ" : "Подключить";
-      if (operation) buyerLookupToken.value = "";
-      buyerLookupConfigState.textContent = data.configured ? "DaData подключена." : "Введи ключ из личного кабинета DaData.";
-      if (data.configured && operation) buyerLookupState.textContent = "";
-    } catch (error) {
-      buyerLookupConfigState.textContent = error.message;
-    } finally {
-      buyerLookupUpdating = false;
-      $("saveInvoiceBuyerLookup").disabled = $("removeInvoiceBuyerLookup").disabled = false;
-    }
-  }
-
   // Сбрасывает состояние поиска при переходе между карточками.
   // Незавершённый ответ прежней карточки больше не сможет подставить данные.
   function resetBuyerLookup() {
     ++buyerLookupVersion;
     buyerLookupButton.disabled = false;
+    buyerLookupSettingsButton.hidden = true;
     buyerLookupState.textContent = "";
   }
 
@@ -493,18 +457,21 @@
       buyerForm.elements.inn.focus();
       return;
     }
-    if (buyerLookupConfigured === false) {
-      buyerLookupSettings.open = true;
-      buyerLookupState.textContent = "Для поиска подключи DaData.";
-      buyerLookupToken.focus();
-      return;
-    }
     const version = ++buyerLookupVersion;
     buyerLookupButton.disabled = true;
+    buyerLookupSettingsButton.hidden = true;
     buyerLookupState.textContent = "Ищу реквизиты…";
     try {
-      const result = await requestBuyerLookup("/api/invoice-buyer-lookup", { inn, kpp: inn.length === 10 ? kpp : "" });
+      const response = await fetch("/api/invoice-buyer-lookup", { method: "POST", headers: {
+        "Content-Type": "application/json", "X-Manager-Invoice-Preferences": "1"
+      }, body: JSON.stringify({ inn, kpp: inn.length === 10 ? kpp : "" }) });
+      const result = await response.json();
       if (version !== buyerLookupVersion || !buyerDialog.open || buyerWriting) return;
+      if (!response.ok) {
+        buyerLookupState.textContent = result.error || "Не удалось выполнить поиск.";
+        buyerLookupSettingsButton.hidden = response.status !== 422;
+        return;
+      }
       if (buyerFields.some(key => buyerForm.elements[key].value !== input[key])) {
         buyerLookupState.textContent = "Поля изменились. Если нужно, запусти поиск ещё раз.";
         return;
@@ -517,7 +484,6 @@
     } catch (error) {
       if (version !== buyerLookupVersion || !buyerDialog.open || buyerWriting) return;
       buyerLookupState.textContent = error.message;
-      if (error.status === 422) buyerLookupSettings.open = true;
     } finally {
       if (version === buyerLookupVersion) buyerLookupButton.disabled = false;
     }
@@ -1138,9 +1104,6 @@
   buyerDialog.addEventListener("close", () => {
     ++buyerLoad;
     resetBuyerLookup();
-    buyerLookupSettings.open = false;
-    buyerLookupToken.value = "";
-    buyerLookupConfigured = null;
   });
   $("closeInvoiceBuyers").addEventListener("click", () => buyerDialog.close());
   $("invoiceBuyerSearch").addEventListener("input", () => { if (buyerDirectory) renderBuyers(); });
@@ -1156,14 +1119,12 @@
       buyerLookupButton.click();
     }
   });
-  buyerLookupSettings.addEventListener("toggle", () => {
-    if (buyerLookupSettings.open && buyerLookupConfigured === null) editBuyerLookupSettings();
+  buyerLookupSettingsButton.addEventListener("click", () => document.dispatchEvent(new Event("manager-open-buyer-lookup-settings")));
+  document.addEventListener("manager-buyer-lookup-settings-saved", event => {
+    if (buyerDialog.open && buyerEdit && !buyerLookupSettingsButton.hidden && event.detail.configured) {
+      buyerLookupState.textContent = "DaData подключена. Повтори поиск.";
+    }
   });
-  buyerLookupConfig.addEventListener("submit", event => {
-    event.preventDefault();
-    editBuyerLookupSettings("save");
-  });
-  $("removeInvoiceBuyerLookup").addEventListener("click", () => editBuyerLookupSettings("remove"));
   $("invoiceForm").addEventListener("submit", (event) => { event.preventDefault(); action(save); });
   $("closeInvoice").addEventListener("click", () => action(close));
   $("invoiceDialog").addEventListener("cancel", (event) => { event.preventDefault(); action(close); });

@@ -20,9 +20,27 @@ async function changeCalendarPassword(action)
 
 Показывает пароль один раз и сохраняет его только до закрытия окна.
 
-Непосредственные вызовы: `window.confirm`, `fetch`, `JSON.stringify`, `response.json`, `caldavPassword.focus`, `caldavPassword.select`.
+Непосредственные вызовы: `settingsWriting`, `window.confirm`, `fetch`, `JSON.stringify`, `response.json`, `caldavPassword.focus`, `caldavPassword.select`.
 
 Прямые присваивания полям/свойствам: `caldavGenerate.disabled`, `caldavRevoke.disabled`, `close.disabled`, `caldavStatus.textContent`, `caldavPassword.value`, `caldavPassword.parentElement.hidden`.
+
+<a id="symbol-editBuyerLookupSettings"></a>
+
+## editBuyerLookupSettings
+
+[static/settings.js](../../../static/settings.js) · `FunctionDeclaration`.
+
+```javascript
+async function editBuyerLookupSettings(operation = '')
+```
+
+Читает состояние поиска или отправляет явное подключение либо отключение DaData.
+
+Ключ остаётся в поле только до подтверждённого сохранения или закрытия окна.
+
+Непосредственные вызовы: `Boolean`, `settingsWriting`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `document.dispatchEvent`, `CustomEvent`.
+
+Прямые присваивания полям/свойствам: `buyerLookupFields.disabled`, `close.disabled`, `buyerLookupStatus.textContent`, `buyerLookupRemove.hidden`, `buyerLookupSave.textContent`, `buyerLookupToken.value`.
 
 <a id="symbol-editNasSettings"></a>
 
@@ -38,7 +56,7 @@ async function editNasSettings(event)
 
 При конфликте сохраняет ввод до явного обновления и не повторяет запись.
 
-Непосредственные вызовы: `event.preventDefault`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `document.dispatchEvent`, `Event`.
+Непосредственные вызовы: `event.preventDefault`, `settingsWriting`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `document.dispatchEvent`, `Event`.
 
 Прямые присваивания полям/свойствам: `nasRoot.disabled`, `nasSave.disabled`, `nasReload.disabled`, `close.disabled`, `nasStatus.textContent`, `nasRoot.value`.
 
@@ -106,14 +124,14 @@ async function loadWeekHighlights()
 [static/settings.js](../../../static/settings.js) · `FunctionDeclaration`.
 
 ```javascript
-async function openSettings()
+async function openSettings(selected = sellerTab)
 ```
 
 Открывает настройки без замены содержимого страницы или её черновиков.
 
-Токен и режим смены пароля загружаются только при явном открытии окна.
+Шестерёнка открывает реквизиты; переход из карточки может выбрать другую вкладку.
 
-Непосредственные вызовы: `form.reset`, `selectSettingsTab`, `dialog.showModal`, `loadSeller`, `fetch`, `response.json`, `document.getElementById`.
+Непосредственные вызовы: `selectSettingsTab`, `selected.focus`, `form.reset`, `dialog.showModal`, `loadSeller`, `fetch`, `response.json`, `document.getElementById`.
 
 Прямые присваивания полям/свойствам: `fields.disabled`, `status.textContent`, `caldavTab.hidden`, `sellerFields.disabled`, `sellerSave.disabled`, `document.getElementById('managerCalDAVAddress').textContent`, `document.getElementById('managerCalDAVHTTPSLink').href`, `document.getElementById('managerCalDAVHTTPS').hidden`, `document.getElementById('managerCalDAVControls').hidden`, `document.getElementById('managerSettingsAddress').textContent`, `document.getElementById('managerCurrentPasswordLabel').hidden`, `current.required`.
 
@@ -175,7 +193,7 @@ async function savePlotterSettings(event)
 
 При конфликте оставляет введённые значения и просит загрузить сохранённые.
 
-Непосредственные вызовы: `event.preventDefault`, `Object.fromEntries`, `FormData`, `fetch`, `JSON.stringify`, `response.json`, `Error`.
+Непосредственные вызовы: `event.preventDefault`, `settingsWriting`, `Object.fromEntries`, `FormData`, `fetch`, `JSON.stringify`, `response.json`, `Error`.
 
 Прямые присваивания полям/свойствам: `plotterFields.disabled`, `plotterSave.disabled`, `plotterReload.disabled`, `close.disabled`, `plotterStatus.textContent`.
 
@@ -193,7 +211,7 @@ async function saveSeller(event)
 
 Ошибка оставляет поля; ни конфликт, ни потеря ответа не вызывают автоматического повтора.
 
-Непосредственные вызовы: `event.preventDefault`, `Object.fromEntries`, `[...sellerDetails.querySelectorAll('input')].map`, `sellerDetails.querySelectorAll`, `Object.keys`, `Promise.all`, `Object.entries(sellerImageEdits).map`, `Object.entries`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `sellerFields.querySelectorAll`, `paintSellerImages`.
+Непосредственные вызовы: `event.preventDefault`, `settingsWriting`, `Object.fromEntries`, `[...sellerDetails.querySelectorAll('input')].map`, `sellerDetails.querySelectorAll`, `Object.keys`, `Promise.all`, `Object.entries(sellerImageEdits).map`, `Object.entries`, `fetch`, `JSON.stringify`, `response.json`, `Error`, `sellerFields.querySelectorAll`, `paintSellerImages`.
 
 Прямые присваивания полям/свойствам: `sellerFields.disabled`, `sellerSave.disabled`, `close.disabled`, `sellerStatus.textContent`, `body.images`, `input.value`.
 
@@ -211,7 +229,7 @@ async function saveSettings(event)
 
 При ошибке соединения не повторяет запрос, поскольку пароль мог уже измениться.
 
-Непосредственные вызовы: `event.preventDefault`, `confirmation.focus`, `AbortController`, `window.setTimeout`, `fetch`, `JSON.stringify`, `response.json`, `form.reset`, `window.clearTimeout`.
+Непосредственные вызовы: `event.preventDefault`, `settingsWriting`, `confirmation.focus`, `AbortController`, `window.setTimeout`, `fetch`, `JSON.stringify`, `response.json`, `form.reset`, `window.clearTimeout`.
 
 Прямые присваивания полям/свойствам: `status.textContent`, `fields.disabled`, `close.disabled`, `caldavPassword.value`, `caldavPassword.parentElement.hidden`, `caldavStatus.textContent`.
 
@@ -229,7 +247,7 @@ async function saveWeekHighlights()
 
 При конфликте и потере ответа оставляет черновик видимым до загрузки текущих отметок.
 
-Непосредственные вызовы: `updateWeekHighlights`, `fetch`, `JSON.stringify`, `[...edit.weeks].sort`, `response.json`, `Error`, `applyDeadlineHighlights`.
+Непосредственные вызовы: `settingsWriting`, `updateWeekHighlights`, `fetch`, `JSON.stringify`, `[...edit.weeks].sort`, `response.json`, `Error`, `applyDeadlineHighlights`.
 
 Прямые присваивания полям/свойствам: `edit.saving`, `close.disabled`, `highlightStatus.textContent`, `edit.revision`, `edit.saved`, `edit.blocked`.
 
@@ -247,7 +265,7 @@ function selectSettingsTab(selected)
 
 Скрытые формы остаются в окне вместе с введёнными значениями и состоянием запросов.
 
-Непосредственные вызовы: `tab.setAttribute`, `String`, `document.getElementById`, `tab.getAttribute`, `Set`, `loadWeekHighlights`, `loadPlotterSettings`, `editNasSettings`.
+Непосредственные вызовы: `tab.setAttribute`, `String`, `document.getElementById`, `tab.getAttribute`, `Set`, `loadWeekHighlights`, `loadPlotterSettings`, `editNasSettings`, `editBuyerLookupSettings`.
 
 Прямые присваивания полям/свойствам: `tab.tabIndex`, `document.getElementById(tab.getAttribute('aria-controls')).hidden`, `content.scrollTop`.
 
@@ -266,6 +284,22 @@ function sellerImageData(file)
 MIME браузера приводится к поддерживаемому типу по расширению, содержимое проверит сервер.
 
 Непосредственные вызовы: `Promise.resolve`, `/\.png$/i.test`, `Promise`.
+
+<a id="symbol-settingsWriting"></a>
+
+## settingsWriting
+
+[static/settings.js](../../../static/settings.js) · `FunctionDeclaration`.
+
+```javascript
+function settingsWriting()
+```
+
+Проверяет, выполняется ли запись из одной из общих форм настроек.
+
+Параллельное чтение настроек не блокирует ввод и закрытие окна.
+
+Непосредственные вызовы: `Boolean`.
 
 <a id="symbol-updateWeekHighlights"></a>
 

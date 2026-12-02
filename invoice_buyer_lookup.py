@@ -134,9 +134,9 @@ def lookup(data_dir, payload):
     try:
         token = token_path(data_dir).read_text(encoding='ascii').strip()
     except (FileNotFoundError, UnicodeError):
-        raise BuyerLookupError('Подключи DaData в настройках поиска справочника', 422) from None
+        raise BuyerLookupError('Подключи DaData в «Настройки → Поиск по ИНН»', 422) from None
     if not re.fullmatch(r'[A-Za-z0-9_-]{20,128}', token):
-        raise BuyerLookupError('Проверь сохранённый API-ключ в настройках поиска', 422)
+        raise BuyerLookupError('Проверь API-ключ в «Настройки → Поиск по ИНН»', 422)
     kind = 'LEGAL' if len(inn) == 10 else 'INDIVIDUAL'
     query = {'query': inn, 'type': kind, 'count': 10}
     if kind == 'LEGAL':
