@@ -1431,6 +1431,12 @@ h2 { font-size: 13px; font-weight: 600; }
 .buyer-choice small { display: block; margin-top: 2px; color: var(--muted); }
 .buyer-directory-tax { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .buyer-directory .invoice-state:empty { display: none; }
+.buyer-lookup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.buyer-lookup-actions .invoice-state { margin: 0; }
+.buyer-lookup-settings { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 9px; }
+.buyer-lookup-settings summary { cursor: pointer; width: fit-content; font-size: 13px; color: var(--muted); }
+.buyer-lookup-settings form { display: grid; gap: 8px; margin-top: 8px; }
+.buyer-lookup-settings form p { margin: 0; font-size: 12px; }
 .invoice-dialog label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: light-dark(#697384, #a5b3ac); }
 .invoice-dialog input, .invoice-dialog select, .invoice-dialog textarea { box-sizing: border-box; width: 100%; border: 1px solid light-dark(#d8dfe7, #39443f); border-radius: 6px; padding: 7px 8px; font: inherit; font-size: 13px; color: light-dark(#263140, #e3ebe6); background: var(--surface); }
 .invoice-dialog input:focus-visible, .invoice-dialog textarea:focus-visible, .invoice-dialog select:focus-visible { outline: 2px solid var(--focus-blue); outline-offset: 1px; }

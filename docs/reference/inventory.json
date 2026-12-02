@@ -388,6 +388,19 @@
         ]
       },
       {
+        "path": "invoice_buyer_lookup.py",
+        "symbols": [
+          {"name": "BuyerLookupError", "type": "class", "anchor": "symbol-BuyerLookupError"},
+          {"name": "BuyerLookupError.__init__", "type": "function", "anchor": "symbol-BuyerLookupError.__init__"},
+          {"name": "candidate", "type": "function", "anchor": "symbol-candidate"},
+          {"name": "configure", "type": "function", "anchor": "symbol-configure"},
+          {"name": "lookup", "type": "function", "anchor": "symbol-lookup"},
+          {"name": "request_party", "type": "function", "anchor": "symbol-request_party"},
+          {"name": "status", "type": "function", "anchor": "symbol-status"},
+          {"name": "token_path", "type": "function", "anchor": "symbol-token_path"}
+        ]
+      },
+      {
         "path": "invoice_discovery.py",
         "symbols": [
           {"name": "attach", "type": "function", "anchor": "symbol-attach"},
@@ -1910,6 +1923,8 @@
           {"name": "displayDate", "type": "ArrowFunctionExpression", "anchor": "symbol-displayDate"},
           {"name": "displayPlanDate", "type": "ArrowFunctionExpression", "anchor": "symbol-displayPlanDate"},
           {"name": "editBuyer", "type": "FunctionDeclaration", "anchor": "symbol-editBuyer"},
+          {"name": "editBuyerLookupSettings", "type": "FunctionDeclaration", "anchor": "symbol-editBuyerLookupSettings"},
+          {"name": "fillBuyerFromInn", "type": "FunctionDeclaration", "anchor": "symbol-fillBuyerFromInn"},
           {"name": "focusInvoiceEdit", "type": "FunctionDeclaration", "anchor": "symbol-focusInvoiceEdit"},
           {"name": "focusInvoiceStatus", "type": "FunctionDeclaration", "anchor": "symbol-focusInvoiceStatus"},
           {"name": "inlineCommentRecord", "type": "FunctionDeclaration", "anchor": "symbol-inlineCommentRecord"},
@@ -1935,6 +1950,8 @@
           {"name": "renderCandidates", "type": "FunctionDeclaration", "anchor": "symbol-renderCandidates"},
           {"name": "renderInvoiceList", "type": "FunctionDeclaration", "anchor": "symbol-renderInvoiceList"},
           {"name": "repaintInvoiceComment", "type": "FunctionDeclaration", "anchor": "symbol-repaintInvoiceComment"},
+          {"name": "requestBuyerLookup", "type": "FunctionDeclaration", "anchor": "symbol-requestBuyerLookup"},
+          {"name": "resetBuyerLookup", "type": "FunctionDeclaration", "anchor": "symbol-resetBuyerLookup"},
           {"name": "save", "type": "FunctionDeclaration", "anchor": "symbol-save"},
           {"name": "saveBuyer", "type": "FunctionDeclaration", "anchor": "symbol-saveBuyer"},
           {"name": "saveExternal", "type": "FunctionDeclaration", "anchor": "symbol-saveExternal"},

@@ -42,6 +42,7 @@ from mobile_sync import MobileBridge, RUN_LOCK
 import image_reports
 import invoices
 import invoice_preferences
+import invoice_buyer_lookup
 import invoice_documents
 import invoice_discovery
 import native_renderers
@@ -1814,6 +1815,8 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 self.send_json({'items': invoice_store().catalog()}, head=head)
             elif parsed.path in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers'}:
                 self.send_json(invoice_preferences.resource(invoice_store(), parsed.path.rsplit('-', 1)[1]), head=head)
+            elif parsed.path == '/api/invoice-buyer-lookup-settings':
+                self.send_json(invoice_buyer_lookup.status(DATA_DIR), head=head)
             elif parsed.path == '/api/deadline-highlights':
                 self.send_json({**order_deadlines.highlight_settings(order_store()),
                                 "week_options": order_deadlines.week_options()}, head=head)
@@ -2158,6 +2161,8 @@ class ManagerHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if route == '/api/invoice-seller':
                 limit = invoice_preferences.SELLER_REQUEST_LIMIT
+            elif route in {'/api/invoice-buyer-lookup', '/api/invoice-buyer-lookup-settings'}:
+                limit = 4096
             elif route in {'/api/invoice-upload', '/api/invoice-document-upload'}:
                 limit = invoices.EXTERNAL_REQUEST_LIMIT
             else:
@@ -2167,13 +2172,19 @@ class ManagerHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             if not isinstance(payload, dict):
                 raise ValueError("Некорректный запрос")
-            if route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers'}:
+            if route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers',
+                         '/api/invoice-buyer-lookup', '/api/invoice-buyer-lookup-settings'}:
                 origin = self.headers.get('Origin')
                 if (self.headers.get('X-Manager-Invoice-Preferences') != '1' or self.headers.get_content_type() != 'application/json'
                         or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get('Host'))):
                     self.send_json({'error': 'Изменяй реквизиты и справочники через страницу Менеджера'}, 403)
                     return
-                self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
+                if route == '/api/invoice-buyer-lookup':
+                    self.send_json(invoice_buyer_lookup.lookup(DATA_DIR, payload))
+                elif route == '/api/invoice-buyer-lookup-settings':
+                    self.send_json(invoice_buyer_lookup.configure(DATA_DIR, payload))
+                else:
+                    self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
                 return
             if route == '/api/deadline-highlights':
                 origin = self.headers.get('Origin')
@@ -2727,6 +2738,8 @@ class ManagerHandler(BaseHTTPRequestHandler):
             self.send_json({"ok": True})
         except FileNotFoundError as error:
             self.send_json({"error": str(error)}, 404)
+        except invoice_buyer_lookup.BuyerLookupError as error:
+            self.send_json({"error": str(error)}, error.status)
         except (order_deadlines.WeekHighlightConflict, file_uploads.UploadConflict) as error:
             self.send_json({"error": str(error)}, 409)
         except file_uploads.UploadBusy as error:

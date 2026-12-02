@@ -8,7 +8,7 @@
 
 ## Python
 
-72 файлов; 1044 именованных объявлений.
+73 файлов; 1052 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -38,6 +38,7 @@
 | [icloud_access.py](python/icloud_access.md) | 8 |
 | [image_reports.py](python/image_reports.md) | 2 |
 | [inbox_folder.py](python/inbox_folder.md) | 1 |
+| [invoice_buyer_lookup.py](python/invoice_buyer_lookup.md) | 8 |
 | [invoice_discovery.py](python/invoice_discovery.md) | 6 |
 | [invoice_documents.py](python/invoice_documents.md) | 13 |
 | [invoice_preferences.py](python/invoice_preferences.md) | 18 |
@@ -87,7 +88,7 @@
 
 ## JavaScript
 
-28 файлов; 568 именованных объявлений.
+28 файлов; 572 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -103,7 +104,7 @@
 | [static/inbox.js](javascript/static-inbox.md) | 13 |
 | [static/invoice-documents.js](javascript/static-invoice-documents.md) | 17 |
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |
-| [static/invoices.js](javascript/static-invoices.md) | 62 |
+| [static/invoices.js](javascript/static-invoices.md) | 66 |
 | [static/mobile.js](javascript/static-mobile.md) | 3 |
 | [static/money-overview.js](javascript/static-money-overview.md) | 8 |
 | [static/navigation.js](javascript/static-navigation.md) | 1 |

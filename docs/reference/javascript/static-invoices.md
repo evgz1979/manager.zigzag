@@ -358,9 +358,45 @@ function editBuyer(buyer = null)
 
 У новой карточки свой UUID; запись выполняется только при сохранении формы.
 
-Непосредственные вызовы: `newIdentity`, `$`, `buyerForm.elements.name.focus`.
+Непосредственные вызовы: `newIdentity`, `$`, `resetBuyerLookup`, `buyerForm.elements[buyer ? "name" : "inn"].focus`.
 
 Прямые присваивания полям/свойствам: `buyerForm.elements[key].value`, `$("invoiceBuyerListPanel").hidden`, `buyerForm.hidden`, `$("deleteInvoiceBuyer").hidden`, `$("deleteInvoiceBuyer").disabled`, `$("saveInvoiceBuyer").disabled`, `$("saveInvoiceBuyer").textContent`, `$("reloadInvoiceBuyers").hidden`, `buyerStatus.textContent`.
+
+<a id="symbol-editBuyerLookupSettings"></a>
+
+## editBuyerLookupSettings
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+async function editBuyerLookupSettings(operation = "")
+```
+
+Загружает состояние подключения или сохраняет явное изменение ключа.
+
+Ключ никогда не заполняется из ответа и удаляется из формы после сохранения или закрытия.
+
+Непосредственные вызовы: `$`, `requestBuyerLookup`.
+
+Прямые присваивания полям/свойствам: `$("saveInvoiceBuyerLookup").disabled`, `$("removeInvoiceBuyerLookup").disabled`, `buyerLookupConfigState.textContent`, `$("removeInvoiceBuyerLookup").hidden`, `$("saveInvoiceBuyerLookup").textContent`, `buyerLookupToken.value`, `buyerLookupState.textContent`.
+
+<a id="symbol-fillBuyerFromInn"></a>
+
+## fillBuyerFromInn
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+async function fillBuyerFromInn()
+```
+
+Подставляет найденные реквизиты в текущую карточку без сохранения.
+
+Ответ игнорируется при смене карточки или редактировании её полей во время поиска.
+
+Непосредственные вызовы: `Object.fromEntries`, `buyerFields.map`, `input.inn.trim`, `input.kpp.trim`, `/^(?:[0-9]{10}|[0-9]{12})$/.test`, `buyerForm.elements.inn.focus`, `buyerLookupToken.focus`, `requestBuyerLookup`, `buyerFields.some`.
+
+Прямые присваивания полям/свойствам: `buyerLookupState.textContent`, `buyerLookupSettings.open`, `buyerLookupButton.disabled`, `buyerForm.elements[key].value`.
 
 <a id="symbol-focusInvoiceEdit"></a>
 
@@ -842,6 +878,38 @@ function repaintInvoiceComment({ id, path })
 
 Непосредственные вызовы: `$("invoiceList").querySelector`, `$`, `CSS.escape`, `inlineCommentRecord`, `paintInvoiceComment`.
 
+<a id="symbol-requestBuyerLookup"></a>
+
+## requestBuyerLookup
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+async function requestBuyerLookup(url, payload)
+```
+
+Отправляет JSON через общий путь настроек счета и возвращает разобранный ответ.
+
+Передаёт только указанные поля и сохраняет код ошибки для выбора действия формы.
+
+Непосредственные вызовы: `fetch`, `JSON.stringify`, `response.json`, `Object.assign`, `Error`.
+
+<a id="symbol-resetBuyerLookup"></a>
+
+## resetBuyerLookup
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function resetBuyerLookup()
+```
+
+Сбрасывает состояние поиска при переходе между карточками.
+
+Незавершённый ответ прежней карточки больше не сможет подставить данные.
+
+Прямые присваивания полям/свойствам: `buyerLookupButton.disabled`, `buyerLookupState.textContent`.
+
 <a id="symbol-save"></a>
 
 ## save
@@ -1030,7 +1098,7 @@ function showBuyerList()
 
 Сохраняет текущий поисковый запрос до закрытия справочника.
 
-Непосредственные вызовы: `$`, `renderBuyers`, `$("invoiceBuyerSearch").focus`.
+Непосредственные вызовы: `resetBuyerLookup`, `$`, `renderBuyers`, `$("invoiceBuyerSearch").focus`.
 
 Прямые присваивания полям/свойствам: `buyerForm.hidden`, `$("invoiceBuyerListPanel").hidden`.
 

@@ -318,6 +318,20 @@ self.send_json(invoice_preferences.resource(invoice_store(), parsed.path.rsplit(
 
 Вызовы ветки: `invoice_preferences.resource`, `invoice_store`, `parsed.path.rsplit`.
 
+## GET / HEAD /api/invoice-buyer-lookup-settings
+
+[ManagerHandler.handle_get](python/server.md#symbol-ManagerHandler.handle_get).
+
+Условие: `parsed.path == '/api/invoice-buyer-lookup-settings'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(invoice_buyer_lookup.status(DATA_DIR), head=head)
+```
+
+Вызовы ветки: `invoice_buyer_lookup.status`.
+
 ## GET / HEAD /api/deadline-highlights
 
 [ManagerHandler.handle_get](python/server.md#symbol-ManagerHandler.handle_get).
@@ -1044,35 +1058,73 @@ self.send_json({'text': body[:128 * 1024].decode('utf-8', errors='replace'), 'tr
 
 Условие: `route == '/api/invoice-seller'`.
 
-## POST /api/invoice-buyers
+## POST /api/invoice-buyer-lookup
 
 [ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
 
-Условие: `route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers'}`.
+Условие: `route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers', '/api/invoice-buyer-lookup', '/api/invoice-buyer-lookup-settings'}`.
 
 Выражения JSON-ответа (значения раскрываются в вызываемом методе):
 
 ```python
 self.send_json({'error': 'Изменяй реквизиты и справочники через страницу Менеджера'}, 403)
+self.send_json(invoice_buyer_lookup.lookup(DATA_DIR, payload))
+self.send_json(invoice_buyer_lookup.configure(DATA_DIR, payload))
 self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
 ```
 
-Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `invoice_preferences.resource`, `invoice_store`, `route.rsplit`.
+Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `invoice_buyer_lookup.lookup`, `invoice_buyer_lookup.configure`, `invoice_preferences.resource`, `invoice_store`, `route.rsplit`.
+
+## POST /api/invoice-buyer-lookup-settings
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers', '/api/invoice-buyer-lookup', '/api/invoice-buyer-lookup-settings'}`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json({'error': 'Изменяй реквизиты и справочники через страницу Менеджера'}, 403)
+self.send_json(invoice_buyer_lookup.lookup(DATA_DIR, payload))
+self.send_json(invoice_buyer_lookup.configure(DATA_DIR, payload))
+self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
+```
+
+Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `invoice_buyer_lookup.lookup`, `invoice_buyer_lookup.configure`, `invoice_preferences.resource`, `invoice_store`, `route.rsplit`.
+
+## POST /api/invoice-buyers
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers', '/api/invoice-buyer-lookup', '/api/invoice-buyer-lookup-settings'}`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json({'error': 'Изменяй реквизиты и справочники через страницу Менеджера'}, 403)
+self.send_json(invoice_buyer_lookup.lookup(DATA_DIR, payload))
+self.send_json(invoice_buyer_lookup.configure(DATA_DIR, payload))
+self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
+```
+
+Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `invoice_buyer_lookup.lookup`, `invoice_buyer_lookup.configure`, `invoice_preferences.resource`, `invoice_store`, `route.rsplit`.
 
 ## POST /api/invoice-products
 
 [ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
 
-Условие: `route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers'}`.
+Условие: `route in {'/api/invoice-seller', '/api/invoice-products', '/api/invoice-buyers', '/api/invoice-buyer-lookup', '/api/invoice-buyer-lookup-settings'}`.
 
 Выражения JSON-ответа (значения раскрываются в вызываемом методе):
 
 ```python
 self.send_json({'error': 'Изменяй реквизиты и справочники через страницу Менеджера'}, 403)
+self.send_json(invoice_buyer_lookup.lookup(DATA_DIR, payload))
+self.send_json(invoice_buyer_lookup.configure(DATA_DIR, payload))
 self.send_json(invoice_preferences.resource(invoice_store(), route.rsplit('-', 1)[1], payload))
 ```
 
-Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `invoice_preferences.resource`, `invoice_store`, `route.rsplit`.
+Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `invoice_buyer_lookup.lookup`, `invoice_buyer_lookup.configure`, `invoice_preferences.resource`, `invoice_store`, `route.rsplit`.
 
 ## POST /api/deadline-highlights
 
