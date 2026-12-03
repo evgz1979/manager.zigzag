@@ -46,7 +46,7 @@ def save(store, payload):
 
 Проверяет UUID и ревизию в транзакции, совпадающий повтор возвращает сохранённую строку.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(month + '-01').isoformat`, `date.fromisoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `int`, `decimal`, `Decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `dict`.
+Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(month + '-01').isoformat`, `date.fromisoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `dict`.
 
 Явные исключения: `ValueError`, `OrderConflict`.
 

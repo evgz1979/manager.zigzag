@@ -2001,6 +2001,7 @@
           {"name": "shift", "type": "ArrowFunctionExpression", "anchor": "symbol-shift"},
           {"name": "show", "type": "FunctionDeclaration", "anchor": "symbol-show"},
           {"name": "updateBudget", "type": "FunctionDeclaration", "anchor": "symbol-updateBudget"},
+          {"name": "updateBudgetSign", "type": "FunctionDeclaration", "anchor": "symbol-updateBudgetSign"},
           {"name": "writeVersion", "type": "FunctionDeclaration", "anchor": "symbol-writeVersion"}
         ]
       },

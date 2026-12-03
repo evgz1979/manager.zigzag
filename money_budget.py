@@ -46,7 +46,11 @@ def save(store, payload):
         raise ValueError("Укажи название одной строкой до 250 символов")
     if type(deleted) is not bool:
         raise ValueError("Некорректный признак удаления строки бюджета")
-    amount = int(decimal(payload.get("amount"), "Сумма", 2, Decimal("999999999.99")) * 100)
+    value = payload.get("amount")
+    if isinstance(value, str):
+        value = value.replace("−", "-")
+    maximum = Decimal("999999999.99")
+    amount = int(decimal(value, "Сумма", 2, maximum, minimum=-maximum) * 100)
     fields = (title.strip(), amount, int(deleted))
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")

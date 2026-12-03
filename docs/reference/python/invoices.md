@@ -925,12 +925,12 @@ self.record(self.current(db, path, identity))
 [invoices.py](../../../invoices.py) · `function`.
 
 ```python
-def decimal(value, label, places, maximum):
+def decimal(value, label, places, maximum, *, minimum=0):
 ```
 
 Проверяет денежное значение и переводит его в точное внутреннее представление.
 
-При недопустимом состоянии возбуждает ValueError.
+Проверяет точность и границы; нижняя граница по умолчанию равна нулю.
 
 Непосредственные вызовы: `isinstance`, `len`, `ValueError`, `Decimal`, `value.replace(' ', '').replace('\xa0', '').replace`, `value.replace(' ', '').replace`, `value.replace`, `number.is_finite`, `number.quantize`, `Decimal(1).scaleb`, `str`.
 

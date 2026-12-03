@@ -176,13 +176,13 @@ def pdf_total(body, app_dir, data_dir):
 
 
 # Проверяет денежное значение и переводит его в точное внутреннее представление.
-# При недопустимом состоянии возбуждает ValueError.
-def decimal(value, label, places, maximum):
+# Проверяет точность и границы; нижняя граница по умолчанию равна нулю.
+def decimal(value, label, places, maximum, *, minimum=0):
     if not isinstance(value, str) or len(value) > 30:
         raise ValueError("Проверь поле «" + label + "»")
     try:
         number = Decimal(value.replace(" ", "").replace("\u00a0", "").replace(",", "."))
-        if not number.is_finite() or number < 0 or number > maximum or number != number.quantize(Decimal(1).scaleb(-places)):
+        if not number.is_finite() or not minimum <= number <= maximum or number != number.quantize(Decimal(1).scaleb(-places)):
             raise ValueError()
         return number
     except (InvalidOperation, ValueError):

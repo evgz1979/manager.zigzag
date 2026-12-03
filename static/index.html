@@ -319,7 +319,7 @@
       <form id="moneyBudgetForm">
         <h2 id="moneyBudgetTitle">Строка бюджета</h2><p id="moneyBudgetMonth" class="money-budget-month"></p>
         <label>Название<input id="moneyBudgetName" type="text" maxlength="250" autocomplete="off" required></label>
-        <label>Сумма, ₽<input id="moneyBudgetAmount" type="text" inputmode="decimal" maxlength="30" autocomplete="off" required></label>
+        <div class="money-budget-amount"><label>Сумма, ₽<input id="moneyBudgetAmount" type="text" inputmode="decimal" maxlength="30" autocomplete="off" required></label><button id="moneyBudgetSign" class="secondary-button" type="button" aria-label="Отрицательная сумма" aria-pressed="false" title="Изменить знак суммы">+/−</button></div>
         <p id="moneyBudgetState" class="money-state" role="status"></p>
         <div class="confirm-actions"><button id="moneyBudgetDelete" class="secondary-button calendar-delete" type="button" hidden>Удалить</button><button id="moneyBudgetCancel" class="secondary-button" type="button">Отмена</button><button id="moneyBudgetSave" class="primary-button" type="submit">Сохранить</button></div>
       </form>

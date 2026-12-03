@@ -71,7 +71,7 @@ const MoneyOverview = (() => {
     if (Array.isArray(records) && generation === budgetWrites) budgetRows = records;
   }
 
-  // Строит третью колонку месяца, со строками бюджета и кнопкой добавления.
+  // Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
   // Каждая сохранённая строка открывает тот же редактор по UUID.
   function budgetColumn(month, rows) {
     const items = rows.map(row => {
@@ -81,9 +81,12 @@ const MoneyOverview = (() => {
         '" data-money-item="budget-' + escape(row.id) + '" title="' + label + '" aria-label="' + label +
         '"><span class="money-item-caption">' + escape(row.title) + '</span><strong class="money-item-amount">' + escape(amount) + '</strong></button></li>';
     });
-    return '<div class="money-direction money-budget"><h4>Бюджет/План</h4><ul>' + items.join("") + '</ul>' +
-      '<button type="button" class="money-budget-add" data-money-add-budget="' + month + '" data-money-item="budget-add-' + month +
-      '" aria-label="Добавить строку бюджета · ' + escape(monthName.format(shift(month, 0))) + '">+ Добавить строку</button></div>';
+    const period = escape(monthName.format(shift(month, 0)));
+    const controls = [["+", "+", "положительную"], ["-", "−", "отрицательную"]].map(([sign, glyph, label]) =>
+      '<button type="button" data-money-add-budget="' + month + '" data-money-budget-sign="' + sign + '" data-money-item="budget-add-' + month + sign +
+      '" aria-label="Добавить ' + label + ' строку бюджета · ' + period + '" title="Добавить ' + label + ' строку">' + glyph + '</button>');
+    return '<div class="money-direction money-budget"><div class="money-budget-heading"><h4>Бюджет/План</h4><div class="money-budget-actions">' +
+      controls.join("") + '</div></div><ul>' + items.join("") + '</ul></div>';
   }
 
   // Возвращает клавиатурный фокус строке или кнопке после обновления сводки.
@@ -125,13 +128,21 @@ const MoneyOverview = (() => {
     pane.scrollTop = top;
   }
 
+  // Обновляет состояние переключателя знака по введённой сумме бюджета.
+  // Учитывает обычный дефис и типографский минус в начале поля.
+  function updateBudgetSign(input) {
+    document.getElementById("moneyBudgetSign").setAttribute("aria-pressed", String(/^\s*[-−]/.test(input.value)));
+  }
+
   // Открывает редактор сохранённой или новой строки бюджета выбранного месяца.
-  // Черновой ввод остаётся в диалоге при обновлении таблицы.
-  function openBudgetEditor(month, row = null) {
-    budgetEdit = { row, month, id: row?.id || freeCalendarIdentity(), focus: row ? "budget-" + row.id : "budget-add-" + month, saving: false };
+  // Для новой отрицательной строки ставит минус, а черновой ввод переживает обновление таблицы.
+  function openBudgetEditor(month, row = null, negative = false) {
+    budgetEdit = { row, month, id: row?.id || freeCalendarIdentity(), focus: row ? "budget-" + row.id : "budget-add-" + month + (negative ? "-" : "+"), saving: false };
     document.getElementById("moneyBudgetMonth").textContent = monthName.format(shift(month, 0));
     document.getElementById("moneyBudgetName").value = row?.title || "";
-    document.getElementById("moneyBudgetAmount").value = row ? (row.amount / 100).toFixed(2).replace(".", ",") : "";
+    const amount = document.getElementById("moneyBudgetAmount");
+    amount.value = row ? (row.amount / 100).toFixed(2).replace(".", ",") : negative ? "-" : "";
+    updateBudgetSign(amount);
     document.getElementById("moneyBudgetState").textContent = "";
     document.getElementById("moneyBudgetDelete").hidden = !row;
     document.getElementById("moneyBudgetSave").disabled = document.getElementById("moneyBudgetDelete").disabled = false;
@@ -160,7 +171,7 @@ const MoneyOverview = (() => {
       if (saved.deleted) budgetRows = budgetRows.filter(row => row.id !== saved.id);
       else if (index === -1) budgetRows.push(saved);
       else budgetRows[index] = saved;
-      edit.focus = saved.deleted ? "budget-add-" + edit.month : "budget-" + saved.id;
+      edit.focus = saved.deleted ? "budget-add-" + edit.month + (saved.amount < 0 ? "-" : "+") : "budget-" + saved.id;
       render();
       dialog.close();
     } catch (error) {
@@ -207,14 +218,22 @@ const MoneyOverview = (() => {
       }
       panel.addEventListener("click", (event) => {
         const rowId = event.target.closest("[data-money-budget]")?.dataset.moneyBudget;
-        const month = event.target.closest("[data-money-add-budget]")?.dataset.moneyAddBudget;
+        const add = event.target.closest("[data-money-add-budget]");
         const row = rowId && budgetRows.find(record => record.id === rowId);
         if (row) openBudgetEditor(row.month, row);
-        else if (month) openBudgetEditor(month);
+        else if (add) openBudgetEditor(add.dataset.moneyAddBudget, null, add.dataset.moneyBudgetSign === "-");
         const button = event.target.closest("[data-money-plan]");
         if (button) document.dispatchEvent(new CustomEvent("manager-plan-payment", { detail: { id: button.dataset.moneyPlan, path: "" } }));
       });
       const budgetDialog = document.getElementById("moneyBudgetDialog");
+      const amount = document.getElementById("moneyBudgetAmount");
+      amount.addEventListener("input", () => updateBudgetSign(amount));
+      document.getElementById("moneyBudgetSign").addEventListener("click", () => {
+        const value = amount.value.trimStart();
+        amount.value = /^[-−]/.test(value) ? value.slice(1).trimStart() : "-" + value.replace(/^\+/, "");
+        updateBudgetSign(amount);
+        amount.focus();
+      });
       document.getElementById("moneyBudgetForm").addEventListener("submit", (event) => { event.preventDefault(); saveBudget(); });
       document.getElementById("moneyBudgetDelete").addEventListener("click", () => saveBudget(true));
       document.getElementById("moneyBudgetCancel").addEventListener("click", () => budgetDialog.close());
