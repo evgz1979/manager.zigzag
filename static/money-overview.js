@@ -1,5 +1,5 @@
 const MoneyOverview = (() => {
-  const COUNT = 4;
+  const COUNT = 3;
   const money = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
   const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -19,7 +19,7 @@ const MoneyOverview = (() => {
   let offset = 0, plans = [], initialized = false, rendered = "", homeExpanded = false;
   let budgetRows = [], budgetEdit = null, budgetWrites = 0;
 
-  // Строит последовательность четырёх месяцев сводки.
+  // Строит последовательность трёх месяцев сводки.
   // Использует `Array.from`, `Map`, `result.map`.
   function months(records, firstMonth) {
     const result = Array.from({ length: COUNT }, (_, index) => ({
@@ -94,7 +94,7 @@ const MoneyOverview = (() => {
       .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
   }
 
-  // Отображает планы платежей и бюджет в общей таблице четырёх месяцев.
+  // Отображает планы платежей и бюджет в общей таблице месяцев.
   // При изменении данных сохраняет положение прокрутки и фокус доступной строки.
   function render() {
     const container = document.getElementById("moneyMonths");

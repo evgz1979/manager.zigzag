@@ -8,7 +8,7 @@ const plan = (id, changes = {}) => ({ id, date: '2026-10-28', operation: 'incomi
 
 // Empty months are present across the year boundary; nothing is fabricated.
 assert.deepEqual(plain(months([], '2026-11')).map((month) => [month.key, month.income, month.expense]), [
-  ['2026-11', 0, 0], ['2026-12', 0, 0], ['2027-01', 0, 0], ['2027-02', 0, 0],
+  ['2026-11', 0, 0], ['2026-12', 0, 0], ['2027-01', 0, 0],
 ]);
 
 // Separate equal-valued plans remain distinct, with exact kopecks and date order.
@@ -31,7 +31,7 @@ result = plain(months([
   plan('unknown-inactive', { is_inactive: null }), plan('unknown-completion', { is_completed: 1 }),
   plan('invoice', { operation: 'invoice' }), plan('zero', { amount: 0 }), plan('negative', { amount: -1 }),
   plan('string', { amount: '100' }), plan('fraction', { amount: 12.34 }), plan('other-month', { date: '2026-09-30' }),
-  plan('beyond-range', { date: '2027-02-01' }),
+  plan('beyond-range', { date: '2027-01-01' }),
 ], '2026-10'));
 assert.deepEqual(result[0].incoming.map((item) => item.id), ['valid']);
 assert.equal(result[0].income, 10001);
