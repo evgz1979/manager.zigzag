@@ -71,6 +71,13 @@ const MoneyOverview = (() => {
     if (Array.isArray(records) && generation === budgetWrites) budgetRows = records;
   }
 
+  // Выбирает цвет суммы по её знаку для строк и итогов сводки.
+  // Для нуля возвращает пустой класс, чтобы сохранить обычный цвет.
+  function amountSignClass(amount) {
+    if (amount < 0) return "negative";
+    return amount > 0 ? "positive" : "";
+  }
+
   // Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
   // Каждая сохранённая строка открывает тот же редактор по UUID.
   function budgetColumn(month, rows) {
@@ -79,7 +86,8 @@ const MoneyOverview = (() => {
       const label = escape(row.title + " · " + amount + " ₽");
       return '<li><button type="button" class="money-item money-budget-item" data-money-budget="' + escape(row.id) +
         '" data-money-item="budget-' + escape(row.id) + '" title="' + label + '" aria-label="' + label +
-        '"><span class="money-item-caption">' + escape(row.title) + '</span><strong class="money-item-amount">' + escape(amount) + '</strong></button></li>';
+        '"><span class="money-item-caption">' + escape(row.title) + '</span><strong class="money-item-amount ' + amountSignClass(row.amount) + '">' +
+        escape(amount) + '</strong></button></li>';
     });
     const period = escape(monthName.format(shift(month, 0)));
     const controls = [["+", "+", "положительную"], ["-", "−", "отрицательную"]].map(([sign, glyph, label]) =>
@@ -113,8 +121,9 @@ const MoneyOverview = (() => {
         '<footer class="money-totals"><div class="money-total-columns">' +
         '<p class="money-total money-total-incoming"><span>Приходы</span><strong>' + money.format(month.income / 100) + '</strong></p>' +
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
-        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong>' + money.format(budgetTotal / 100) + '</strong></p></div>' +
-        '<p class="money-difference">Разница <strong class="' + (difference < 0 ? 'negative' : difference > 0 ? 'positive' : '') + '">' +
+        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong class="' + amountSignClass(budgetTotal) + '">' +
+        money.format(budgetTotal / 100) + '</strong></p></div>' +
+        '<p class="money-difference">Разница <strong class="' + amountSignClass(difference) + '">' +
         (difference > 0 ? '+' : difference < 0 ? '−' : '') + money.format(Math.abs(difference) / 100) + ' ₽</strong></p></footer></section>';
     }).join("");
     if (rendered === markup) return;

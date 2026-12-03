@@ -6,6 +6,20 @@
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
+<a id="symbol-amountSignClass"></a>
+
+## amountSignClass
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function amountSignClass(amount)
+```
+
+Выбирает цвет суммы по её знаку для строк и итогов сводки.
+
+Для нуля возвращает пустой класс, чтобы сохранить обычный цвет.
+
 <a id="symbol-budgetColumn"></a>
 
 ## budgetColumn
@@ -165,8 +179,9 @@ function render()
         '<footer class="money-totals"><div class="money-total-columns">' +
         '<p class="money-total money-total-incoming"><span>Приходы</span><strong>' + money.format(month.income / 100) + '</strong></p>' +
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
-        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong>' + money.format(budgetTotal / 100) + '</strong></p></div>' +
-        '<p class="money-difference">Разница <strong class="' + (difference < 0 ? 'negative' : difference > 0 ? 'positive' : '') + '">' +
+        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong class="' + amountSignClass(budgetTotal) + '">' +
+        money.format(budgetTotal / 100) + '</strong></p></div>' +
+        '<p class="money-difference">Разница <strong class="' + amountSignClass(difference) + '">' +
         (difference > 0 ? '+' : difference < 0 ? '−' : '') + money.format(Math.abs(difference) / 100) + ' ₽</strong></p></footer></section>';
     }).join`, `data.map`, `document.activeElement?.closest`, `document.querySelector`, `focusItem`.
 

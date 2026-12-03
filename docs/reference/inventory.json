@@ -1987,6 +1987,7 @@
       {
         "path": "static/money-overview.js",
         "symbols": [
+          {"name": "amountSignClass", "type": "FunctionDeclaration", "anchor": "symbol-amountSignClass"},
           {"name": "budgetColumn", "type": "FunctionDeclaration", "anchor": "symbol-budgetColumn"},
           {"name": "currentMonth", "type": "ArrowFunctionExpression", "anchor": "symbol-currentMonth"},
           {"name": "escape", "type": "ArrowFunctionExpression", "anchor": "symbol-escape"},

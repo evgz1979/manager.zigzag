@@ -281,15 +281,18 @@ h1, h2, h3, p { margin: 0; }
 .money-direction { min-width: 0; padding: 8px 7px; }
 .money-direction + .money-direction { border-left: 1px solid var(--line); }
 .money-direction h4 { margin: 0 3px 5px; font-size: 11px; font-weight: 500; }
-.money-incoming h4, .money-incoming .money-item-amount, .money-total-incoming strong, .money-difference .positive { color: var(--success); }
-.money-outgoing h4, .money-outgoing .money-item-amount, .money-total-outgoing strong, .money-difference .negative { color: light-dark(#ad4c4c, #f3a595); }
+.money-incoming h4, .money-incoming .money-item-amount, .money-total-incoming strong,
+:is(.money-difference, .money-budget-item, .money-total-budget) .positive { color: var(--success); }
+.money-outgoing h4, .money-outgoing .money-item-amount, .money-total-outgoing strong,
+:is(.money-difference, .money-budget-item, .money-total-budget) .negative { color: light-dark(#ad4c4c, #f3a595); }
 .money-direction ul { list-style: none; margin: 0; padding: 0; }
 .money-item { display: grid; grid-template-columns: 51px minmax(0, 1fr) max-content; align-items: center; gap: 5px; width: 100%; padding: 3px; border: 0; border-radius: 3px; background: none; text-align: left; text-decoration: none; color: var(--text); font-size: 11px; line-height: 16px; }
 .money-item:hover { background: light-dark(#f3f6f2, #1d2421); }
 .money-item-date { color: var(--muted); font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .money-item-amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .money-item-caption { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.money-budget h4, .money-total-budget strong { color: var(--accent); }
+.money-budget h4 { color: var(--accent); }
+.money-total-budget strong { color: var(--text); }
 .money-budget-item { grid-template-columns: minmax(0, 1fr) max-content; }
 .money-budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; }
 .money-budget-heading h4 { margin-bottom: 0; }

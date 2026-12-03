@@ -89,7 +89,7 @@
 
 ## JavaScript
 
-28 файлов; 580 именованных объявлений.
+28 файлов; 581 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -107,7 +107,7 @@
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |
 | [static/invoices.js](javascript/static-invoices.md) | 64 |
 | [static/mobile.js](javascript/static-mobile.md) | 3 |
-| [static/money-overview.js](javascript/static-money-overview.md) | 16 |
+| [static/money-overview.js](javascript/static-money-overview.md) | 17 |
 | [static/navigation.js](javascript/static-navigation.md) | 1 |
 | [static/object-move.js](javascript/static-object-move.md) | 7 |
 | [static/order-archive.js](javascript/static-order-archive.md) | 6 |
