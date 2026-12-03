@@ -16,7 +16,8 @@ const MoneyOverview = (() => {
   // Вычисляет ключ текущего месяца по Москве.
   // Использует `Intl.DateTimeFormat`, `Date`.
   const currentMonth = () => new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Europe/Moscow" }).format(new Date());
-  let offset = 0, plans = [], initialized = false, rendered = "";
+  let offset = 0, plans = [], initialized = false, rendered = "", homeExpanded = false;
+  let budgetRows = [], budgetEdit = null, budgetWrites = 0;
 
   // Строит последовательность четырёх месяцев сводки.
   // Использует `Array.from`, `Map`, `result.map`.
@@ -58,20 +59,58 @@ const MoneyOverview = (() => {
       '<button type="button"' + attrs + ' data-money-plan="' + escape(plan.id) + '">' + contents + '</button>') + '</li>';
   }
 
-  // Обновляет DOM компонента из текущих данных в модуле помесячной сводки денег.
-  // Обращается к DOM текущего документа или переданного контейнера.
+  // Возвращает поколение сохранений бюджета на начало запроса сводки.
+  // Меняется при начале и завершении записи, чтобы пропускать устаревшие ответы.
+  function writeVersion() {
+    return budgetWrites;
+  }
+
+  // Обновляет строки помесячного бюджета из общего опроса.
+  // Список, запрошенный до или во время записи, не заменяет более новый результат.
+  function updateBudget(records, generation) {
+    if (Array.isArray(records) && generation === budgetWrites) budgetRows = records;
+  }
+
+  // Строит третью колонку месяца, со строками бюджета и кнопкой добавления.
+  // Каждая сохранённая строка открывает тот же редактор по UUID.
+  function budgetColumn(month, rows) {
+    const items = rows.map(row => {
+      const amount = money.format(row.amount / 100);
+      const label = escape(row.title + " · " + amount + " ₽");
+      return '<li><button type="button" class="money-item money-budget-item" data-money-budget="' + escape(row.id) +
+        '" data-money-item="budget-' + escape(row.id) + '" title="' + label + '" aria-label="' + label +
+        '"><span class="money-item-caption">' + escape(row.title) + '</span><strong class="money-item-amount">' + escape(amount) + '</strong></button></li>';
+    });
+    return '<div class="money-direction money-budget"><h4>Бюджет/План</h4><ul>' + items.join("") + '</ul>' +
+      '<button type="button" class="money-budget-add" data-money-add-budget="' + month + '" data-money-item="budget-add-' + month +
+      '" aria-label="Добавить строку бюджета · ' + escape(monthName.format(shift(month, 0))) + '">+ Добавить строку</button></div>';
+  }
+
+  // Возвращает клавиатурный фокус строке или кнопке после обновления сводки.
+  // Сопоставляет постоянный ключ элемента и сохраняет положение прокрутки.
+  function focusItem(identity) {
+    if (!identity) return;
+    [...document.querySelectorAll("#moneyMonths [data-money-item]")]
+      .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
+  }
+
+  // Отображает планы платежей и бюджет в общей таблице четырёх месяцев.
+  // При изменении данных сохраняет положение прокрутки и фокус доступной строки.
   function render() {
     const container = document.getElementById("moneyMonths");
     const data = months(plans, key(shift(currentMonth(), offset)));
     const markup = data.map((month) => {
       const difference = month.income - month.expense;
+      const budget = budgetRows.filter(row => row.month === month.key);
+      const budgetTotal = budget.reduce((total, row) => total + row.amount, 0);
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
-          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") + '</div>' +
+          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") + budgetColumn(month.key, budget) + '</div>' +
         '<footer class="money-totals"><div class="money-total-columns">' +
         '<p class="money-total money-total-incoming"><span>Приходы</span><strong>' + money.format(month.income / 100) + '</strong></p>' +
-        '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p></div>' +
+        '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
+        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong>' + money.format(budgetTotal / 100) + '</strong></p></div>' +
         '<p class="money-difference">Разница <strong class="' + (difference < 0 ? 'negative' : difference > 0 ? 'positive' : '') + '">' +
         (difference > 0 ? '+' : difference < 0 ? '−' : '') + money.format(Math.abs(difference) / 100) + ' ₽</strong></p></footer></section>';
     }).join("");
@@ -81,35 +120,109 @@ const MoneyOverview = (() => {
     const left = viewport.scrollLeft, top = pane.scrollTop;
     container.innerHTML = markup;
     rendered = markup;
-    if (focused) [...container.querySelectorAll("[data-money-item]")].find((node) => node.dataset.moneyItem === focused)?.focus({ preventScroll: true });
+    focusItem(focused);
     viewport.scrollLeft = left;
     pane.scrollTop = top;
   }
 
-  // Обновляет состояние сводки и последние планы платежей.
-  // Перерисовывает таблицу в раскрытом блоке и при его открытии.
-  function show(records, visible, { loaded = false, error = "" } = {}) {
+  // Открывает редактор сохранённой или новой строки бюджета выбранного месяца.
+  // Черновой ввод остаётся в диалоге при обновлении таблицы.
+  function openBudgetEditor(month, row = null) {
+    budgetEdit = { row, month, id: row?.id || freeCalendarIdentity(), focus: row ? "budget-" + row.id : "budget-add-" + month, saving: false };
+    document.getElementById("moneyBudgetMonth").textContent = monthName.format(shift(month, 0));
+    document.getElementById("moneyBudgetName").value = row?.title || "";
+    document.getElementById("moneyBudgetAmount").value = row ? (row.amount / 100).toFixed(2).replace(".", ",") : "";
+    document.getElementById("moneyBudgetState").textContent = "";
+    document.getElementById("moneyBudgetDelete").hidden = !row;
+    document.getElementById("moneyBudgetSave").disabled = document.getElementById("moneyBudgetDelete").disabled = false;
+    document.getElementById("moneyBudgetDialog").showModal();
+    document.getElementById("moneyBudgetName").focus();
+  }
+
+  // Сохраняет или удаляет строку бюджета с версией открытого редактора.
+  // Подменяет строку ответом сервера, а при конфликте сохраняет ввод и перечитывает сводку.
+  async function saveBudget(deleted = false) {
+    const edit = budgetEdit;
+    if (!edit || edit.saving || (deleted && !confirm("Удалить строку бюджета?"))) return;
+    const dialog = document.getElementById("moneyBudgetDialog");
+    const status = document.getElementById("moneyBudgetState");
+    const controls = dialog.querySelectorAll("button, input");
+    const title = deleted ? edit.row.title : document.getElementById("moneyBudgetName").value;
+    const amount = deleted ? String(edit.row.amount / 100) : document.getElementById("moneyBudgetAmount").value;
+    let conflict = false;
+    edit.saving = true;
+    budgetWrites++;
+    controls.forEach(control => { control.disabled = true; });
+    status.textContent = "Сохранение…";
+    try {
+      const saved = await request("/api/money-budget", { id: edit.id, revision: edit.row?.revision || 0, month: edit.month, title, amount, deleted });
+      const index = budgetRows.findIndex(row => row.id === saved.id);
+      if (saved.deleted) budgetRows = budgetRows.filter(row => row.id !== saved.id);
+      else if (index === -1) budgetRows.push(saved);
+      else budgetRows[index] = saved;
+      edit.focus = saved.deleted ? "budget-add-" + edit.month : "budget-" + saved.id;
+      render();
+      dialog.close();
+    } catch (error) {
+      status.textContent = error.message;
+      conflict = error.status === 409;
+    } finally {
+      budgetWrites++;
+      edit.saving = false;
+      controls.forEach(control => { control.disabled = false; });
+      document.getElementById("moneyBudgetSave").disabled = document.getElementById("moneyBudgetDelete").disabled = conflict;
+    }
+    if (conflict) loadOrders().catch(() => {});
+  }
+
+  // Раскрывает или сворачивает таблицу вместе с навигацией в её шапке.
+  // Обновляет доступное состояние кнопки и выводит свежие планы при раскрытии.
+  function setExpanded(expanded) {
+    document.getElementById("moneyToggle").setAttribute("aria-expanded", String(expanded));
+    document.getElementById("moneyNavigation").hidden = !expanded;
+    document.getElementById("moneyContent").hidden = !expanded;
+    if (expanded) render();
+  }
+
+  // Монтирует общий блок сводки перед указанным элементом страницы и обновляет планы платежей.
+  // Без элемента сводка скрыта, а на главной используется сохранённое в открытой странице раскрытие.
+  function show(records, { anchor, collapsible, loaded = false, error = "" }) {
     const panel = document.getElementById("moneyOverview");
-    panel.hidden = !visible;
-    if (!visible) return;
+    panel.hidden = !anchor;
+    if (!anchor) return;
+    if (panel.nextElementSibling !== anchor) anchor.before(panel);
+    const toggle = document.getElementById("moneyToggle");
+    toggle.hidden = !collapsible;
+    document.getElementById("moneyFixedTitle").hidden = collapsible;
     plans = records;
     document.getElementById("moneyScroll").hidden = !loaded;
     document.getElementById("moneyState").textContent = error ? (loaded ? "Нет связи с сервером · показаны последние загруженные планы" : "Не удалось загрузить планы календаря") :
       loaded ? "" : "Загрузка планов календаря…";
-    panel.setAttribute("aria-busy", String(!loaded && !error));
+    document.getElementById("moneyContent").setAttribute("aria-busy", String(!loaded && !error));
     if (!initialized) {
       initialized = true;
-      panel.addEventListener("toggle", () => { if (panel.open && !panel.hidden) render(); });
+      toggle.addEventListener("click", () => { homeExpanded = !homeExpanded; setExpanded(homeExpanded); });
       for (const [id, step] of [["moneyEarlier", -1], ["moneyLater", 1], ["moneyToday", 0]]) {
         document.getElementById(id).addEventListener("click", () => { offset = step ? offset + step : 0; render(); });
       }
       panel.addEventListener("click", (event) => {
+        const rowId = event.target.closest("[data-money-budget]")?.dataset.moneyBudget;
+        const month = event.target.closest("[data-money-add-budget]")?.dataset.moneyAddBudget;
+        const row = rowId && budgetRows.find(record => record.id === rowId);
+        if (row) openBudgetEditor(row.month, row);
+        else if (month) openBudgetEditor(month);
         const button = event.target.closest("[data-money-plan]");
         if (button) document.dispatchEvent(new CustomEvent("manager-plan-payment", { detail: { id: button.dataset.moneyPlan, path: "" } }));
       });
+      const budgetDialog = document.getElementById("moneyBudgetDialog");
+      document.getElementById("moneyBudgetForm").addEventListener("submit", (event) => { event.preventDefault(); saveBudget(); });
+      document.getElementById("moneyBudgetDelete").addEventListener("click", () => saveBudget(true));
+      document.getElementById("moneyBudgetCancel").addEventListener("click", () => budgetDialog.close());
+      budgetDialog.addEventListener("cancel", (event) => { if (budgetEdit?.saving) event.preventDefault(); });
+      budgetDialog.addEventListener("close", () => { focusItem(budgetEdit?.focus); budgetEdit = null; });
     }
-    if (panel.open) render();
+    setExpanded(!collapsible || homeExpanded);
   }
 
-  return { show, months };
+  return { show, months, writeVersion, updateBudget };
 })();

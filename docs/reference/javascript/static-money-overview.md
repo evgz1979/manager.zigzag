@@ -6,6 +6,22 @@
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
+<a id="symbol-budgetColumn"></a>
+
+## budgetColumn
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function budgetColumn(month, rows)
+```
+
+Строит третью колонку месяца, со строками бюджета и кнопкой добавления.
+
+Каждая сохранённая строка открывает тот же редактор по UUID.
+
+Непосредственные вызовы: `rows.map`, `items.join`, `escape`, `monthName.format`, `shift`.
+
 <a id="symbol-currentMonth"></a>
 
 ## currentMonth
@@ -37,6 +53,24 @@ const escape = (value) =>
 Заменяет &, <, >, кавычки и апостроф на безопасные HTML-сущности.
 
 Непосредственные вызовы: `String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll`, `String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll`, `String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll`, `String(value ?? "").replaceAll("&", "&amp;").replaceAll`, `String(value ?? "").replaceAll`, `String`.
+
+<a id="symbol-focusItem"></a>
+
+## focusItem
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function focusItem(identity)
+```
+
+Возвращает клавиатурный фокус строке или кнопке после обновления сводки.
+
+Сопоставляет постоянный ключ элемента и сохраняет положение прокрутки.
+
+Непосредственные вызовы: `[...document.querySelectorAll("#moneyMonths [data-money-item]")]
+      .find(node => node.dataset.moneyItem === identity)?.focus`, `[...document.querySelectorAll("#moneyMonths [data-money-item]")]
+      .find`, `document.querySelectorAll`.
 
 <a id="symbol-item"></a>
 
@@ -88,6 +122,24 @@ function months(records, firstMonth)
 
 Прямые присваивания полям/свойствам: `month[plan.operation === "incoming" ? "income" : "expense"]`.
 
+<a id="symbol-openBudgetEditor"></a>
+
+## openBudgetEditor
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function openBudgetEditor(month, row = null)
+```
+
+Открывает редактор сохранённой или новой строки бюджета выбранного месяца.
+
+Черновой ввод остаётся в диалоге при обновлении таблицы.
+
+Непосредственные вызовы: `freeCalendarIdentity`, `document.getElementById`, `monthName.format`, `shift`, `(row.amount / 100).toFixed(2).replace`, `(row.amount / 100).toFixed`, `document.getElementById("moneyBudgetDialog").showModal`, `document.getElementById("moneyBudgetName").focus`.
+
+Прямые присваивания полям/свойствам: `document.getElementById("moneyBudgetMonth").textContent`, `document.getElementById("moneyBudgetName").value`, `document.getElementById("moneyBudgetAmount").value`, `document.getElementById("moneyBudgetState").textContent`, `document.getElementById("moneyBudgetDelete").hidden`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
+
 <a id="symbol-render"></a>
 
 ## render
@@ -98,24 +150,63 @@ function months(records, firstMonth)
 function render()
 ```
 
-Обновляет DOM компонента из текущих данных в модуле помесячной сводки денег.
+Отображает планы платежей и бюджет в общей таблице четырёх месяцев.
 
-Обращается к DOM текущего документа или переданного контейнера.
+При изменении данных сохраняет положение прокрутки и фокус доступной строки.
 
 Непосредственные вызовы: `document.getElementById`, `months`, `key`, `shift`, `currentMonth`, `data.map((month) => {
       const difference = month.income - month.expense;
+      const budget = budgetRows.filter(row => row.month === month.key);
+      const budgetTotal = budget.reduce((total, row) => total + row.amount, 0);
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
-          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") + '</div>' +
+          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") + budgetColumn(month.key, budget) + '</div>' +
         '<footer class="money-totals"><div class="money-total-columns">' +
         '<p class="money-total money-total-incoming"><span>Приходы</span><strong>' + money.format(month.income / 100) + '</strong></p>' +
-        '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p></div>' +
+        '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
+        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong>' + money.format(budgetTotal / 100) + '</strong></p></div>' +
         '<p class="money-difference">Разница <strong class="' + (difference < 0 ? 'negative' : difference > 0 ? 'positive' : '') + '">' +
         (difference > 0 ? '+' : difference < 0 ? '−' : '') + money.format(Math.abs(difference) / 100) + ' ₽</strong></p></footer></section>';
-    }).join`, `data.map`, `document.activeElement?.closest`, `document.querySelector`, `[...container.querySelectorAll("[data-money-item]")].find((node) => node.dataset.moneyItem === focused)?.focus`, `[...container.querySelectorAll("[data-money-item]")].find`, `container.querySelectorAll`.
+    }).join`, `data.map`, `document.activeElement?.closest`, `document.querySelector`, `focusItem`.
 
 Прямые присваивания полям/свойствам: `container.innerHTML`, `viewport.scrollLeft`, `pane.scrollTop`.
+
+<a id="symbol-saveBudget"></a>
+
+## saveBudget
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+async function saveBudget(deleted = false)
+```
+
+Сохраняет или удаляет строку бюджета с версией открытого редактора.
+
+Подменяет строку ответом сервера, а при конфликте сохраняет ввод и перечитывает сводку.
+
+Непосредственные вызовы: `confirm`, `document.getElementById`, `dialog.querySelectorAll`, `String`, `controls.forEach`, `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `render`, `dialog.close`, `loadOrders().catch`, `loadOrders`.
+
+Прямые присваивания полям/свойствам: `edit.saving`, `status.textContent`, `budgetRows[index]`, `edit.focus`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
+
+<a id="symbol-setExpanded"></a>
+
+## setExpanded
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function setExpanded(expanded)
+```
+
+Раскрывает или сворачивает таблицу вместе с навигацией в её шапке.
+
+Обновляет доступное состояние кнопки и выводит свежие планы при раскрытии.
+
+Непосредственные вызовы: `document.getElementById("moneyToggle").setAttribute`, `document.getElementById`, `String`, `render`.
+
+Прямые присваивания полям/свойствам: `document.getElementById("moneyNavigation").hidden`, `document.getElementById("moneyContent").hidden`.
 
 <a id="symbol-shift"></a>
 
@@ -140,13 +231,43 @@ const shift = (month, offset) =>
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function show(records, visible, { loaded = false, error = "" } = {})
+function show(records, { anchor, collapsible, loaded = false, error = "" })
 ```
 
-Обновляет состояние сводки и последние планы платежей.
+Монтирует общий блок сводки перед указанным элементом страницы и обновляет планы платежей.
 
-Перерисовывает таблицу в раскрытом блоке и при его открытии.
+Без элемента сводка скрыта, а на главной используется сохранённое в открытой странице раскрытие.
 
-Непосредственные вызовы: `document.getElementById`, `panel.setAttribute`, `String`, `panel.addEventListener`, `document.getElementById(id).addEventListener`, `render`.
+Непосредственные вызовы: `document.getElementById`, `anchor.before`, `document.getElementById("moneyContent").setAttribute`, `String`, `toggle.addEventListener`, `document.getElementById(id).addEventListener`, `panel.addEventListener`, `document.getElementById("moneyBudgetForm").addEventListener`, `document.getElementById("moneyBudgetDelete").addEventListener`, `document.getElementById("moneyBudgetCancel").addEventListener`, `budgetDialog.addEventListener`, `setExpanded`.
 
-Прямые присваивания полям/свойствам: `panel.hidden`, `document.getElementById("moneyScroll").hidden`, `document.getElementById("moneyState").textContent`.
+Прямые присваивания полям/свойствам: `panel.hidden`, `toggle.hidden`, `document.getElementById("moneyFixedTitle").hidden`, `document.getElementById("moneyScroll").hidden`, `document.getElementById("moneyState").textContent`.
+
+<a id="symbol-updateBudget"></a>
+
+## updateBudget
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function updateBudget(records, generation)
+```
+
+Обновляет строки помесячного бюджета из общего опроса.
+
+Список, запрошенный до или во время записи, не заменяет более новый результат.
+
+Непосредственные вызовы: `Array.isArray`.
+
+<a id="symbol-writeVersion"></a>
+
+## writeVersion
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function writeVersion()
+```
+
+Возвращает поколение сохранений бюджета на начало запроса сводки.
+
+Меняется при начале и завершении записи, чтобы пропускать устаревшие ответы.

@@ -25,6 +25,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import calendar_events
 import calendar_stickers
+import money_budget
 import caldav
 import telegram_calendar
 import calendar_delivery
@@ -1044,6 +1045,7 @@ def listed_orders():
             "calendar_supplier_orders": [order for order in visible if order["work_supplier"]],
             "calendar_events": calendar_events.CalendarEvents(store).list(),
             "calendar_stickers": calendar_stickers.listed(store),
+            "money_budget": money_budget.listed(store),
             "client_colors": client_colors.catalog(store),
             "calendar_invoice_plans": invoice_store().calendar_plans([order for order in visible if not work_orders.in_work(order['path'])]),
             "favorites": [order for order in visible if order["is_favorite"] is True and not work_orders.archived(order)],
@@ -2512,6 +2514,9 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 return
             elif route == "/api/calendar-sticker":
                 self.send_json(calendar_stickers.save(order_store(), payload))
+                return
+            elif route == "/api/money-budget":
+                self.send_json(money_budget.save(order_store(), payload))
                 return
             elif route in ('/api/calendar-event-remove', '/api/calendar-event-restore'):
                 self.send_json(calendar_events.CalendarEvents(order_store()).set_deleted(payload, route.endswith('-remove')))

@@ -1231,7 +1231,7 @@ const formatSize = (bytes) =>
 function freeCalendarIdentity()
 ```
 
-Генерирует UUID для свободных записей календаря, в том числе стикеров.
+Генерирует UUID для свободных записей календаря, стикеров и строк бюджета.
 
 Использует `crypto.getRandomValues`, `Uint8Array`, `[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join`.
 
@@ -1549,9 +1549,9 @@ async function loadOrders()
 
 Перечитывает серверную сводку и обновляет текущие представления заказов.
 
-Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; защищает стикеры от запоздалого ответа опроса.
+Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; защищает стикеры и бюджет от запоздалого ответа опроса.
 
-Непосредственные вызовы: `CalendarStickers.writeVersion`, `isFolderOrderList`, `isWorkOrderList`, `request`, `renderMoneyOverview`, `apiUrl`, `JSON.stringify`, `(object.archived_paths || []).map`, `renderSubfolders`, `ClientBadge.replace`, `CalendarStickers.update`, `applyDeadlineHighlights`, `result.orders.filter`, `renderSupplierSchedule`, `renderFavoriteOrders`, `hasOrderList`, `renderOrders`, `renderCardDeadlines`, `[...(result.orders || []), ...(result.favorites || [])].find`, `renderOrderCardLinks`.
+Непосредственные вызовы: `CalendarStickers.writeVersion`, `MoneyOverview.writeVersion`, `isFolderOrderList`, `isWorkOrderList`, `request`, `renderMoneyOverview`, `apiUrl`, `JSON.stringify`, `(object.archived_paths || []).map`, `renderSubfolders`, `ClientBadge.replace`, `CalendarStickers.update`, `MoneyOverview.updateBudget`, `applyDeadlineHighlights`, `result.orders.filter`, `renderSupplierSchedule`, `renderFavoriteOrders`, `hasOrderList`, `renderOrders`, `renderCardDeadlines`, `[...(result.orders || []), ...(result.favorites || [])].find`, `renderOrderCardLinks`.
 
 Прямые присваивания полям/свойствам: `state.ordersRequest`, `state.calendarPlansError`, `state.objectOrders`, `state.objectOrdersError`, `state.objectRemovedPaths`, `state.workOrderGroups`, `state.workArchivedOrders`, `state.workArchivedPaths`, `state.orders`, `state.calendarSupplierOrders`, `state.calendarEvents`, `state.calendarInvoicePlans`, `state.calendarPlansLoaded`, `state.deadlineWeekOptions`, `state.favoriteOrders`, `state.unregistrations`, `state.scan`, `state.storage`.
 
@@ -1585,7 +1585,7 @@ function mountOrderList()
 
 Перемещает общий DOM списка в место текущего представления.
 
-Показывает колонку связей на главной и у объекта, календарь и деньги на главной.
+Показывает календарь и таблицу на главной, а общую сводку денег монтирует по текущей странице.
 
 Непосредственные вызовы: `isObjectOrderList`, `$`, `isWorkOrderList`, `["title", "folder_date"].includes`, `workspace.classList.toggle`, `workspace.querySelector`, `workspace.querySelector('[data-sort="status"]').closest`, `deadlineHeader.after`, `workspace.querySelectorAll("thead th").forEach`, `workspace.querySelectorAll`, `deadlineHeader.before`, `document.querySelector`, `pane.classList.toggle`, `pane.querySelector`, `heading.append`, `heading.firstElementChild.append`, `toolbarSlot.append`, `syncSlot.append`, `window.ManagerInbox?.load`, `$("objectOrdersSlot").append`, `$("workOrdersSlot").append`, `$("folderView").before`, `hasOrderList`, `renderMoneyOverview`, `renderWorkArchive`, `renderHomeCalendar`, `workspace.setAttribute`.
 
@@ -3076,9 +3076,9 @@ function renderMoneyOverview()
 
 Обновляет помесячную сводку из текущих планов платежей.
 
-Показывает `MoneyOverview` только на главной, используя состояние общего опроса заказов.
+Показывает `MoneyOverview` над календарём главной или в начале корневой страницы `# moneys`.
 
-Непосредственные вызовы: `MoneyOverview.show`.
+Непосредственные вызовы: `$`, `MoneyOverview.show`.
 
 <a id="symbol-renderNasArchive"></a>
 

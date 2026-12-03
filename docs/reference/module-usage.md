@@ -7,7 +7,7 @@
 | [caldav.py](python/caldav.md) | `remote_access.py`, `server.py` | 1 | Нет |
 | [caldav_events.py](python/caldav_events.md) | `caldav.py` | 1 | Нет |
 | [calendar_delivery.py](python/calendar_delivery.md) | `calendar_todos.py`, `server.py` | 1 | Нет |
-| [calendar_events.py](python/calendar_events.md) | `calendar_stickers.py`, `server.py` | 6 | Нет |
+| [calendar_events.py](python/calendar_events.md) | `calendar_stickers.py`, `money_budget.py`, `server.py` | 6 | Нет |
 | [calendar_layout.py](python/calendar_layout.md) | `order_calendar.py`, `orders.py` | 1 | Нет |
 | [calendar_stickers.py](python/calendar_stickers.md) | `server.py` | 1 | Нет |
 | [calendar_todos.py](python/calendar_todos.md) | `server.py`, `telegram_calendar.py` | 3 | Нет |
@@ -34,9 +34,10 @@
 | [invoice_discovery.py](python/invoice_discovery.md) | `server.py` | 1 | Нет |
 | [invoice_documents.py](python/invoice_documents.md) | `invoices.py`, `server.py` | 2 | Нет |
 | [invoice_preferences.py](python/invoice_preferences.md) | `invoice_buyer_lookup.py`, `invoices.py`, `server.py` | 1 | Нет |
-| [invoices.py](python/invoices.md) | `invoice_discovery.py`, `invoice_documents.py`, `invoice_preferences.py`, `server.py` | 13 | Нет |
-| [local_metadata.py](python/local_metadata.md) | `calendar_events.py`, `calendar_layout.py`, `calendar_stickers.py`, `catalog_groups.py`, `client_colors.py`, `folder_notes.py`, `invoices.py`, `nas_archive.py`, `object_orders.py`, `order_calendar.py`, `order_creation.py`, `order_deadlines.py`, `orders.py`, `plotter.py`, `reconciliations.py`, `server.py`, `supplier_purchases.py`, `telegram_calendar_commands.py`, `telegram_inbox.py`, `weekly_events_migration.py`, `work_orders.py` | 9 | Нет |
+| [invoices.py](python/invoices.md) | `invoice_discovery.py`, `invoice_documents.py`, `invoice_preferences.py`, `money_budget.py`, `server.py` | 13 | Нет |
+| [local_metadata.py](python/local_metadata.md) | `calendar_events.py`, `calendar_layout.py`, `calendar_stickers.py`, `catalog_groups.py`, `client_colors.py`, `folder_notes.py`, `invoices.py`, `money_budget.py`, `nas_archive.py`, `object_orders.py`, `order_calendar.py`, `order_creation.py`, `order_deadlines.py`, `orders.py`, `plotter.py`, `reconciliations.py`, `server.py`, `supplier_purchases.py`, `telegram_calendar_commands.py`, `telegram_inbox.py`, `weekly_events_migration.py`, `work_orders.py` | 9 | Нет |
 | [mobile_sync.py](python/mobile_sync.md) | `orders.py`, `server.py` | 2 | Нет |
+| [money_budget.py](python/money_budget.md) | `server.py` | 0 | Нет |
 | [nas_archive.py](python/nas_archive.md) | `order_nas_archive.py`, `server.py` | 1 | Нет |
 | [native_renderers.py](python/native_renderers.md) | `calendar_delivery.py`, `icloud_access.py`, `image_reports.py`, `invoices.py`, `server.py`, `thumbnail_cache.py` | 3 | Нет |
 | [object_activity.py](python/object_activity.md) | `server.py` | 1 | Нет |
@@ -51,7 +52,7 @@
 | [order_links.py](python/order_links.md) | `orders.py`, `server.py` | 1 | Нет |
 | [order_nas_archive.py](python/order_nas_archive.md) | `server.py` | 1 | Нет |
 | [order_todos.py](python/order_todos.md) | `event_trash.py`, `folder_rename.py`, `object_move.py`, `object_orders.py`, `object_years.py`, `order_nas_archive.py`, `server.py` | 6 | Нет |
-| [orders.py](python/orders.md) | `caldav.py`, `calendar_events.py`, `calendar_stickers.py`, `event_trash.py`, `folder_rename.py`, `invoice_discovery.py`, `invoice_documents.py`, `invoices.py`, `object_move.py`, `object_years.py`, `order_links.py`, `order_nas_archive.py`, `server.py` | 30 | Нет |
+| [orders.py](python/orders.md) | `caldav.py`, `calendar_events.py`, `calendar_stickers.py`, `event_trash.py`, `folder_rename.py`, `invoice_discovery.py`, `invoice_documents.py`, `invoices.py`, `money_budget.py`, `object_move.py`, `object_years.py`, `order_links.py`, `order_nas_archive.py`, `server.py` | 30 | Нет |
 | [plotter.py](python/plotter.md) | `server.py` | 1 | Нет |
 | [reconciliations.py](python/reconciliations.md) | `order_creation.py`, `orders.py`, `server.py` | 1 | Нет |
 | [recovery_backup.py](python/recovery_backup.md) | `local_metadata.py`, `server.py` | 1 | Да |

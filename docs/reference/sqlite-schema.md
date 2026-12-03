@@ -299,6 +299,17 @@ CREATE TABLE IF NOT EXISTS mobile_tasks (
                 order_id TEXT PRIMARY KEY, items TEXT NOT NULL)
 ```
 
+## money_budget.py
+
+[schema](python/money_budget.md#symbol-schema)
+
+```sql
+CREATE TABLE IF NOT EXISTS money_budget (
+        id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
+        title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+        created REAL NOT NULL, updated REAL NOT NULL)
+```
+
 ## object_years.py
 
 [group](python/object_years.md#symbol-group)

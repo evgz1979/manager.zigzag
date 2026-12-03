@@ -2679,7 +2679,7 @@ function focusOrderGroup(group) {
 }
 
 // Перемещает общий DOM списка в место текущего представления.
-// Показывает колонку связей на главной и у объекта, календарь и деньги на главной.
+// Показывает календарь и таблицу на главной, а общую сводку денег монтирует по текущей странице.
 function mountOrderList() {
   const home = state.view === "orders", object = isObjectOrderList(), workspace = $("ordersWorkspace");
   const work = isWorkOrderList(), scoped = object || work;
@@ -2738,10 +2738,11 @@ function mountOrderList() {
 }
 
 // Перечитывает серверную сводку и обновляет текущие представления заказов.
-// Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; защищает стикеры от запоздалого ответа опроса.
+// Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; защищает стикеры и бюджет от запоздалого ответа опроса.
 async function loadOrders() {
   const version = ++state.ordersRequest;
   const stickerWrites = CalendarStickers.writeVersion();
+  const budgetWrites = MoneyOverview.writeVersion();
   const objectPath = isFolderOrderList() ? state.folder.path : null;
   const work = isWorkOrderList();
   let result;
@@ -2776,6 +2777,7 @@ async function loadOrders() {
   state.calendarSupplierOrders = result.calendar_supplier_orders || [];
   state.calendarEvents = result.calendar_events || [];
   CalendarStickers.update(result.calendar_stickers, stickerWrites);
+  MoneyOverview.updateBudget(result.money_budget, budgetWrites);
   state.calendarInvoicePlans = result.calendar_invoice_plans || [];
   state.calendarPlansLoaded = true;
   state.calendarPlansError = "";
@@ -3851,9 +3853,12 @@ function compareOrders(a, b, key = state.orderSort, direction = state.orderDirec
 }
 
 // Обновляет помесячную сводку из текущих планов платежей.
-// Показывает `MoneyOverview` только на главной, используя состояние общего опроса заказов.
+// Показывает `MoneyOverview` над календарём главной или в начале корневой страницы `# moneys`.
 function renderMoneyOverview() {
-  MoneyOverview.show(state.calendarInvoicePlans, state.view === "orders", {
+  const home = state.view === "orders";
+  const anchor = home ? $("homeCalendar") : state.folder?.folderKind === "moneys_root" && $("orderOverview");
+  MoneyOverview.show(state.calendarInvoicePlans, {
+    anchor, collapsible: home,
     loaded: state.calendarPlansLoaded, error: state.calendarPlansError,
   });
 }
@@ -4108,7 +4113,7 @@ function applyCalendarInvoicePlan(saved) {
   });
 }
 
-// Генерирует UUID для свободных записей календаря, в том числе стикеров.
+// Генерирует UUID для свободных записей календаря, стикеров и строк бюджета.
 // Использует `crypto.getRandomValues`, `Uint8Array`, `[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join`.
 function freeCalendarIdentity() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -4843,6 +4848,7 @@ async function navigate(path, { history = true } = {}) {
     renderTree();
     renderFolder();
     document.dispatchEvent(new Event("manager:navigated"));
+    if (data.folderKind === "moneys_root" && state.calendarPlansLoaded) run(loadOrders);
     run(async () => {
       if (hasDescendantTodos(data) && !data.order) await request("/api/todos-refresh", { path: data.path });
       await loadDescendantTodos(data);
