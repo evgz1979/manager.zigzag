@@ -570,6 +570,22 @@ self.send_json(calendar_stickers.read(order_store(), query.get('id', [''])[0]), 
 
 Вызовы ветки: `calendar_stickers.read`, `order_store`.
 
+## GET / HEAD /api/yearly-plan
+
+[ManagerHandler.handle_get](python/server.md#symbol-ManagerHandler.handle_get).
+
+Условие: `parsed.path == '/api/yearly-plan'`.
+
+Ключи query, читаемые в ветке: `year`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(yearly_plan.listed(order_store(), query.get('year', [''])[0]), head=head)
+```
+
+Вызовы ветки: `yearly_plan.listed`, `order_store`.
+
 ## GET / HEAD /api/folder-note
 
 [ManagerHandler.handle_get](python/server.md#symbol-ManagerHandler.handle_get).
@@ -2032,6 +2048,21 @@ self.send_json(calendar_stickers.save(order_store(), payload))
 ```
 
 Вызовы ветки: `calendar_stickers.save`, `order_store`.
+
+## POST /api/yearly-plan
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route == '/api/yearly-plan'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json({'error': 'Изменяй план через страницу Менеджера'}, 403)
+self.send_json(yearly_plan.save(order_store(), payload))
+```
+
+Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `yearly_plan.save`, `order_store`.
 
 ## POST /api/money-budget
 

@@ -4113,7 +4113,7 @@ function applyCalendarInvoicePlan(saved) {
   });
 }
 
-// Генерирует UUID для свободных записей календаря, стикеров и строк бюджета.
+// Генерирует UUID для свободных записей календаря, стикеров, бюджета и плана.
 // Использует `crypto.getRandomValues`, `Uint8Array`, `[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join`.
 function freeCalendarIdentity() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));

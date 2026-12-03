@@ -100,6 +100,8 @@ UUID отвечает за идентичность сущности, путь �
 
 ## Браузер
 
+Панель целей и задач находится рядом с основным DOM, поэтому перерисовка календаря и переходы по заказам сохраняют открытое окно и ввод. [place](reference/javascript/static-yearly-plan.md#symbol-place) держит панель в видимой области, [load](reference/javascript/static-yearly-plan.md#symbol-load) читает каждый из двух годов своим запросом. Постоянные ячейки таблицы удерживают форму по году и периоду при обновлении записей. Панель использует рабочую SQLite через [yearly_plan](reference/python/yearly_plan.md).
+
 [collect](reference/javascript/static-invoices.md#symbol-collect) передаёт товарные строки и разделители в порядке таблицы, а [totals](reference/javascript/static-invoices.md#symbol-totals) считает сумму по товарным строкам. [validate](reference/python/invoices.md#symbol-validate) проверяет текст разделителей и повторяет расчёт на сервере. [layout](reference/native/invoice_pdf.md#symbol-layout) отводит разделителю всю ширину таблицы и ведёт отдельную нумерацию товарных строк.
 
 [paymentDetails](reference/native/invoice_pdf.md#symbol-paymentDetails) размещает банковские реквизиты и QR одной плашкой. [paymentQR](reference/native/invoice_pdf.md#symbol-paymentQR) локально кодирует снимок получателя и точный итог в формате [ГОСТ Р 56042-2014](https://protect.gost.ru/gost/details/9e464cde-d0b4-4e96-8329-2c68ddb03f11). [normalizeImage](reference/native/invoice_pdf.md#symbol-normalizeImage) готовит сканы перед записью настроек, а [sellerSignoff](reference/native/invoice_pdf.md#symbol-sellerSignoff) вписывает их в нижнюю часть той же страницы.

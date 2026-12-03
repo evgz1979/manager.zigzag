@@ -8,7 +8,7 @@
 
 ## Python
 
-74 файлов; 1055 именованных объявлений.
+75 файлов; 1060 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -86,10 +86,11 @@
 | [weekly_events_migration.py](python/weekly_events_migration.md) | 4 |
 | [work_order_list.py](python/work_order_list.md) | 8 |
 | [work_orders.py](python/work_orders.md) | 25 |
+| [yearly_plan.py](python/yearly_plan.md) | 5 |
 
 ## JavaScript
 
-28 файлов; 581 именованных объявлений.
+29 файлов; 596 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -120,6 +121,7 @@
 | [static/spreadsheet-worker.js](javascript/static-spreadsheet-worker.md) | 2 |
 | [static/supplier-purchases.js](javascript/static-supplier-purchases.md) | 9 |
 | [static/work-orders.js](javascript/static-work-orders.md) | 4 |
+| [static/yearly-plan.js](javascript/static-yearly-plan.md) | 15 |
 | [scripts/documentation_js.cjs](javascript/scripts-documentation_js.md) | 5 |
 
 ## Swift и C

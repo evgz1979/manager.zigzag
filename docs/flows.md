@@ -17,6 +17,12 @@
 
 Цвет клиента редактируется из его карточки. [read](reference/python/client_colors.md#symbol-read) возвращает сохранённый RGB и версию, [save](reference/python/client_colors.md#symbol-save) проверяет путь, формат и версию в транзакции с историей. После ответа плашки в открытой вкладке меняются сразу. Другие вкладки получают цвета с очередной сводкой. Переименование клиента перепривязывает цвет вместе с метаданными, перенос объекта меняет его принадлежность к клиенту в сохранённых путях.
 
+## Цели и задачи
+
+Кнопка «План» вызывает [setOpen](reference/javascript/static-yearly-plan.md#symbol-setOpen). Панель открывается на текущем московском и следующем годах. [renderBrowse](reference/javascript/static-yearly-plan.md#symbol-renderBrowse) заполняет ячейки каждого года в одной таблице. Форма открывается в ячейке выбранного года и периода. [write](reference/javascript/static-yearly-plan.md#symbol-write) обновляет ответом сервера столбец записи. При конфликте перечитывает тот же год, сохраняет текст формы и ждёт явного повторного действия.
+
+Захват шапки отменяет действие указателя по умолчанию и отключает выделение текста. [place](reference/javascript/static-yearly-plan.md#symbol-place) сдвигает панель за один кадр, [endDrag](reference/javascript/static-yearly-plan.md#symbol-endDrag) снимает ограничения после жеста и сохраняет итоговую позицию завершённого перемещения.
+
 ## Открытие папки
 
 [navigate](reference/javascript/static-app.md#symbol-navigate) получает `/api/folder` и применяет представление по роли. [read_folder](reference/python/server.md#symbol-read_folder) проверяет путь и незавершённые переименования, определяет роль, собирает необходимые подпапки и разрешённые сведения о файлах.

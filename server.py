@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 import calendar_events
 import calendar_stickers
 import money_budget
+import yearly_plan
 import caldav
 import telegram_calendar
 import calendar_delivery
@@ -1863,6 +1864,8 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 self.send_json(calendar_events.CalendarEvents(order_store()).get(query.get("id", [""])[0]), head=head)
             elif parsed.path == "/api/calendar-sticker":
                 self.send_json(calendar_stickers.read(order_store(), query.get("id", [""])[0]), head=head)
+            elif parsed.path == "/api/yearly-plan":
+                self.send_json(yearly_plan.listed(order_store(), query.get("year", [""])[0]), head=head)
             elif parsed.path == "/api/folder-note":
                 record = folder_note_store().get(relative)
                 if not record:
@@ -2514,6 +2517,13 @@ class ManagerHandler(BaseHTTPRequestHandler):
                 return
             elif route == "/api/calendar-sticker":
                 self.send_json(calendar_stickers.save(order_store(), payload))
+                return
+            elif route == "/api/yearly-plan":
+                origin = self.headers.get("Origin")
+                if self.headers.get_content_type() != "application/json" or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get("Host")):
+                    self.send_json({"error": "Изменяй план через страницу Менеджера"}, 403)
+                    return
+                self.send_json(yearly_plan.save(order_store(), payload))
                 return
             elif route == "/api/money-budget":
                 self.send_json(money_budget.save(order_store(), payload))

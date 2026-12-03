@@ -410,3 +410,20 @@ CREATE TABLE IF NOT EXISTS thumbnails (
                 CREATE INDEX IF NOT EXISTS thumbnail_queue ON thumbnails(state, retry_at, priority, modified);
                 CREATE TABLE IF NOT EXISTS worker_status (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ```
+
+## yearly_plan.py
+
+[schema](python/yearly_plan.md#symbol-schema)
+
+```sql
+CREATE INDEX IF NOT EXISTS yearly_plan_period ON yearly_plan(year,deleted,month,created,id)
+```
+
+[schema](python/yearly_plan.md#symbol-schema)
+
+```sql
+CREATE TABLE IF NOT EXISTS yearly_plan (
+        id TEXT PRIMARY KEY, revision INTEGER NOT NULL, year INTEGER NOT NULL, month INTEGER NOT NULL,
+        title TEXT NOT NULL, goal_id TEXT REFERENCES yearly_plan(id), completed INTEGER NOT NULL,
+        deleted INTEGER NOT NULL, created REAL NOT NULL, updated REAL NOT NULL)
+```
