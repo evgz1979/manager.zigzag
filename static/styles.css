@@ -282,9 +282,9 @@ h1, h2, h3, p { margin: 0; }
 .money-direction + .money-direction { border-left: 1px solid var(--line); }
 .money-direction h4 { margin: 0 3px 5px; font-size: 11px; font-weight: 500; }
 .money-incoming h4, .money-incoming .money-item-amount, .money-total-incoming strong,
-:is(.money-difference, .money-budget-item, .money-total-budget) .positive { color: var(--success); }
+:is(.money-net-total, .money-budget-item, .money-total-budget) .positive { color: var(--success); }
 .money-outgoing h4, .money-outgoing .money-item-amount, .money-total-outgoing strong,
-:is(.money-difference, .money-budget-item, .money-total-budget) .negative { color: light-dark(#ad4c4c, #f3a595); }
+:is(.money-net-total, .money-budget-item, .money-total-budget) .negative { color: light-dark(#ad4c4c, #f3a595); }
 .money-direction ul { list-style: none; margin: 0; padding: 0; }
 .money-item { display: grid; grid-template-columns: 51px minmax(0, 1fr) max-content; align-items: center; gap: 5px; width: 100%; padding: 3px; border: 0; border-radius: 3px; background: none; text-align: left; text-decoration: none; color: var(--text); font-size: 11px; line-height: 16px; }
 .money-item:hover { background: light-dark(#f3f6f2, #1d2421); }
@@ -308,8 +308,8 @@ h1, h2, h3, p { margin: 0; }
 .money-total { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px; color: var(--muted); }
 .money-total + .money-total { border-left: 1px solid var(--line); }
 .money-total strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.money-difference { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
-.money-difference strong { font-variant-numeric: tabular-nums; color: var(--text); }
+.money-net-total { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.money-net-total strong { font-variant-numeric: tabular-nums; color: var(--text); }
 .money-hint { margin-top: 9px; }
 .content-topbar { display: flex; justify-content: space-between; align-items: center; min-height: 64px; padding: 14px 0; gap: 16px; border-bottom: 1px solid var(--line); }
 .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }

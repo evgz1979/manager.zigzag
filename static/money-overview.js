@@ -105,15 +105,15 @@ const MoneyOverview = (() => {
       .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
   }
 
-  // Отображает планы платежей и бюджет в общей таблице месяцев.
-  // При изменении данных сохраняет положение прокрутки и фокус доступной строки.
+  // Отображает планы платежей, бюджет и общий итог месяца с учётом знаков.
+  // При изменении данных сохраняет прокрутку и фокус доступной строки.
   function render() {
     const container = document.getElementById("moneyMonths");
     const data = months(plans, key(shift(currentMonth(), offset)));
     const markup = data.map((month) => {
-      const difference = month.income - month.expense;
       const budget = budgetRows.filter(row => row.month === month.key);
       const budgetTotal = budget.reduce((total, row) => total + row.amount, 0);
+      const netTotal = month.income - month.expense + budgetTotal;
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
@@ -123,8 +123,8 @@ const MoneyOverview = (() => {
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
         '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong class="' + amountSignClass(budgetTotal) + '">' +
         money.format(budgetTotal / 100) + '</strong></p></div>' +
-        '<p class="money-difference">Разница <strong class="' + amountSignClass(difference) + '">' +
-        (difference > 0 ? '+' : difference < 0 ? '−' : '') + money.format(Math.abs(difference) / 100) + ' ₽</strong></p></footer></section>';
+        '<p class="money-net-total">ИТОГО <strong class="' + amountSignClass(netTotal) + '">' +
+        (netTotal > 0 ? '+' : netTotal < 0 ? '−' : '') + money.format(Math.abs(netTotal) / 100) + ' ₽</strong></p></footer></section>';
     }).join("");
     if (rendered === markup) return;
     const focused = document.activeElement?.closest("[data-money-item]")?.dataset.moneyItem;
