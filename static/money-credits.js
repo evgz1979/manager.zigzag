@@ -131,7 +131,7 @@ const MoneyCredits = (() => {
     $("moneyCreditDialog").addEventListener("cancel", event => { event.preventDefault(); closeEditor(); });
   }
 
-  // Показывает кредиты и остатки перед месяцами общей денежной сводки.
+  // Показывает кредиты и остатки в левой колонке общей денежной сводки.
   // Опрос сохраняет фокус, а число платежей отражает связанные регулярные записи.
   function show(budgetRows, loaded) {
     $("moneyCredits").hidden = !loaded;

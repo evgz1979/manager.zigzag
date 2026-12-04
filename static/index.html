@@ -80,12 +80,14 @@
             </header>
             <div id="moneyContent" class="money-content" hidden>
               <p id="moneyState" class="money-state" role="status"></p>
-              <section id="moneyCredits" class="money-credits" aria-labelledby="moneyCreditsTitle" hidden>
-                <header class="money-credits-header"><h3 id="moneyCreditsTitle">Кредитные</h3><button id="addMoneyCredit" class="secondary-button" type="button" data-credit-focus="new">+ Добавить</button></header>
-                <p id="moneyCreditEmpty" class="money-credits-empty" hidden>Нет кредитов и кредитных карт</p>
-                <ul id="moneyCreditsList" class="money-credits-list" hidden></ul>
-              </section>
-              <div id="moneyScroll" class="money-scroll" tabindex="0" role="region" aria-label="Приходы, расходы и бюджет по месяцам; прокручивай по горизонтали"><div id="moneyMonths" class="money-months"></div></div>
+              <div id="moneyScroll" class="money-scroll" tabindex="0" role="region" aria-label="Кредитные записи и деньги по месяцам. Прокручивай по горизонтали">
+                <section id="moneyCredits" class="money-credits" aria-labelledby="moneyCreditsTitle" hidden>
+                  <header class="money-credits-header"><h3 id="moneyCreditsTitle">Кредитные</h3><button id="addMoneyCredit" class="secondary-button" type="button" data-credit-focus="new">+ Добавить</button></header>
+                  <p id="moneyCreditEmpty" class="money-credits-empty" hidden>Нет кредитов и кредитных карт</p>
+                  <ul id="moneyCreditsList" class="money-credits-list" hidden></ul>
+                </section>
+                <div id="moneyMonths" class="money-months"></div>
+              </div>
               <p class="money-hint">Неактуальные и выполненные оплаты не учитываются. Недельные планы — в месяце понедельника.</p>
             </div>
           </section>
