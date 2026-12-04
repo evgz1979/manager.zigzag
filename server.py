@@ -2530,6 +2530,9 @@ class ManagerHandler(BaseHTTPRequestHandler):
             elif route == "/api/money-budget":
                 self.send_json(money_budget.save(order_store(), payload))
                 return
+            elif route == "/api/money-budget-calendar-completed":
+                self.send_json(money_budget.set_completed(order_store(), payload))
+                return
             elif route in ('/api/calendar-event-remove', '/api/calendar-event-restore'):
                 self.send_json(calendar_events.CalendarEvents(order_store()).set_deleted(payload, route.endswith('-remove')))
                 return

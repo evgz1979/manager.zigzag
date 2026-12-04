@@ -48,6 +48,8 @@ class CalendarDeliveryTests(unittest.TestCase):
         expected.append(('2026-10-26', '2026-11-08'))
         rule = {'id': 'regular', 'category': 'regular', 'payment_date': '2026-06-22', 'repeat': 'monthly', 'amount': -5000}
         for row, retained in [(rule, True), ({**rule, 'repeat': ''}, False), ({**rule, 'deleted': 1}, False),
+                              ({**rule, 'completed_dates': ['2026-10-22']}, False),
+                              ({**rule, 'completed_dates': ['2026-09-22']}, True),
                               ({**rule, 'category': 'plan'}, False), ({**rule, 'payment_date': '2026-11-22'}, False)]:
             cases.append(self.snapshot(money_budget=[row]))
             expected.append(('2026-10-19' if retained else '2026-10-26', '2026-11-08'))

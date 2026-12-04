@@ -90,7 +90,7 @@ function budgetSections(month)
 
 Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
 
-Датированные регулярные строки используют то же расписание, что календарь.
+Датированные регулярные строки используют расписание календаря, выполненные суммы пропускаются.
 
 Непосредственные вызовы: `Object.entries(BUDGET_LABELS).map`, `Object.entries`.
 
@@ -322,12 +322,12 @@ function updateBudget(records, generation)
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-async function writeBudget(payload)
+async function writeBudget(payload, route = "/api/money-budget")
 ```
 
-Записывает строку из общего редактора платежей и обновляет её представление.
+Сохраняет строку или отметку регулярного платежа и обновляет сводку.
 
-Отбрасывает ответы опроса, запрошенные до окончания записи.
+Отбрасывает ответы опроса до окончания записи и не заменяет более новую ревизию.
 
 Непосредственные вызовы: `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `document.getElementById`, `render`.
 

@@ -63,6 +63,8 @@ context.document = {
 overview.updateBudget([
   { id: 'r1', title: 'Регулярный приход', category: 'regular', month: '2026-10', amount: 4000 },
   { id: 'r2', title: 'Регулярный расход', category: 'regular', month: '2026-10', amount: -3000 },
+  { id: 'r3', title: 'Повторяющийся платёж', category: 'regular', month: '2026-10', amount: 10000,
+    payment_date: '2026-10-28', repeat: 'monthly', completed_dates: ['2026-10-28'] },
   { id: 'p1', title: 'Плановый расход', category: 'plan', month: '2026-10', amount: -4000 },
   { id: 'p2', title: 'Плановый расход', category: 'plan', month: '2026-10', amount: -100 },
   { id: 'p3', title: 'Плановый приход', category: 'plan', month: '2026-10', amount: 8000 },
@@ -79,6 +81,7 @@ assert.deepEqual(totals[0], [
   ['Пессимистичный прогноз', 'negative', '−30,01 ₽'],
   ['Оптимистичный прогноз', 'positive', '+92,99 ₽'],
 ]);
-assert.deepEqual(totals[1].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '+2 ₽']);
-assert.deepEqual(totals[2].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '0 ₽']);
+assert.deepEqual(totals[1].map(([, , amount]) => amount), ['+100 ₽', '+100 ₽', '+102 ₽']);
+assert.deepEqual(totals[2].map(([, , amount]) => amount), ['+100 ₽', '+100 ₽', '+100 ₽']);
+assert.equal((nodes.get('moneyMonths').innerHTML.match(/money-budget-completed/g) || []).length, 1);
 console.log('Money overview: month boundaries, exact sums, filters, weekly plans and both forecast scenarios verified.');

@@ -1,10 +1,12 @@
 """Monthly budget entries shared by the two views of the money overview."""
+import json
 import time
 from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 
 import local_metadata
+import order_calendar
 from calendar_events import CalendarEvents
 from invoices import decimal
 from orders import OrderConflict
@@ -17,7 +19,7 @@ def budget_columns(db):
 
 
 # Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
-# Сохраняет прежние строки, разделы и историю, добавляя дату и повторение в транзакции.
+# Сохраняет прежние строки и историю, добавляя поля расписания в транзакции.
 def schema(db):
     local_metadata.schema(db)
     db.execute("""CREATE TABLE IF NOT EXISTS money_budget (
@@ -25,7 +27,8 @@ def schema(db):
         title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         created REAL NOT NULL, updated REAL NOT NULL,
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
-        payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')))""")
+        payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
+        completed_dates TEXT NOT NULL DEFAULT '[]')""")
     columns = budget_columns(db)
     if "category" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular'))")
@@ -33,7 +36,9 @@ def schema(db):
         db.execute("ALTER TABLE money_budget ADD COLUMN payment_date TEXT NOT NULL DEFAULT ''")
     if "repeat" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly'))")
-    if not {"category", "payment_date", "repeat"} <= columns:
+    if "completed_dates" not in columns:
+        db.execute("ALTER TABLE money_budget ADD COLUMN completed_dates TEXT NOT NULL DEFAULT '[]'")
+    if not {"category", "payment_date", "repeat", "completed_dates"} <= columns:
         for event in ("UPDATE", "DELETE"):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_money_budget_" + event)
     local_metadata.audit(db, "money_budget")
@@ -42,9 +47,15 @@ def schema(db):
 # Подготавливает старую таблицу при первом чтении.
 # Блокировка нужна только при добавлении полей или первом создании таблицы.
 def prepare_read(db):
-    if not {"category", "payment_date", "repeat"} <= budget_columns(db):
+    if not {"category", "payment_date", "repeat", "completed_dates"} <= budget_columns(db):
         db.execute("BEGIN IMMEDIATE")
         schema(db)
+
+
+# Преобразует строку бюджета в формат API.
+# Возвращает даты выполнения списком, остальные значения сохраняет как в SQLite.
+def record(row):
+    return {**dict(row), "completed_dates": json.loads(row["completed_dates"])}
 
 
 # Читает строки бюджета для финансовой сводки.
@@ -52,7 +63,7 @@ def prepare_read(db):
 def listed(store):
     with store.connect() as db:
         prepare_read(db)
-        return [dict(row) for row in db.execute(
+        return [record(row) for row in db.execute(
             "SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id")]
 
 
@@ -65,7 +76,7 @@ def read(store, identity):
         row = db.execute("SELECT * FROM money_budget WHERE id=? AND deleted=0", (identity,)).fetchone()
         if row is None:
             raise FileNotFoundError("Строка бюджета больше недоступна")
-        return dict(row)
+        return record(row)
 
 
 # Вычисляет дату регулярного платежа в запрошенном месяце.
@@ -81,6 +92,35 @@ def occurrence_date(row, month):
         return None
     year, number = map(int, month.split("-"))
     return f"{month}-{min(int(payment_date[8:]), monthrange(year, number)[1]):02d}"
+
+
+# Отмечает или снимает выполнение отдельного показа регулярного платежа.
+# Дата должна входить в действующее расписание, ревизия и история принадлежат строке серии.
+def set_completed(store, payload):
+    identity, revision = CalendarEvents.identity(payload)
+    day = order_calendar.validate_date(payload.get("date"))
+    enabled = payload.get("is_completed")
+    if type(enabled) is not bool or payload.get("period", "day") != "day":
+        raise ValueError("Укажи состояние отметки дневного платежа")
+    with store.connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        schema(db)
+        row = db.execute("SELECT * FROM money_budget WHERE id=? AND deleted=0", (identity,)).fetchone()
+        if row is None or occurrence_date(dict(row), day[:7]) != day:
+            raise OrderConflict("Платёж изменился. Открой его на актуальную дату")
+        current = record(row)
+        completed = set(current["completed_dates"])
+        if (day in completed) == enabled and revision in (row["revision"], row["revision"] - 1):
+            return current
+        if revision != row["revision"]:
+            raise OrderConflict("Платёж изменился в другом окне. Повтори отметку")
+        if enabled:
+            completed.add(day)
+        else:
+            completed.discard(day)
+        db.execute("UPDATE money_budget SET completed_dates=?,updated=?,revision=revision+1 WHERE id=?",
+                   (json.dumps(sorted(completed)), time.time(), identity))
+        return record(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())
 
 
 # Создаёт, редактирует или удаляет строку бюджета месяца.
@@ -146,9 +186,9 @@ def save(store, payload):
             if deleted:
                 fields = (*previous[:3], 1, *previous[4:])
             if previous == fields and revision in (row["revision"], row["revision"] - 1):
-                return dict(row)
+                return record(row)
             if row["deleted"] or revision != row["revision"]:
                 raise OrderConflict("Строка бюджета изменилась в другом окне. Открой её заново.")
             db.execute("UPDATE money_budget SET month=?,title=?,amount=?,deleted=?,payment_date=?,repeat=?,updated=?,revision=revision+1 WHERE id=?",
                        (*fields, stamp, identity))
-        return dict(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())
+        return record(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())

@@ -98,12 +98,18 @@ const MoneyOverview = (() => {
   }
 
   // Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
-  // Датированные регулярные строки используют то же расписание, что календарь.
+  // Датированные регулярные строки используют расписание календаря, выполненные суммы пропускаются.
   function budgetSections(month) {
     return Object.entries(BUDGET_LABELS).map(([category, label]) => {
-      const rows = budgetRows.filter(row => (row.category ?? "plan") === category &&
-        (category === "regular" && row.payment_date ? HomeCalendar.regularPaymentDate(row, month) : row.month === month));
-      return { category, label, rows, total: rows.reduce((sum, row) => sum + row.amount, 0) };
+      const rows = [];
+      for (const row of budgetRows) {
+        if ((row.category ?? "plan") !== category) continue;
+        const scheduled = category === "regular" && Boolean(row.payment_date);
+        const occurrenceDate = scheduled ? HomeCalendar.regularPaymentDate(row, month) : "";
+        if (scheduled ? !occurrenceDate : row.month !== month) continue;
+        rows.push({ ...row, occurrenceDate, completed: Boolean(occurrenceDate && row.completed_dates?.includes(occurrenceDate)) });
+      }
+      return { category, label, rows, total: rows.reduce((sum, row) => sum + (row.completed ? 0 : row.amount), 0) };
     });
   }
 
@@ -112,13 +118,13 @@ const MoneyOverview = (() => {
   function budgetColumn(month, { category, label: heading, rows }) {
     const items = rows.map(row => {
       const amount = money.format(row.amount / 100);
-      const date = category === "regular" ? HomeCalendar.regularPaymentDate(row, month) : "";
+      const { occurrenceDate: date, completed } = row;
       const dayLabel = date ? compactDate.format(new Date(date + "T00:00:00Z")) : "";
-      const label = escape([dayLabel, row.title, amount + " ₽", row.repeat === "monthly" ? "Раз в месяц" : ""].filter(Boolean).join(" · "));
+      const label = escape([dayLabel, row.title, amount + " ₽", row.repeat === "monthly" ? "Раз в месяц" : "", completed ? "Выполнено" : ""].filter(Boolean).join(" · "));
       const day = dayLabel ? '<span class="money-item-date">' + escape(dayLabel) + '</span>' : '';
-      return '<li><button type="button" class="money-item money-budget-item' + (day ? ' money-dated-budget-item' : '') + '" data-money-budget="' + escape(row.id) +
+      return '<li><button type="button" class="money-item money-budget-item' + (day ? ' money-dated-budget-item' : '') + (completed ? ' money-budget-completed' : '') + '" data-money-budget="' + escape(row.id) +
         '" data-money-budget-month="' + month + '" data-money-item="' + escape(budgetItemKey(month, row.id)) + '" title="' + label + '" aria-label="' + label +
-        '">' + day + '<span class="money-item-caption">' + escape(row.title) + '</span><strong class="money-item-amount ' + amountSignClass(row.amount) + '">' +
+        '">' + day + '<span class="money-item-caption">' + (completed ? '<span aria-hidden="true">✓ </span>' : '') + escape(row.title) + '</span><strong class="money-item-amount ' + amountSignClass(row.amount) + '">' +
         escape(amount) + '</strong></button></li>';
     });
     const period = escape(monthName.format(shift(month, 0)));
@@ -181,13 +187,14 @@ const MoneyOverview = (() => {
     pane.scrollTop = top;
   }
 
-  // Записывает строку из общего редактора платежей и обновляет её представление.
-  // Отбрасывает ответы опроса, запрошенные до окончания записи.
-  async function writeBudget(payload) {
+  // Сохраняет строку или отметку регулярного платежа и обновляет сводку.
+  // Отбрасывает ответы опроса до окончания записи и не заменяет более новую ревизию.
+  async function writeBudget(payload, route = "/api/money-budget") {
     budgetWrites++;
     try {
-      const saved = await request("/api/money-budget", payload);
+      const saved = await request(route, payload);
       const index = budgetRows.findIndex(row => row.id === saved.id);
+      if (index !== -1 && budgetRows[index].revision > saved.revision) return saved;
       if (saved.deleted) budgetRows = budgetRows.filter(row => row.id !== saved.id);
       else if (index === -1) budgetRows.push(saved);
       else budgetRows[index] = saved;

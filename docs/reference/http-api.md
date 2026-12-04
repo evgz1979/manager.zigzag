@@ -2094,6 +2094,20 @@ self.send_json(money_budget.save(order_store(), payload))
 
 Вызовы ветки: `money_budget.save`, `order_store`.
 
+## POST /api/money-budget-calendar-completed
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route == '/api/money-budget-calendar-completed'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(money_budget.set_completed(order_store(), payload))
+```
+
+Вызовы ветки: `money_budget.set_completed`, `order_store`.
+
 ## POST /api/calendar-event-remove
 
 [ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).

@@ -6,7 +6,7 @@
 
 Monthly budget entries shared by the two views of the money overview.
 
-Импорты Python, включая локальные: `calendar`, `calendar_events`, `datetime`, `decimal`, `invoices`, `local_metadata`, `orders`, `time`.
+Импорты Python, включая локальные: `calendar`, `calendar_events`, `datetime`, `decimal`, `invoices`, `json`, `local_metadata`, `order_calendar`, `orders`, `time`.
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
@@ -46,12 +46,12 @@ def listed(store):
 
 Возвращает неудалённые строки с разделами по месяцу и порядку создания.
 
-Непосредственные вызовы: `store.connect`, `prepare_read`, `dict`, `db.execute`.
+Непосредственные вызовы: `store.connect`, `prepare_read`, `record`, `db.execute`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-[dict(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id')]
+[record(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id')]
 ```
 
 <a id="symbol-occurrence_date"></a>
@@ -108,14 +108,36 @@ def read(store, identity):
 
 Проверяет UUID и возвращает 404 для удалённой или отсутствующей строки.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `store.connect`, `prepare_read`, `db.execute('SELECT * FROM money_budget WHERE id=? AND deleted=0', (identity,)).fetchone`, `db.execute`, `FileNotFoundError`, `dict`.
+Непосредственные вызовы: `CalendarEvents.identity`, `store.connect`, `prepare_read`, `db.execute('SELECT * FROM money_budget WHERE id=? AND deleted=0', (identity,)).fetchone`, `db.execute`, `FileNotFoundError`, `record`.
 
 Явные исключения: `FileNotFoundError`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-dict(row)
+record(row)
+```
+
+<a id="symbol-record"></a>
+
+## record
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def record(row):
+```
+
+Преобразует строку бюджета в формат API.
+
+Возвращает даты выполнения списком, остальные значения сохраняет как в SQLite.
+
+Непосредственные вызовы: `dict`, `json.loads`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+{**dict(row), 'completed_dates': json.loads(row['completed_dates'])}
 ```
 
 <a id="symbol-save"></a>
@@ -132,15 +154,15 @@ def save(store, payload):
 
 Проверяет UUID, ревизию и раздел в транзакции. Допускает совпадающий повтор записи.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `tuple`, `dict`.
+Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `tuple`, `record`.
 
 Явные исключения: `ValueError`, `OrderConflict`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-dict(row)
-dict(db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone())
+record(row)
+record(db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone())
 ```
 
 <a id="symbol-schema"></a>
@@ -155,6 +177,31 @@ def schema(db):
 
 Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
 
-Сохраняет прежние строки, разделы и историю, добавляя дату и повторение в транзакции.
+Сохраняет прежние строки и историю, добавляя поля расписания в транзакции.
 
 Непосредственные вызовы: `local_metadata.schema`, `db.execute`, `budget_columns`, `local_metadata.audit`.
+
+<a id="symbol-set_completed"></a>
+
+## set_completed
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def set_completed(store, payload):
+```
+
+Отмечает или снимает выполнение отдельного показа регулярного платежа.
+
+Дата должна входить в действующее расписание, ревизия и история принадлежат строке серии.
+
+Непосредственные вызовы: `CalendarEvents.identity`, `order_calendar.validate_date`, `payload.get`, `type`, `ValueError`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=? AND deleted=0', (identity,)).fetchone`, `occurrence_date`, `dict`, `OrderConflict`, `record`, `set`, `completed.add`, `completed.discard`, `json.dumps`, `sorted`, `time.time`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`.
+
+Явные исключения: `ValueError`, `OrderConflict`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+current
+record(db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone())
+```

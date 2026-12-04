@@ -8,7 +8,7 @@
 
 ## Python
 
-75 файлов; 1064 именованных объявлений.
+75 файлов; 1066 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -45,7 +45,7 @@
 | [invoices.py](python/invoices.md) | 52 |
 | [local_metadata.py](python/local_metadata.md) | 26 |
 | [mobile_sync.py](python/mobile_sync.md) | 24 |
-| [money_budget.py](python/money_budget.md) | 7 |
+| [money_budget.py](python/money_budget.md) | 9 |
 | [nas_archive.py](python/nas_archive.md) | 7 |
 | [native_renderers.py](python/native_renderers.md) | 1 |
 | [object_activity.py](python/object_activity.md) | 4 |
@@ -90,11 +90,11 @@
 
 ## JavaScript
 
-29 файлов; 606 именованных объявлений.
+29 файлов; 607 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
-| [static/app.js](javascript/static-app.md) | 278 |
+| [static/app.js](javascript/static-app.md) | 279 |
 | [static/appearance.js](javascript/static-appearance.md) | 1 |
 | [static/bills.js](javascript/static-bills.md) | 11 |
 | [static/calendar-snapshot.js](javascript/static-calendar-snapshot.md) | 4 |

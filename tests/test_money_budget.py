@@ -139,3 +139,46 @@ class MoneyBudgetTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.assertEqual(self.post(identity, **changes)[0], 400)
         self.assertEqual(self.overview()['money_budget'], [])
+
+    def test_completion_is_reversible_for_one_scheduled_date_and_preserves_history(self):
+        identity = str(uuid.uuid4())
+        fields = {'category': 'regular', 'month': '2027-01', 'payment_date': '2027-01-31', 'repeat': 'monthly'}
+        self.assertEqual(json.loads(self.post(identity, **fields)[2])['completed_dates'], [])
+
+        def mark(day, revision, value=True, **changes):
+            return self.http('/api/money-budget-calendar-completed', 'POST', json.dumps({
+                'id': identity, 'date': day, 'revision': revision, 'is_completed': value, **changes,
+            }))
+
+        self.assertEqual(mark('2027-02-27', 1)[0], 409)
+        self.assertEqual(mark('2027-02-30', 1)[0], 400)
+        self.assertEqual(mark('2027-02-28', 1, 1)[0], 400)
+        self.assertEqual(mark('2027-02-28', 1, period='week')[0], 400)
+        status, _, body = mark('2027-02-28', 1)
+        self.assertEqual(status, 200, body)
+        marked = json.loads(body)
+        self.assertEqual((marked['id'], marked['revision'], marked['completed_dates']), (identity, 2, ['2027-02-28']))
+        self.assertEqual(json.loads(mark('2027-02-28', 1)[2]), marked)
+        self.assertEqual(mark('2027-03-31', 1)[0], 409)
+        self.assertEqual(mark('2027-03-31', 2)[0], 200)
+        self.assertEqual(self.post(identity, **{**fields, 'revision': 3, 'amount': '-300'})[0], 200)
+        status, _, body = mark('2027-02-28', 4, False)
+        self.assertEqual(status, 200, body)
+        expected = json.loads(body)
+        self.assertEqual(expected['completed_dates'], ['2027-03-31'])
+        self.assertEqual(expected['payment_date'], '2027-01-31')
+        self.assertEqual(self.overview()['money_budget'], [expected])
+        self.assertEqual(json.loads(self.http('/api/money-budget?id=' + identity)[2]), expected)
+        with fixtures.manager.order_store().connect() as db:
+            history = [json.loads(row[0]) for row in db.execute(
+                "SELECT data FROM metadata_history WHERE entity='money_budget' AND identity=? ORDER BY seq", (identity,))]
+        self.assertEqual([json.loads(row['completed_dates']) for row in history],
+                         [[], ['2027-02-28'], ['2027-02-28', '2027-03-31'], ['2027-02-28', '2027-03-31']])
+
+    def test_plan_and_undated_regular_rows_have_no_completable_dates(self):
+        for category in ('plan', 'regular'):
+            identity = str(uuid.uuid4())
+            self.assertEqual(self.post(identity, category=category)[0], 200)
+            self.assertEqual(self.http('/api/money-budget-calendar-completed', 'POST', json.dumps({
+                'id': identity, 'date': '2026-12-01', 'revision': 1, 'is_completed': True,
+            }))[0], 409)

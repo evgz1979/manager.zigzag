@@ -115,7 +115,8 @@ const HomeCalendar = (() => {
     return rows.flatMap(row => months.flatMap(month => {
       const date = regularPaymentDate(row, month);
       return date ? [{ id: row.id + "@" + date, budget_id: row.id, date, period: "day", text: row.title,
-        operation: row.amount < 0 ? "outgoing" : "incoming", amount: Math.abs(row.amount) }] : [];
+        operation: row.amount < 0 ? "outgoing" : "incoming", amount: Math.abs(row.amount),
+        is_completed: row.completed_dates?.includes(date) === true }] : [];
     }));
   }
 
@@ -129,7 +130,7 @@ const HomeCalendar = (() => {
   // Служит общему правилу диапазона сетки и снимка Telegram.
   function previousRegularPlans(rows, current) {
     const previous = dateKey(shiftDays(current, -7)), through = dateKey(current);
-    return regularPlans(rows, weekMonths([previous])).filter(plan => previous <= plan.date && plan.date < through);
+    return regularPlans(rows, weekMonths([previous])).filter(plan => pendingRecord(plan) && previous <= plan.date && plan.date < through);
   }
   // Выбирает недели календаря с учётом событий, планов и стикеров.
   // Добавляет будущие недели для открытого размера сетки; закрытое прошлое доступно в истории.
@@ -597,7 +598,7 @@ const HomeCalendar = (() => {
         link.classList.toggle("calendar-inactive", plan.is_inactive === true);
         link.classList.toggle("calendar-completed", plan.is_completed === true);
         link.classList.toggle("calendar-notified", payment && plan.is_notified === true);
-        link.setAttribute("aria-haspopup", plan.budget_id ? "dialog" : "menu");
+        link.setAttribute("aria-haspopup", "menu");
         const signedAmount = payment ? (operation === 'incoming' ? '+' : '−') + amount : '';
         const value = document.createElement('span'), caption = document.createElement('span');
         value.className = 'calendar-plan-amount'; value.textContent = payment ? signedAmount : '+ ****';

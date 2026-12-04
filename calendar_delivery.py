@@ -50,7 +50,8 @@ def period(snapshot, now=None):
                        and item.get('is_completed') not in (True, 1)
                        and item.get('is_inactive') not in (True, 1) for item in records)
     months = {previous[:7], (current - timedelta(days=1)).isoformat()[:7]}
-    has_previous |= any(previous <= (money_budget.occurrence_date(row, month) or '') < current_key
+    has_previous |= any(previous <= ((day := money_budget.occurrence_date(row, month)) or '') < current_key
+                        and day not in row.get('completed_dates', [])
                         for row in snapshot.get('money_budget', []) if not row.get('deleted') for month in months)
     return (previous if has_previous else current_key), (current + timedelta(days=13)).isoformat()
 
