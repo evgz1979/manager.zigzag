@@ -69,13 +69,36 @@ def period(snapshot, now=None):
 
 Предыдущую неделю удерживают только видимые актуальные невыполненные события сетки.
 
-Непосредственные вызовы: `current_week`, `(current - timedelta(days=7)).isoformat`, `timedelta`, `current.isoformat`, `snapshot.get`, `order.get`, `any`, `(order.get('calendar_completed') or {}).get`, `(order.get('calendar_inactive') or {}).get`, `order_visible`, `(current + timedelta(days=13)).isoformat`, `item.get`, `(current - timedelta(days=1)).isoformat`, `money_budget.occurrence_date`, `row.get`.
+Непосредственные вызовы: `current_week`, `(current - timedelta(days=7)).isoformat`, `timedelta`, `current.isoformat`, `snapshot.get`, `order.get`, `any`, `(order.get('calendar_completed') or {}).get`, `(order.get('calendar_inactive') or {}).get`, `order_visible`, `(current + timedelta(days=13)).isoformat`, `item.get`, `(current - timedelta(days=1)).isoformat`, `regular_payment_pending`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
 (previous, (current + timedelta(days=13)).isoformat())
 (previous if has_previous else current_key, (current + timedelta(days=13)).isoformat())
+```
+
+<a id="symbol-regular_payment_pending"></a>
+
+## regular_payment_pending
+
+[calendar_delivery.py](../../../calendar_delivery.py) · `function`.
+
+```python
+def regular_payment_pending(row, months, previous, current):
+```
+
+Проверяет открытые показы регулярного платежа в предыдущей неделе.
+
+Учитывает перенос из другого месяца и отметки, привязанные к исходной дате.
+
+Непосредственные вызовы: `row.get`, `money_budget.occurrence_date`, `scheduled_dates.update`, `overrides.items`, `override.get`, `overrides.get`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+False
+True
 ```
 
 <a id="symbol-render"></a>

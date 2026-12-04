@@ -57,6 +57,7 @@
           {"name": "html", "type": "function", "anchor": "symbol-html"},
           {"name": "order_visible", "type": "function", "anchor": "symbol-order_visible"},
           {"name": "period", "type": "function", "anchor": "symbol-period"},
+          {"name": "regular_payment_pending", "type": "function", "anchor": "symbol-regular_payment_pending"},
           {"name": "render", "type": "function", "anchor": "symbol-render"},
           {"name": "renderer", "type": "function", "anchor": "symbol-renderer"}
         ]
@@ -574,13 +575,15 @@
         "symbols": [
           {"name": "budget_columns", "type": "function", "anchor": "symbol-budget_columns"},
           {"name": "listed", "type": "function", "anchor": "symbol-listed"},
+          {"name": "occurrence_change", "type": "function", "anchor": "symbol-occurrence_change"},
           {"name": "occurrence_date", "type": "function", "anchor": "symbol-occurrence_date"},
           {"name": "prepare_read", "type": "function", "anchor": "symbol-prepare_read"},
           {"name": "read", "type": "function", "anchor": "symbol-read"},
           {"name": "record", "type": "function", "anchor": "symbol-record"},
           {"name": "save", "type": "function", "anchor": "symbol-save"},
           {"name": "schema", "type": "function", "anchor": "symbol-schema"},
-          {"name": "set_completed", "type": "function", "anchor": "symbol-set_completed"}
+          {"name": "set_completed", "type": "function", "anchor": "symbol-set_completed"},
+          {"name": "set_occurrence", "type": "function", "anchor": "symbol-set_occurrence"}
         ]
       },
       {
@@ -1465,6 +1468,7 @@
           {"name": "bindTodoColorMenu", "type": "FunctionDeclaration", "anchor": "symbol-bindTodoColorMenu"},
           {"name": "bindTodoColorMenu.open", "type": "FunctionDeclaration", "anchor": "symbol-bindTodoColorMenu.open"},
           {"name": "calendarEventEntries", "type": "FunctionDeclaration", "anchor": "symbol-calendarEventEntries"},
+          {"name": "calendarRegularPayment", "type": "FunctionDeclaration", "anchor": "symbol-calendarRegularPayment"},
           {"name": "calendarSlotOrder", "type": "FunctionDeclaration", "anchor": "symbol-calendarSlotOrder"},
           {"name": "calendarWeekTodoGroups", "type": "FunctionDeclaration", "anchor": "symbol-calendarWeekTodoGroups"},
           {"name": "cancelCalendarTodoPreviewSwitch", "type": "FunctionDeclaration", "anchor": "symbol-cancelCalendarTodoPreviewSwitch"},
@@ -1562,7 +1566,6 @@
           {"name": "openOrderLinks", "type": "FunctionDeclaration", "anchor": "symbol-openOrderLinks"},
           {"name": "openOrderTodos", "type": "FunctionDeclaration", "anchor": "symbol-openOrderTodos"},
           {"name": "openPrintTask", "type": "FunctionDeclaration", "anchor": "symbol-openPrintTask"},
-          {"name": "openRegularPaymentMenu", "type": "FunctionDeclaration", "anchor": "symbol-openRegularPaymentMenu"},
           {"name": "openRelocatedFolder", "type": "FunctionDeclaration", "anchor": "symbol-openRelocatedFolder"},
           {"name": "openRelocatedFolder.moved", "type": "ArrowFunctionExpression", "anchor": "symbol-openRelocatedFolder.moved"},
           {"name": "openSketch", "type": "FunctionDeclaration", "anchor": "symbol-openSketch"},
@@ -1606,6 +1609,7 @@
           {"name": "removeSelectedFiles", "type": "FunctionDeclaration", "anchor": "symbol-removeSelectedFiles"},
           {"name": "renderBrandCalendar", "type": "FunctionDeclaration", "anchor": "symbol-renderBrandCalendar"},
           {"name": "renderCalendarEventControls", "type": "FunctionDeclaration", "anchor": "symbol-renderCalendarEventControls"},
+          {"name": "renderCalendarMenuChange", "type": "FunctionDeclaration", "anchor": "symbol-renderCalendarMenuChange"},
           {"name": "renderCalendarTodoPreview", "type": "FunctionDeclaration", "anchor": "symbol-renderCalendarTodoPreview"},
           {"name": "renderCardDeadlines", "type": "FunctionDeclaration", "anchor": "symbol-renderCardDeadlines"},
           {"name": "renderClientActivity", "type": "FunctionDeclaration", "anchor": "symbol-renderClientActivity"},
@@ -1726,7 +1730,8 @@
           {"name": "updateNasArchive", "type": "FunctionDeclaration", "anchor": "symbol-updateNasArchive"},
           {"name": "updatePurchaseSupplierButtons", "type": "FunctionDeclaration", "anchor": "symbol-updatePurchaseSupplierButtons"},
           {"name": "uploadFiles", "type": "FunctionDeclaration", "anchor": "symbol-uploadFiles"},
-          {"name": "usesTodoWeekLayout", "type": "FunctionDeclaration", "anchor": "symbol-usesTodoWeekLayout"}
+          {"name": "usesTodoWeekLayout", "type": "FunctionDeclaration", "anchor": "symbol-usesTodoWeekLayout"},
+          {"name": "writeRegularCalendarOccurrence", "type": "FunctionDeclaration", "anchor": "symbol-writeRegularCalendarOccurrence"}
         ]
       },
       {
@@ -1846,8 +1851,10 @@
           {"name": "planHeader", "type": "FunctionDeclaration", "anchor": "symbol-planHeader"},
           {"name": "previousRegularPlans", "type": "FunctionDeclaration", "anchor": "symbol-previousRegularPlans"},
           {"name": "readVisibleWeekCount", "type": "FunctionDeclaration", "anchor": "symbol-readVisibleWeekCount"},
+          {"name": "regularOccurrence", "type": "FunctionDeclaration", "anchor": "symbol-regularOccurrence"},
           {"name": "regularPaymentDate", "type": "FunctionDeclaration", "anchor": "symbol-regularPaymentDate"},
           {"name": "regularPlans", "type": "FunctionDeclaration", "anchor": "symbol-regularPlans"},
+          {"name": "regularRangeAnchors", "type": "FunctionDeclaration", "anchor": "symbol-regularRangeAnchors"},
           {"name": "renderCompactOrders", "type": "FunctionDeclaration", "anchor": "symbol-renderCompactOrders"},
           {"name": "renderFreeEvents", "type": "FunctionDeclaration", "anchor": "symbol-renderFreeEvents"},
           {"name": "renderInvoicePlans", "type": "FunctionDeclaration", "anchor": "symbol-renderInvoicePlans"},

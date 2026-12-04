@@ -53,6 +53,20 @@ class CalendarDeliveryTests(unittest.TestCase):
                               ({**rule, 'category': 'plan'}, False), ({**rule, 'payment_date': '2026-11-22'}, False)]:
             cases.append(self.snapshot(money_budget=[row]))
             expected.append(('2026-10-19' if retained else '2026-10-26', '2026-11-08'))
+        moved = {**rule, 'payment_date': '2026-11-01'}
+        for row, retained in [
+                ({**moved, 'occurrence_overrides': {'2026-11-01': {'date': '2026-10-25'}}}, True),
+                ({**moved, 'completed_dates': ['2026-11-01'],
+                  'occurrence_overrides': {'2026-11-01': {'date': '2026-10-25'}}}, False),
+                ({**moved, 'occurrence_overrides': {'2026-11-01': {'date': '2026-10-25', 'is_inactive': True}}}, False),
+                ({**moved, 'occurrence_overrides': {'2026-11-01': {'date': '2026-10-25', 'deleted': True}}}, False),
+                ({**moved, 'occurrence_overrides': {'2026-11-02': {'date': '2026-10-25'}}}, False),
+                ({**rule, 'occurrence_overrides': {'2026-10-22': {'date': '2026-10-28'}}}, False),
+                ({**rule, 'occurrence_overrides': {'2026-10-22': {'is_inactive': True}}}, False),
+                ({**rule, 'occurrence_overrides': {'2026-10-22': {'is_carryover': True}}}, True),
+        ]:
+            cases.append(self.snapshot(money_budget=[row]))
+            expected.append(('2026-10-19' if retained else '2026-10-26', '2026-11-08'))
         for group in ['calendar_events', 'calendar_invoice_plans']:
             for period in ['day', 'week']:
                 for flags, retained in [({'is_completed': 1}, False), ({'is_inactive': 1}, False),

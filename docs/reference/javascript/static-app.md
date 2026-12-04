@@ -290,6 +290,23 @@ function calendarEventEntries(order, period)
 
 Результат вычисляется из переданных аргументов и текущего состояния компонента.
 
+<a id="symbol-calendarRegularPayment"></a>
+
+## calendarRegularPayment
+
+[static/app.js](../../../static/app.js) · `FunctionDeclaration`.
+
+```javascript
+function calendarRegularPayment(id, occurrenceDate, date)
+```
+
+Читает текущее состояние конкретного показа регулярного платежа.
+
+Сверяет исходную и показанную даты, в том числе после переноса.
+
+Непосредственные вызовы: `MoneyOverview.budgetRecords().find`, `MoneyOverview.budgetRecords`, `HomeCalendar.regularPlans([row], [date.slice(0, 7)])
+    .find`, `HomeCalendar.regularPlans`, `date.slice`.
+
 <a id="symbol-calendarSlotOrder"></a>
 
 ## calendarSlotOrder
@@ -442,7 +459,8 @@ function closeCalendarEventMenu(restoreFocus = true)
 
 Использует `$`, `(menu.slot.isConnected ? menu.slot : $("calendarViewport")).focus`.
 
-Непосредственные вызовы: `$`, `menu.trigger.setAttribute`, `(menu.trigger.isConnected ? menu.trigger : menu.sidebar ? $("homeButton") : $("calendarViewport")).focus`.
+Непосредственные вызовы: `$`, `menu.trigger.setAttribute`, `(menu.trigger.isConnected ? menu.trigger :
+    menu.sidebar ? $("homeButton") : menu.overview ? $("moneyScroll") : $("calendarViewport")).focus`.
 
 Прямые присваивания полям/свойствам: `state.calendarMenu`, `$("calendarEventMenu").hidden`.
 
@@ -1605,7 +1623,8 @@ async function moveCalendarEvent(days, targetPeriod = null)
 
 targetPeriod передаёт только свободной записи; остальные виды используют прежние сдвиги.
 
-Непосредственные вызовы: `state.calendarMoving.has`, `orderRowSaving`, `closeCalendarEventMenu`, `state.calendarMoving.add`, `request`, `applyCalendarInvoicePlan`, `applyFreeCalendarEvent`, `applyCalendarOrderEvent`, `Date`, `target.setUTCDate`, `target.getUTCDate`, `notify`, `target.toLocaleDateString`, `loadOrders`, `state.calendarMoving.delete`, `hasOrderList`, `renderOrders`, `($("calendarWeeks").querySelector('[' + (menu.free ? 'data-calendar-free' : 'data-invoice-plan') + '="' + menu.id + '"]') || $("calendarViewport")).focus`, `$("calendarWeeks").querySelector`, `$`.
+Непосредственные вызовы: `state.calendarMoving.has`, `orderRowSaving`, `closeCalendarEventMenu`, `state.calendarMoving.add`, `writeRegularCalendarOccurrence`, `request`, `applyCalendarInvoicePlan`, `applyFreeCalendarEvent`, `applyCalendarOrderEvent`, `Date`, `target.setUTCDate`, `target.getUTCDate`, `["incoming", "outgoing"].includes`, `notify`, `target.toLocaleDateString`, `loadOrders`, `state.calendarMoving.delete`, `renderCalendarMenuChange`, `$`, `(area.querySelector('[' + selector + '="' + CSS.escape(identity) + '"]') ||
+        $(menu.overview ? "moneyScroll" : "calendarViewport")).focus`, `area.querySelector`, `CSS.escape`.
 
 Прямые присваивания полям/свойствам: `state.ordersRequest`.
 
@@ -1729,7 +1748,7 @@ function openCalendarEventMenu(slot, x, y, trigger = slot)
 
 Поставщикам в левой колонке показывает только «Смотри ту-ду», сетке — действия для её вида записи.
 
-Непосредственные вызовы: `closeCalendarTodoPreview`, `openRegularPaymentMenu`, `slot.closest`, `state.calendarInvoicePlans.find`, `state.calendarEvents.find`, `calendarSlotOrder`, `slot.getAttribute`, `calendarEventEntries`, `state.calendarMoving.has`, `orderRowSaving`, `hasPendingDeadlineComments`, `notify`, `[0, 1].includes`, `closeCalendarEventMenu`, `Boolean`, `order.calendar_inactive?.[period]?.includes`, `order.calendar_completed?.[period]?.includes`, `order.calendar_trip?.[period]?.includes`, `order.calendar_important?.[period]?.includes`, `order.calendar_watch_todos?.[period]?.includes`, `$`, `menu.classList.remove`, `menu.setAttribute`, `host.append`, `Date`, `start.setUTCDate`, `start.getUTCDate`, `start.getUTCDay`, `end.setUTCDate`, `end.getUTCDate`, `start.toLocaleDateString`, `end.toLocaleDateString`, `$("calendarEventToWeek").setAttribute`, `$("calendarEventNextDays").setAttribute`, `$("calendarEventNextDays").querySelectorAll("[data-calendar-move]").forEach`, `$("calendarEventNextDays").querySelectorAll`, `$("calendarEventImportant").setAttribute`, `String`, `$("calendarEventInactive").setAttribute`, `$("calendarEventCompleted").setAttribute`, `$("calendarEventTrip").setAttribute`, `$("calendarEventWatchTodos").setAttribute`, `["incoming", "outgoing"].includes`, `$("calendarEventCarryover").setAttribute`, `$("calendarEventNotified").setAttribute`, `menu.querySelectorAll("[data-calendar-color]").forEach`, `menu.querySelectorAll`, `showCalendarEventMenu`.
+Непосредственные вызовы: `closeCalendarTodoPreview`, `Boolean`, `slot.closest`, `calendarRegularPayment`, `state.calendarInvoicePlans.find`, `state.calendarEvents.find`, `calendarSlotOrder`, `slot.getAttribute`, `calendarEventEntries`, `state.calendarMoving.has`, `orderRowSaving`, `hasPendingDeadlineComments`, `notify`, `[0, 1].includes`, `closeCalendarEventMenu`, `order.calendar_inactive?.[period]?.includes`, `order.calendar_completed?.[period]?.includes`, `order.calendar_trip?.[period]?.includes`, `order.calendar_important?.[period]?.includes`, `order.calendar_watch_todos?.[period]?.includes`, `$`, `menu.classList.remove`, `menu.setAttribute`, `host.append`, `Date`, `start.setUTCDate`, `start.getUTCDate`, `start.getUTCDay`, `end.setUTCDate`, `end.getUTCDate`, `start.toLocaleDateString`, `end.toLocaleDateString`, `$("calendarEventToWeek").setAttribute`, `$("calendarEventNextDays").setAttribute`, `$("calendarEventNextDays").querySelectorAll("[data-calendar-move]").forEach`, `$("calendarEventNextDays").querySelectorAll`, `$("calendarEventImportant").setAttribute`, `String`, `$("calendarEventInactive").setAttribute`, `$("calendarEventCompleted").setAttribute`, `$("calendarEventTrip").setAttribute`, `$("calendarEventWatchTodos").setAttribute`, `["incoming", "outgoing"].includes`, `$("calendarEventCarryover").setAttribute`, `$("calendarEventNotified").setAttribute`, `menu.querySelectorAll("[data-calendar-color]").forEach`, `menu.querySelectorAll`, `showCalendarEventMenu`.
 
 Прямые присваивания полям/свойствам: `state.calendarMenu`, `$("calendarEventMenuName").textContent`, `$("calendarEventDayMoves").hidden`, `$("calendarEventToWeek").hidden`, `$("calendarEventToWeek").title`, `$("calendarEventNextDays").hidden`, `$("calendarEventMoveDivider").hidden`, `$("calendarEventMoves").hidden`, `$("calendarEventImportant").hidden`, `$("calendarEventImportant").disabled`, `$("calendarEventCompleted").hidden`, `$("calendarEventTrip").hidden`, `$("calendarEventInactive").hidden`, `$("calendarEventWatchTodos").hidden`, `$("calendarEventWatchTodos").disabled`, `$("calendarEventCarryover").hidden`, `$("calendarEventCarryover").disabled`, `$("calendarEventNotified").hidden`, `$("calendarEventNotified").disabled`, `$("calendarEventDelete").hidden`, `$("calendarEventColors").hidden`.
 
@@ -1837,7 +1856,7 @@ function openFavoriteOrderMenu(trigger)
 
 В меню доступен просмотр задач этого заказа.
 
-Непосредственные вызовы: `closeCalendarEventMenu`, `trigger.closest`, `$`, `trigger.getBoundingClientRect`, `closeCalendarTodoPreview`, `menu.classList.remove`, `menu.classList.add`, `menu.setAttribute`, `slot.querySelector`, `trigger.setAttribute`, `sidebar.append`, `showCalendarEventMenu`.
+Непосредственные вызовы: `closeCalendarEventMenu`, `trigger.closest`, `$`, `trigger.getBoundingClientRect`, `closeCalendarTodoPreview`, `menu.classList.add`, `menu.setAttribute`, `slot.querySelector`, `trigger.setAttribute`, `sidebar.append`, `showCalendarEventMenu`.
 
 Прямые присваивания полям/свойствам: `state.calendarMenu`, `$("calendarEventMenuName").textContent`.
 
@@ -1980,24 +1999,6 @@ async function openPrintTask(path)
 Непосредственные вызовы: `saveCurrentPrintTask`, `$`, `request`, `apiUrl`, `showPrintTask`, `URL`, `url.searchParams.set`, `window.history.replaceState`.
 
 Прямые присваивания полям/свойствам: `$("printEditorForm").hidden`, `$("printEditorEmpty").hidden`, `$("printEditorEmpty").textContent`.
-
-<a id="symbol-openRegularPaymentMenu"></a>
-
-## openRegularPaymentMenu
-
-[static/app.js](../../../static/app.js) · `FunctionDeclaration`.
-
-```javascript
-function openRegularPaymentMenu(slot, x, y, trigger)
-```
-
-Открывает общее меню для конкретной даты регулярного платежа.
-
-Отметка берётся из текущей версии серии и не меняет остальные даты.
-
-Непосредственные вызовы: `MoneyOverview.budgetRecords().find`, `MoneyOverview.budgetRecords`, `state.calendarMoving.has`, `HomeCalendar.regularPaymentDate`, `date.slice`, `closeCalendarEventMenu`, `row.completed_dates?.includes`, `$`, `menu.classList.remove`, `menu.classList.add`, `menu.setAttribute`, `slot.getAttribute`, `$("calendarEventCompleted").setAttribute`, `String`, `document.body.append`, `showCalendarEventMenu`.
-
-Прямые присваивания полям/свойствам: `state.calendarMenu`, `$("calendarEventMenuName").textContent`, `$("calendarEventCompleted").hidden`.
 
 <a id="symbol-openRelocatedFolder"></a>
 
@@ -2645,9 +2646,9 @@ async function removeCalendarRecord(entry)
 
 Удаляет выбранную запись через API её конкретного вида.
 
-Свободные события удаляет на день/неделю, события заказа только на день; предлагает прежнюю отмену.
+Для регулярных удаляет только выбранный показ, для остальных использует прежние правила и отмену.
 
-Непосредственные вызовы: `state.calendarInvoicePlans.find`, `['incoming', 'outgoing'].includes`, `Error`, `state.calendarMoving.has`, `state.calendarMoving.add`, `request`, `applyCalendarDeletion`, `notify`, `state.calendarMoving.delete`, `hasOrderList`, `renderOrders`.
+Непосредственные вызовы: `state.calendarInvoicePlans.find`, `['incoming', 'outgoing'].includes`, `Error`, `state.calendarMoving.has`, `state.calendarMoving.add`, `writeRegularCalendarOccurrence`, `request`, `applyCalendarDeletion`, `notify`, `state.calendarMoving.delete`, `renderCalendarMenuChange`.
 
 Прямые присваивания полям/свойствам: `state.ordersRequest`.
 
@@ -2738,6 +2739,22 @@ function renderCalendarEventControls()
 Непосредственные вызовы: `$`, `Boolean`.
 
 Прямые присваивания полям/свойствам: `$("calendarEventText").disabled`, `$("calendarEventCommentField").hidden`, `$("calendarEventComment").disabled`, `$("saveCalendarEvent").disabled`, `$("cancelCalendarEvent").disabled`, `$("refreshCalendarEvent").hidden`, `$("refreshCalendarEvent").disabled`, `$("deleteCalendarEvent").hidden`, `$("deleteCalendarEvent").disabled`.
+
+<a id="symbol-renderCalendarMenuChange"></a>
+
+## renderCalendarMenuChange
+
+[static/app.js](../../../static/app.js) · `FunctionDeclaration`.
+
+```javascript
+function renderCalendarMenuChange(entry)
+```
+
+Обновляет открытое представление после действия из календарного меню.
+
+На корневой странице «Деньги» обновляет сводку и без общей таблицы заказов.
+
+Непосредственные вызовы: `hasOrderList`, `renderOrders`, `renderMoneyOverview`.
 
 <a id="symbol-renderCalendarTodoPreview"></a>
 
@@ -4019,9 +4036,9 @@ async function restoreCalendarDeletion(entry, revision)
 
 Запрашивает восстановление удалённой записи со всеми отметками.
 
-Использует `/api/calendar-payment-restore`, `/api/calendar-event-restore`, `/api/order-calendar-event-restore`.
+Восстанавливает одну запись, а для регулярного платежа один показ с его переносом и отметками.
 
-Непосредственные вызовы: `state.calendarMoving.has`, `Error`, `state.calendarMoving.add`, `request`, `applyCalendarDeletion`, `notify`, `state.calendarMoving.delete`, `hasOrderList`, `renderOrders`.
+Непосредственные вызовы: `state.calendarMoving.has`, `Error`, `state.calendarMoving.add`, `writeRegularCalendarOccurrence`, `request`, `applyCalendarDeletion`, `notify`, `state.calendarMoving.delete`, `renderCalendarMenuChange`.
 
 Прямые присваивания полям/свойствам: `state.ordersRequest`.
 
@@ -4734,9 +4751,9 @@ async function toggleCalendarEventFlag(flag)
 
 Сохраняет одну независимую отметку выбранного события.
 
-Регулярный платёж сохраняет выполнение через UUID серии и дату конкретного показа.
+Регулярный платёж сохраняет отметки через UUID серии и дату конкретного показа.
 
-Непосредственные вызовы: `state.calendarMoving.has`, `orderRowSaving`, `closeCalendarEventMenu`, `state.calendarMoving.add`, `MoneyOverview.writeBudget`, `flag.replaceAll`, `request`, `applyCalendarInvoicePlan`, `applyFreeCalendarEvent`, `applyCalendarOrderEvent`, `notify`, `loadOrders`, `state.calendarMoving.delete`, `hasOrderList`, `renderOrders`, `(menu.sidebar ? $("homeButton") : $("calendarViewport")).focus`, `$`.
+Непосредственные вызовы: `state.calendarMoving.has`, `orderRowSaving`, `closeCalendarEventMenu`, `state.calendarMoving.add`, `writeRegularCalendarOccurrence`, `flag.replaceAll`, `request`, `applyCalendarInvoicePlan`, `applyFreeCalendarEvent`, `applyCalendarOrderEvent`, `notify`, `loadOrders`, `state.calendarMoving.delete`, `renderCalendarMenuChange`, `$(menu.sidebar ? "homeButton" : menu.overview ? "moneyScroll" : "calendarViewport").focus`, `$`.
 
 Прямые присваивания полям/свойствам: `state.ordersRequest`.
 
@@ -5026,3 +5043,19 @@ function usesTodoWeekLayout(folder)
 У сверки, событий и папок без сроков остаётся отдельный редактор задач.
 
 Непосредственные вызовы: `Boolean`, `hasCardDeadlines`.
+
+<a id="symbol-writeRegularCalendarOccurrence"></a>
+
+## writeRegularCalendarOccurrence
+
+[static/app.js](../../../static/app.js) · `FunctionDeclaration`.
+
+```javascript
+function writeRegularCalendarOccurrence(entry, change, revision = entry.revision)
+```
+
+Записывает изменение конкретного показа регулярного платежа через общий бюджет.
+
+UUID серии и исходная дата не меняются, даже когда платёж перенесли на другой день.
+
+Непосредственные вызовы: `MoneyOverview.writeBudget`.

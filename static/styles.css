@@ -298,7 +298,8 @@ h1, h2, h3, p { margin: 0; }
 .money-total-budget strong { color: var(--text); }
 .money-budget-item { grid-template-columns: minmax(0, 1fr) max-content; }
 .money-dated-budget-item { grid-template-columns: 34px minmax(0, 1fr) max-content; }
-.money-budget-item.money-budget-completed, .money-budget-item.money-budget-completed .money-item-amount { color: var(--muted); }
+.money-budget-item:is(.money-budget-completed, .money-budget-inactive),
+.money-budget-item:is(.money-budget-completed, .money-budget-inactive) .money-item-amount { color: var(--muted); }
 .money-budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; }
 .money-budget-heading h4 { margin-bottom: 0; }
 .money-budget-actions { display: flex; flex-shrink: 0; gap: 2px; }
@@ -1648,8 +1649,7 @@ html.is-dragging-yearly-plan, html.is-dragging-yearly-plan * { -webkit-user-sele
 [aria-checked="true"] > .calendar-menu-todo-mark { opacity: 1; }
 .calendar-event-menu button[hidden] { display: none; }
 #calendarEventMenu:not(.favorite-order-context) > #favoriteOrderWatchTodos,
-#calendarEventMenu.favorite-order-context > :not(#calendarEventMenuName, #favoriteOrderWatchTodos),
-#calendarEventMenu.regular-payment-context > :not(#calendarEventMenuName, #calendarEventCompleted) { display: none; }
+#calendarEventMenu.favorite-order-context > :not(#calendarEventMenuName, #favoriteOrderWatchTodos) { display: none; }
 .calendar-todo-preview { position: fixed; z-index: 110; width: min(390px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); display: flex; flex-direction: column; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); box-shadow: 0 10px 36px light-dark(#18252b24, #0005); }
 .calendar-todo-preview[hidden] { display: none; }
 .calendar-todo-preview header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

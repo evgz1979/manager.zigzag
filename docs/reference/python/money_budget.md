@@ -54,6 +54,31 @@ def listed(store):
 [record(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id')]
 ```
 
+<a id="symbol-occurrence_change"></a>
+
+## occurrence_change
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def occurrence_change(payload, day):
+```
+
+Проверяет единственное действие над показом и вычисляет дату переноса.
+
+Отметки принимают только boolean, перенос — допустимый сдвиг дневного платежа.
+
+Непосредственные вызовы: `payload.keys`, `len`, `payload.get`, `ValueError`, `actions.pop`, `type`, `(date.fromisoformat(day) + timedelta(days=value)).isoformat`, `date.fromisoformat`, `timedelta`.
+
+Явные исключения: `ValueError`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+('date', (date.fromisoformat(day) + timedelta(days=value)).isoformat())
+(field, value)
+```
+
 <a id="symbol-occurrence_date"></a>
 
 ## occurrence_date
@@ -130,14 +155,14 @@ def record(row):
 
 Преобразует строку бюджета в формат API.
 
-Возвращает даты выполнения списком, остальные значения сохраняет как в SQLite.
+Возвращает даты выполнения списком и изменения отдельных показов словарём.
 
 Непосредственные вызовы: `dict`, `json.loads`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-{**dict(row), 'completed_dates': json.loads(row['completed_dates'])}
+{**dict(row), 'completed_dates': json.loads(row['completed_dates']), 'occurrence_overrides': json.loads(row['occurrence_overrides'])}
 ```
 
 <a id="symbol-save"></a>
@@ -191,13 +216,35 @@ def schema(db):
 def set_completed(store, payload):
 ```
 
-Отмечает или снимает выполнение отдельного показа регулярного платежа.
+Отмечает выполнение по прежнему запросу с одной исходной датой.
 
-Дата должна входить в действующее расписание, ревизия и история принадлежат строке серии.
+Действует на немодифицированную дату показа и использует общие правила сохранения.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `order_calendar.validate_date`, `payload.get`, `type`, `ValueError`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=? AND deleted=0', (identity,)).fetchone`, `occurrence_date`, `dict`, `OrderConflict`, `record`, `set`, `completed.add`, `completed.discard`, `json.dumps`, `sorted`, `time.time`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`.
+Непосредственные вызовы: `set_occurrence`, `payload.get`.
 
-Явные исключения: `ValueError`, `OrderConflict`.
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+set_occurrence(store, {**request, 'occurrence_date': payload.get('date')})
+```
+
+<a id="symbol-set_occurrence"></a>
+
+## set_occurrence
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def set_occurrence(store, payload):
+```
+
+Сохраняет действие только для указанного показа регулярного платежа.
+
+Проверяет исходную и отображаемую даты, ревизию серии и сохраняет историю изменений.
+
+Непосредственные вызовы: `CalendarEvents.identity`, `order_calendar.validate_date`, `payload.get`, `occurrence_change`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=? AND deleted=0', (identity,)).fetchone`, `occurrence_date`, `dict`, `OrderConflict`, `record`, `overrides.get`, `occurrence.get`, `set`, `completed.add`, `completed.discard`, `occurrence.pop`, `overrides.pop`, `json.dumps`, `sorted`, `time.time`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`.
+
+Явные исключения: `OrderConflict`.
 
 Выражения возврата (ветки читаются в исходнике):
 

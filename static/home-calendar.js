@@ -109,15 +109,49 @@ const HomeCalendar = (() => {
     return month + "-" + String(day).padStart(2, "0");
   }
 
-  // Формирует календарные показы сохранённых регулярных строк для запрошенных месяцев.
-  // Ключ показа зависит от даты, а UUID строки используется для открытия общего редактора.
+  // Проецирует отдельный показ платежа с учётом изменений этой даты.
+  // Сохраняет ключ исходной даты при переносе, пропускает удалённые и вышедшие из серии даты.
+  function regularOccurrence(row, scheduledDate) {
+    if (regularPaymentDate(row, scheduledDate.slice(0, 7)) !== scheduledDate) return null;
+    const override = row.occurrence_overrides?.[scheduledDate];
+    if (override?.deleted) return null;
+    return {
+      id: row.id + "@" + scheduledDate, budget_id: row.id, budget_date: scheduledDate, revision: row.revision,
+      path: "", date: override?.date || scheduledDate, period: "day", text: row.title,
+      operation: row.amount < 0 ? "outgoing" : "incoming", amount: Math.abs(row.amount),
+      is_completed: row.completed_dates?.includes(scheduledDate) === true,
+      is_inactive: override?.is_inactive === true, is_important: override?.is_important === true,
+      is_trip: override?.is_trip === true, is_notified: override?.is_notified === true,
+      is_carryover: override?.is_carryover === true,
+    };
+  }
+
+  // Формирует календарные показы регулярных строк в заданных календарных месяцах.
+  // Отбирает по фактической дате, включая переносы из месяцев вне запроса.
   function regularPlans(rows, months) {
-    return rows.flatMap(row => months.flatMap(month => {
-      const date = regularPaymentDate(row, month);
-      return date ? [{ id: row.id + "@" + date, budget_id: row.id, date, period: "day", text: row.title,
-        operation: row.amount < 0 ? "outgoing" : "incoming", amount: Math.abs(row.amount),
-        is_completed: row.completed_dates?.includes(date) === true }] : [];
-    }));
+    const selectedMonths = new Set(months);
+    return rows.flatMap(row => {
+      if (row.category !== "regular" || !row.payment_date || row.deleted) return [];
+      const dates = new Set(Array.from(selectedMonths, month => regularPaymentDate(row, month)).filter(Boolean));
+      for (const [scheduledDate, override] of Object.entries(row.occurrence_overrides || {})) {
+        if (override.date && selectedMonths.has(override.date.slice(0, 7))) dates.add(scheduledDate);
+      }
+      return [...dates].map(date => regularOccurrence(row, date))
+        .filter(plan => plan && selectedMonths.has(plan.date.slice(0, 7)));
+    });
+  }
+
+  // Собирает начальные и вручную перенесённые показы для границ живого календаря.
+  // История ежемесячной серии начинается с первой исходной даты.
+  function regularRangeAnchors(rows, currentKey, history) {
+    return rows.flatMap(row => {
+      const dates = new Set(Object.entries(row.occurrence_overrides || {})
+        .filter(([, override]) => override.date).map(([scheduledDate]) => scheduledDate));
+      if (row.repeat !== "monthly" || row.payment_date >= currentKey) dates.add(row.payment_date);
+      const anchors = [...dates].map(date => regularOccurrence(row, date)).filter(Boolean);
+      if (history && row.repeat === "monthly" && row.payment_date < currentKey) anchors.push({ date: row.payment_date, period: "day" });
+      return anchors;
+    });
   }
 
   // Собирает месяцы, которых касается хотя бы одна из переданных недель.
@@ -611,7 +645,10 @@ const HomeCalendar = (() => {
         if (plan.path) {
           link.href = '?path=' + encodeURIComponent(plan.path);
           link.dataset.calendarOrder = plan.path;
-        } else if (plan.budget_id) link.dataset.calendarBudget = plan.budget_id;
+        } else if (plan.budget_id) {
+          link.dataset.calendarBudget = plan.budget_id;
+          link.dataset.calendarBudgetDate = plan.budget_date;
+        }
         else link.dataset.calendarPlanEdit = plan.id;
         const start = new Date(plan.date + 'T00:00:00Z');
         const periodLabel = plan.period === 'week' ? 'Неделя: ' + fullDate.format(start) + ' — ' + fullDate.format(shiftDays(start, 6)) : fullDate.format(start);
@@ -720,8 +757,7 @@ const HomeCalendar = (() => {
     if (Array.isArray(nextBudgetRows)) budgetRows = nextBudgetRows.filter(row => row.category === "regular" && row.payment_date && !row.deleted);
     hasMonthlyPayments = budgetRows.some(row => row.repeat === "monthly");
     const current = monday(moscowDate(now)), currentKey = dateKey(current);
-    const anchors = budgetRows.filter(row => row.repeat !== "monthly" || showHistory || row.payment_date >= currentKey)
-      .flatMap(row => regularPlans([row], [row.payment_date.slice(0, 7)]));
+    const anchors = regularRangeAnchors(budgetRows, currentKey, showHistory);
     const horizon = [expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort().at(-1);
     const stickers = typeof CalendarStickers === "undefined" ? null : CalendarStickers;
     const nextRange = calendarRange(now, orders, events, [...invoicePlans, ...anchors, ...previousRegularPlans(budgetRows, current)], showHistory, stickers?.weeks(), visibleWeekCount, horizon);
@@ -877,5 +913,5 @@ const HomeCalendar = (() => {
     for (const element of snapshot.querySelectorAll("[id]")) element.removeAttribute("id");
     return { element: snapshot, start: dateKey(start), through: dateKey(end) };
   }
-  return { show, calendarRange, createSnapshot, snapshotRange, updateOrderEvent, regularPaymentDate };
+  return { show, calendarRange, createSnapshot, snapshotRange, updateOrderEvent, regularPaymentDate, regularPlans };
 })();

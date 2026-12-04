@@ -316,6 +316,12 @@ ALTER TABLE money_budget ADD COLUMN completed_dates TEXT NOT NULL DEFAULT '[]'
 [schema](python/money_budget.md#symbol-schema)
 
 ```sql
+ALTER TABLE money_budget ADD COLUMN occurrence_overrides TEXT NOT NULL DEFAULT '{}'
+```
+
+[schema](python/money_budget.md#symbol-schema)
+
+```sql
 ALTER TABLE money_budget ADD COLUMN payment_date TEXT NOT NULL DEFAULT ''
 ```
 
@@ -334,7 +340,7 @@ CREATE TABLE IF NOT EXISTS money_budget (
         created REAL NOT NULL, updated REAL NOT NULL,
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
         payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
-        completed_dates TEXT NOT NULL DEFAULT '[]')
+        completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}')
 ```
 
 ## object_years.py

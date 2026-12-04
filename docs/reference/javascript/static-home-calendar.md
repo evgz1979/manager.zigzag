@@ -350,6 +350,22 @@ function readVisibleWeekCount()
 
 Непосредственные вызовы: `Number`, `localStorage.getItem`, `Number.isInteger`.
 
+<a id="symbol-regularOccurrence"></a>
+
+## regularOccurrence
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function regularOccurrence(row, scheduledDate)
+```
+
+Проецирует отдельный показ платежа с учётом изменений этой даты.
+
+Сохраняет ключ исходной даты при переносе, пропускает удалённые и вышедшие из серии даты.
+
+Непосредственные вызовы: `regularPaymentDate`, `scheduledDate.slice`, `Math.abs`, `row.completed_dates?.includes`.
+
 <a id="symbol-regularPaymentDate"></a>
 
 ## regularPaymentDate
@@ -376,9 +392,25 @@ function regularPaymentDate(row, month)
 function regularPlans(rows, months)
 ```
 
-Формирует календарные показы сохранённых регулярных строк для запрошенных месяцев.
+Формирует календарные показы регулярных строк в заданных календарных месяцах.
 
-Ключ показа зависит от даты, а UUID строки используется для открытия общего редактора.
+Отбирает по фактической дате, включая переносы из месяцев вне запроса.
+
+Непосредственные вызовы: `Set`, `rows.flatMap`.
+
+<a id="symbol-regularRangeAnchors"></a>
+
+## regularRangeAnchors
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function regularRangeAnchors(rows, currentKey, history)
+```
+
+Собирает начальные и вручную перенесённые показы для границ живого календаря.
+
+История ежемесячной серии начинается с первой исходной даты.
 
 Непосредственные вызовы: `rows.flatMap`.
 
@@ -434,7 +466,7 @@ function renderInvoicePlans(occurrences)
 
 Непосредственные вызовы: `Map`, `['incoming', 'outgoing'].includes`, `dateKey`, `monday`, `Date`, `byDate.has`, `byDate.set`, `byDate.get(key).push`, `byDate.get`, `get("calendarWeeks").querySelectorAll`, `get`, `JSON.stringify`, `area.contains`, `[...area.querySelectorAll('.calendar-invoice-plan')].map`, `area.querySelectorAll`, `area.querySelector`, `Object.values(targets).map`, `Object.values`, `Set`, `existing.get`, `document.createElement`, `new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format`, `Intl.NumberFormat`, `link.classList.toggle`, `link.setAttribute`, `link.replaceChildren`, `showImportantMark`, `showTripMark`, `showTodoMark`, `Boolean`, `encodeURIComponent`, `fullDate.format`, `shiftDays`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', plan.budget_id ? 'Регулярный платёж' : label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', plan.budget_id ? 'Регулярный платёж' : label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter`, `before.get`, `target.insertBefore`, `before.set`, `retained.add`, `existing.values`, `retained.has`, `link.remove`, `(focused.isConnected ? focused : get('calendarViewport')).focus`, `sizeInvoicePlanHeaders`.
 
-Прямые присваивания полям/свойствам: `area.dataset.signature`, `link.className`, `link.type`, `link.dataset.invoicePlan`, `link.dataset.operation`, `link.dataset.calendarDate`, `link.dataset.calendarPeriod`, `value.className`, `value.textContent`, `caption.className`, `caption.textContent`, `link.href`, `link.dataset.calendarOrder`, `link.dataset.calendarBudget`, `link.dataset.calendarPlanEdit`, `link.title`.
+Прямые присваивания полям/свойствам: `area.dataset.signature`, `link.className`, `link.type`, `link.dataset.invoicePlan`, `link.dataset.operation`, `link.dataset.calendarDate`, `link.dataset.calendarPeriod`, `value.className`, `value.textContent`, `caption.className`, `caption.textContent`, `link.href`, `link.dataset.calendarOrder`, `link.dataset.calendarBudget`, `link.dataset.calendarBudgetDate`, `link.dataset.calendarPlanEdit`, `link.title`.
 
 <a id="symbol-renderWeekOrders"></a>
 
@@ -532,8 +564,7 @@ function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date(), nextBu
 
 Восстанавливает размер и рассчитывает регулярные показы только для построенных недель.
 
-Непосредственные вызовы: `get`, `readVisibleWeekCount`, `get("calendarViewport").classList.toggle`, `Array.isArray`, `nextOrders.filter`, `nextBudgetRows.filter`, `budgetRows.some`, `monday`, `moscowDate`, `dateKey`, `budgetRows.filter(row => row.repeat !== "monthly" || showHistory || row.payment_date >= currentKey)
-      .flatMap`, `budgetRows.filter`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort().at`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter`, `shiftDays`, `calendarRange`, `previousRegularPlans`, `stickers?.weeks`, `range.weeks.join`, `nextRange.weeks.join`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `regularPlans`, `weekMonths`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
+Непосредственные вызовы: `get`, `readVisibleWeekCount`, `get("calendarViewport").classList.toggle`, `Array.isArray`, `nextOrders.filter`, `nextBudgetRows.filter`, `budgetRows.some`, `monday`, `moscowDate`, `dateKey`, `regularRangeAnchors`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort().at`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter`, `shiftDays`, `calendarRange`, `previousRegularPlans`, `stickers?.weeks`, `range.weeks.join`, `nextRange.weeks.join`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `regularPlans`, `weekMonths`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
 
 Прямые присваивания полям/свойствам: `row.className`, `row.dataset.week`, `orderCell.className`, `orderCell.style.gridArea`, `content.className`, `list.className`, `free.className`, `spacer.className`, `cell.className`, `add.type`, `add.className`, `add.dataset.calendarEvent`, `add.dataset.calendarFree`, `add.textContent`, `weekCell.className`, `weekCell.style.gridArea`, `weekLabel.className`, `weekLabel.textContent`, `cell.style.gridArea`, `label.dateTime`, `label.textContent`, `viewport.scrollTop`.
 

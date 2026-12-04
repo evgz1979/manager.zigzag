@@ -21,6 +21,7 @@ function fixture(comment = false) {
     return item;
   }
   const weeks = element('calendarWeeks'), supplierSchedule = element('supplierSchedule'), popup = element('calendarTodoPreview');
+  element('moneyOverview');
   popup.rect = { width: 390, height: 150 };
   const body = element('calendarTodoPreviewBody', popup), outside = element('outside');
   const first = element('first', weeks), second = element('second', weeks);

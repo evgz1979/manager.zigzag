@@ -28,6 +28,26 @@ def order_visible(order, week, now=None):
     return False
 
 
+# Проверяет открытые показы регулярного платежа в предыдущей неделе.
+# Учитывает перенос из другого месяца и отметки, привязанные к исходной дате.
+def regular_payment_pending(row, months, previous, current):
+    if row.get('deleted'):
+        return False
+    overrides = row.get('occurrence_overrides') or {}
+    scheduled_dates = {money_budget.occurrence_date(row, month) for month in months}
+    scheduled_dates.update(day for day, override in overrides.items()
+                           if override.get('date') and previous <= override['date'] < current
+                           and money_budget.occurrence_date(row, day[:7]) == day)
+    completed = row.get('completed_dates') or []
+    for day in scheduled_dates - {None}:
+        override = overrides.get(day, {})
+        visible_date = override.get('date') or day
+        if (previous <= visible_date < current and day not in completed
+                and not override.get('deleted') and override.get('is_inactive') is not True):
+            return True
+    return False
+
+
 # Выбирает две или три недели снимка независимо от просмотра истории в браузере.
 # Предыдущую неделю удерживают только видимые актуальные невыполненные события сетки.
 def period(snapshot, now=None):
@@ -50,9 +70,8 @@ def period(snapshot, now=None):
                        and item.get('is_completed') not in (True, 1)
                        and item.get('is_inactive') not in (True, 1) for item in records)
     months = {previous[:7], (current - timedelta(days=1)).isoformat()[:7]}
-    has_previous |= any(previous <= ((day := money_budget.occurrence_date(row, month)) or '') < current_key
-                        and day not in row.get('completed_dates', [])
-                        for row in snapshot.get('money_budget', []) if not row.get('deleted') for month in months)
+    has_previous |= any(regular_payment_pending(row, months, previous, current_key)
+                        for row in snapshot.get('money_budget', []))
     return (previous if has_previous else current_key), (current + timedelta(days=13)).isoformat()
 
 

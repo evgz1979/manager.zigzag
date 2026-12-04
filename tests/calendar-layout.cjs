@@ -4,7 +4,7 @@ const vm = require("node:vm");
 const path = require("node:path");
 const context = vm.createContext({ Intl, Date });
 const source = fs.readFileSync(path.join(__dirname, "../static/home-calendar.js"), "utf8");
-const testSource = source.replace(/ \};(\s*\}\)\(\);\s*)$/, ", visibleOrderWeeks, moscowDate, readVisibleWeekCount };$1");
+const testSource = source.replace(/ \};(\s*\}\)\(\);\s*)$/, ", visibleOrderWeeks, moscowDate, readVisibleWeekCount, regularRangeAnchors };$1");
 assert.notEqual(testSource, source);
 vm.runInContext(testSource + "\nthis.calendar = HomeCalendar;", context);
 assert.equal(context.calendar.readVisibleWeekCount(), 2);
@@ -126,3 +126,40 @@ const supplier = { ...base, work_supplier: "glass", calendar_week_events: { [wee
   deadline_weeks: [week, "2027-01-04"] };
 assert.deepEqual(Array.from(context.calendar.calendarRange(nowMonday, [supplier], [], [], true).weeks), [next, "2026-11-09"]);
 assert.equal(context.calendar.snapshotRange(nowMonday, [supplier]).count, 2);
+
+// A moved payment belongs to its actual month, with its marks and original key.
+const regular = {
+  id: "budget", revision: 5, category: "regular", payment_date: "2027-01-31", repeat: "monthly",
+  title: "Monthly", amount: -2500, completed_dates: ["2027-01-31"],
+  occurrence_overrides: {
+    "2027-01-31": { date: "2027-02-28", is_important: true, is_trip: true, is_notified: true, is_carryover: true },
+    "2027-03-31": { date: "2027-04-01", deleted: true },
+    "2027-04-01": { date: "2027-04-02" },
+  },
+};
+assert.deepEqual(Array.from(context.calendar.regularPlans([regular], ["2027-01"])), []);
+const february = Array.from(context.calendar.regularPlans([regular], ["2027-02"]));
+assert.deepEqual(february.map(entry => [entry.date, entry.id, entry.budget_date, entry.is_completed]), [
+  ["2027-02-28", "budget@2027-02-28", "2027-02-28", false],
+  ["2027-02-28", "budget@2027-01-31", "2027-01-31", true],
+]);
+assert.equal(february[1].revision, 5);
+assert.equal(february[1].amount, 2500);
+for (const flag of ["is_important", "is_trip", "is_notified", "is_carryover"]) {
+  assert.equal(february[0][flag], false);
+  assert.equal(february[1][flag], true);
+}
+assert.equal(context.calendar.regularPlans([regular], ["2027-01", "2027-02"]).length, 2);
+assert.equal(context.calendar.regularPlans([regular], ["2027-03"]).length, 0);
+assert.deepEqual(Array.from(context.calendar.regularPlans([regular], ["2027-04"]), entry => entry.date), ["2027-04-30"]);
+
+// The moved occurrence extends the grid even when its original week is outside it.
+const moved = { ...regular, payment_date: "2026-10-31", repeat: "", completed_dates: [],
+  occurrence_overrides: { "2026-10-31": { date: "2026-11-17" } } };
+const movedAnchors = context.calendar.regularRangeAnchors([moved], next, false);
+assert.equal(context.calendar.calendarRange(nowMonday, [], [], movedAnchors).end.toISOString().slice(0, 10), "2026-11-22");
+assert.equal(context.calendar.calendarRange(nowMonday, [], [], movedAnchors).weeks[0], next);
+const monthlyWithDeletedStart = { ...moved, repeat: "monthly",
+  occurrence_overrides: { "2026-10-31": { deleted: true } } };
+assert.equal(context.calendar.calendarRange(nowMonday, [], [],
+  context.calendar.regularRangeAnchors([monthlyWithDeletedStart], next, true), true).weeks[0], week);

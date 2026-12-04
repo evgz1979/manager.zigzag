@@ -44,7 +44,7 @@ const MoneyOverview = (() => {
   }
 
   // Строит строку одного платежа помесячной сводки.
-  // Использует `money.format`, `shortDate.format`, `Date`.
+  // Сохраняет идентификатор и дату для общего контекстного меню календаря.
   function item(plan) {
     const amount = (plan.operation === "incoming" ? "+" : "−") + money.format(plan.amount / 100);
     const date = shortDate.format(new Date(plan.date + "T00:00:00Z"));
@@ -53,7 +53,9 @@ const MoneyOverview = (() => {
     const caption = plan.path ? plan.title : plan.text || "Без заказа";
     const context = plan.path ? [plan.client, plan.object, plan.text].filter(Boolean).join(" · ") : "";
     const description = [period, plan.operation === "incoming" ? "Приход" : "Расход", amount + " ₽", caption, context, plan.invoice_label].filter(Boolean).join(" · ");
-    const attrs = ' class="money-item" data-money-item="' + escape(plan.id) + '" title="' + escape(description) + '" aria-label="' + escape(description) + '"';
+    const attrs = ' class="money-item" data-money-item="' + escape(plan.id) + '" title="' + escape(description) + '" aria-label="' + escape(description) +
+      '" aria-haspopup="menu" data-money-payment-menu data-invoice-plan="' + escape(plan.id) + '" data-calendar-date="' + escape(plan.date) +
+      '" data-calendar-period="' + escape(plan.period || "day") + '"';
     const contents = '<span class="money-item-date">' + escape(inlineDate) + '</span><span class="money-item-caption">' + escape(caption) +
       '</span><strong class="money-item-amount">' + escape(amount) + '</strong>';
     return '<li>' + (plan.path ? '<a href="?path=' + encodeURIComponent(plan.path) + '" data-money-path="' + escape(plan.path) + '"' + attrs + '>' + contents + '</a>' :
@@ -92,24 +94,28 @@ const MoneyOverview = (() => {
   }
 
   // Возвращает отдельный ключ строки для каждого её показа.
-  // Ежемесячный платёж может одновременно находиться в нескольких колонках месяцев.
-  function budgetItemKey(month, identity) {
-    return "budget-" + month + "-" + identity;
+  // Исходная дата различает два показа одной серии, перенесённые в один месяц.
+  function budgetItemKey(month, identity, occurrenceDate = "") {
+    return "budget-" + month + "-" + identity + (occurrenceDate && occurrenceDate.slice(0, 7) !== month ? "-" + occurrenceDate : "");
   }
 
   // Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
-  // Датированные регулярные строки используют расписание календаря, выполненные суммы пропускаются.
+  // Календарь задаёт фактическую дату; выполненные и неактуальные суммы пропускаются.
   function budgetSections(month) {
+    const bySeries = new Map();
+    for (const payment of HomeCalendar.regularPlans(budgetRows, [month])) {
+      if (!bySeries.has(payment.budget_id)) bySeries.set(payment.budget_id, []);
+      bySeries.get(payment.budget_id).push(payment);
+    }
     return Object.entries(BUDGET_LABELS).map(([category, label]) => {
-      const rows = [];
-      for (const row of budgetRows) {
-        if ((row.category ?? "plan") !== category) continue;
-        const scheduled = category === "regular" && Boolean(row.payment_date);
-        const occurrenceDate = scheduled ? HomeCalendar.regularPaymentDate(row, month) : "";
-        if (scheduled ? !occurrenceDate : row.month !== month) continue;
-        rows.push({ ...row, occurrenceDate, completed: Boolean(occurrenceDate && row.completed_dates?.includes(occurrenceDate)) });
-      }
-      return { category, label, rows, total: rows.reduce((sum, row) => sum + (row.completed ? 0 : row.amount), 0) };
+      const rows = budgetRows.filter(row => (row.category ?? "plan") === category).flatMap(row => {
+        if (category === "regular" && row.payment_date) {
+          return (bySeries.get(row.id) || []).map(payment => ({ ...row, payment }));
+        }
+        return row.month === month ? [row] : [];
+      });
+      const total = rows.reduce((sum, row) => row.payment?.is_completed || row.payment?.is_inactive ? sum : sum + row.amount, 0);
+      return { category, label, rows, total };
     });
   }
 
@@ -118,12 +124,18 @@ const MoneyOverview = (() => {
   function budgetColumn(month, { category, label: heading, rows }) {
     const items = rows.map(row => {
       const amount = money.format(row.amount / 100);
-      const { occurrenceDate: date, completed } = row;
+      const { payment } = row;
+      const date = payment?.date, completed = payment?.is_completed, inactive = payment?.is_inactive;
       const dayLabel = date ? compactDate.format(new Date(date + "T00:00:00Z")) : "";
-      const label = escape([dayLabel, row.title, amount + " ₽", row.repeat === "monthly" ? "Раз в месяц" : "", completed ? "Выполнено" : ""].filter(Boolean).join(" · "));
+      const label = escape([dayLabel, row.title, amount + " ₽", row.repeat === "monthly" ? "Раз в месяц" : "", completed ? "Выполнено" : "",
+        inactive ? "Неактуально" : ""].filter(Boolean).join(" · "));
       const day = dayLabel ? '<span class="money-item-date">' + escape(dayLabel) + '</span>' : '';
-      return '<li><button type="button" class="money-item money-budget-item' + (day ? ' money-dated-budget-item' : '') + (completed ? ' money-budget-completed' : '') + '" data-money-budget="' + escape(row.id) +
-        '" data-money-budget-month="' + month + '" data-money-item="' + escape(budgetItemKey(month, row.id)) + '" title="' + label + '" aria-label="' + label +
+      const calendar = payment ? ' aria-haspopup="menu" data-money-payment-menu data-calendar-budget="' + escape(row.id) +
+        '" data-calendar-budget-date="' + escape(payment.budget_date) + '" data-calendar-date="' + escape(date) + '" data-invoice-plan="' + escape(payment.id) + '"' : '';
+      const classes = "money-item money-budget-item" + (day ? " money-dated-budget-item" : "") +
+        (completed ? " money-budget-completed" : "") + (inactive ? " money-budget-inactive" : "");
+      return '<li><button type="button"' + calendar + ' class="' + classes + '" data-money-budget="' + escape(row.id) +
+        '" data-money-budget-month="' + month + '" data-money-item="' + escape(budgetItemKey(month, row.id, payment?.budget_date)) + '" title="' + label + '" aria-label="' + label +
         '">' + day + '<span class="money-item-caption">' + (completed ? '<span aria-hidden="true">✓ </span>' : '') + escape(row.title) + '</span><strong class="money-item-amount ' + amountSignClass(row.amount) + '">' +
         escape(amount) + '</strong></button></li>';
     });

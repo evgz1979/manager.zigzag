@@ -4016,7 +4016,8 @@ function closeCalendarEventMenu(restoreFocus = true) {
   state.calendarMenu = null;
   $("calendarEventMenu").hidden = true;
   if (menu?.favorite) menu.trigger.setAttribute("aria-expanded", "false");
-  if (restoreFocus && menu) (menu.trigger.isConnected ? menu.trigger : menu.sidebar ? $("homeButton") : $("calendarViewport")).focus({ preventScroll: true });
+  if (restoreFocus && menu) (menu.trigger.isConnected ? menu.trigger :
+    menu.sidebar ? $("homeButton") : menu.overview ? $("moneyScroll") : $("calendarViewport")).focus({ preventScroll: true });
 }
 
 // Размещает открытое контекстное меню внутри окна.
@@ -4056,7 +4057,6 @@ function openFavoriteOrderMenu(trigger) {
   closeCalendarTodoPreview();
   closeCalendarEventMenu(false);
   state.calendarMenu = { favorite: true, slot, trigger, sidebar };
-  menu.classList.remove("regular-payment-context");
   menu.classList.add("favorite-order-context");
   menu.setAttribute("aria-label", "Действия с избранным заказом");
   $("calendarEventMenuName").textContent = slot.querySelector(".favorite-order-title").textContent;
@@ -4124,70 +4124,62 @@ function freeCalendarIdentity() {
   return [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join("-");
 }
 
-// Открывает общее меню для конкретной даты регулярного платежа.
-// Отметка берётся из текущей версии серии и не меняет остальные даты.
-function openRegularPaymentMenu(slot, x, y, trigger) {
-  const id = slot.dataset.calendarBudget, date = slot.dataset.calendarDate;
+// Читает текущее состояние конкретного показа регулярного платежа.
+// Сверяет исходную и показанную даты, в том числе после переноса.
+function calendarRegularPayment(id, occurrenceDate, date) {
   const row = MoneyOverview.budgetRecords().find(record => record.id === id);
-  if (!row || state.calendarMoving.has(id) || HomeCalendar.regularPaymentDate(row, date.slice(0, 7)) !== date) return;
-  closeCalendarEventMenu(false);
-  const completed = row.completed_dates?.includes(date) === true;
-  state.calendarMenu = { budget: true, id, revision: row.revision, date, period: "day", completed, slot, trigger };
-  const menu = $("calendarEventMenu");
-  menu.classList.remove("favorite-order-context");
-  menu.classList.add("regular-payment-context");
-  menu.setAttribute("aria-label", "Действия с регулярным платежом");
-  $("calendarEventMenuName").textContent = slot.getAttribute("aria-label");
-  $("calendarEventCompleted").hidden = false;
-  $("calendarEventCompleted").setAttribute("aria-checked", String(completed));
-  if (menu.parentElement !== document.body) document.body.append(menu);
-  showCalendarEventMenu(menu, x, y);
+  if (!row) return null;
+  return HomeCalendar.regularPlans([row], [date.slice(0, 7)])
+    .find(payment => payment.budget_date === occurrenceDate && payment.date === date);
 }
 
 // Открывает контекстное меню с действиями для точного вида события.
 // Поставщикам в левой колонке показывает только «Смотри ту-ду», сетке — действия для её вида записи.
 function openCalendarEventMenu(slot, x, y, trigger = slot) {
   closeCalendarTodoPreview();
-  if (slot.dataset.calendarBudget) {
-    openRegularPaymentMenu(slot, x, y, trigger);
-    return;
-  }
-  const free = slot.dataset.calendarFree, plan = slot.dataset.invoicePlan, date = slot.dataset.calendarDate;
+  const { calendarBudget: budget, calendarBudgetDate: occurrenceDate, calendarFree: free, calendarDate: date } = slot.dataset;
+  const plan = !budget && slot.dataset.invoicePlan;
+  const financial = Boolean(plan || budget);
   const sidebar = slot.closest("#sidebar");
-  const order = plan ? state.calendarInvoicePlans.find((event) => event.id === plan) : free ? state.calendarEvents.find((event) => event.id === free) : calendarSlotOrder(slot);
+  const order = budget ? calendarRegularPayment(budget, occurrenceDate, date) :
+    plan ? state.calendarInvoicePlans.find((event) => event.id === plan) :
+    free ? state.calendarEvents.find((event) => event.id === free) : calendarSlotOrder(slot);
   const period = slot.dataset.calendarPeriod || "day";
-  const text = plan ? slot.getAttribute("aria-label") : free ? order?.text : order && calendarEventEntries(order, period)?.[date];
-  if (!order || !text || (free || plan ? state.calendarMoving.has(order.id) :
+  const text = financial ? slot.getAttribute("aria-label") : free ? order?.text : order && calendarEventEntries(order, period)?.[date];
+  if (!order || !text || (free || financial ? state.calendarMoving.has(budget || order.id) :
     order.registered === false || orderRowSaving(order.path))) return;
   if (sidebar && state.folder?.path === order.path && (state.saving || hasPendingDeadlineComments())) {
     notify("Сначала сохрани комментарии к срокам в карточке заказа", true);
     return;
   }
   if (!sidebar) {
-    if (plan ? typeof order.is_inactive !== "boolean" : free ? ![0, 1].includes(order.is_inactive) : order.calendar_inactive === null) {
+    if (financial ? typeof order.is_inactive !== "boolean" : free ? ![0, 1].includes(order.is_inactive) : order.calendar_inactive === null) {
       notify("Неизвестный формат актуальности события сохранён без изменений", true); return;
     }
-    if (plan ? typeof (order.is_completed ?? false) !== "boolean" : free ? ![0, 1].includes(order.is_completed ?? 0) : order.calendar_completed === null) {
+    if (financial ? typeof (order.is_completed ?? false) !== "boolean" : free ? ![0, 1].includes(order.is_completed ?? 0) : order.calendar_completed === null) {
       notify("Неизвестный формат выполнения события сохранён без изменений", true); return;
     }
-    if (plan ? typeof (order.is_trip ?? false) !== "boolean" : free ? ![0, 1].includes(order.is_trip ?? 0) : order.calendar_trip === null) {
+    if (financial ? typeof (order.is_trip ?? false) !== "boolean" : free ? ![0, 1].includes(order.is_trip ?? 0) : order.calendar_trip === null) {
       notify("Неизвестный формат отметки «Выезд» сохранён без изменений", true); return;
     }
   }
   closeCalendarEventMenu(false);
-  const inactive = plan ? order.is_inactive : free ? Boolean(order.is_inactive) : Boolean(order.calendar_inactive?.[period]?.includes(date));
-  const completed = plan ? order.is_completed === true : free ? order.is_completed === 1 : Boolean(order.calendar_completed?.[period]?.includes(date));
-  const trip = plan ? order.is_trip === true : free ? order.is_trip === 1 : Boolean(order.calendar_trip?.[period]?.includes(date));
-  const important = plan ? order.is_important === true : free ? order.is_important === 1 : Boolean(order.calendar_important?.[period]?.includes(date));
-  const watch_todos = plan ? order.is_watch_todos === true : !free && Boolean(order.calendar_watch_todos?.[period]?.includes(date));
-  const canColor = !plan && (Boolean(free) || !order.work_supplier && order.calendar_colors !== null);
+  const inactive = financial ? order.is_inactive : free ? Boolean(order.is_inactive) : Boolean(order.calendar_inactive?.[period]?.includes(date));
+  const completed = financial ? order.is_completed === true : free ? order.is_completed === 1 : Boolean(order.calendar_completed?.[period]?.includes(date));
+  const trip = financial ? order.is_trip === true : free ? order.is_trip === 1 : Boolean(order.calendar_trip?.[period]?.includes(date));
+  const important = financial ? order.is_important === true : free ? order.is_important === 1 : Boolean(order.calendar_important?.[period]?.includes(date));
+  const watch_todos = financial ? order.is_watch_todos === true : !free && Boolean(order.calendar_watch_todos?.[period]?.includes(date));
+  const canColor = !financial && (Boolean(free) || !order.work_supplier && order.calendar_colors !== null);
   const color = free ? order.color : order.calendar_colors?.[period]?.[date];
-  const carryover = Boolean(plan) && order.is_carryover === true;
-  const notified = Boolean(plan) && order.is_notified === true;
-  state.calendarMenu = { free: Boolean(free), plan: Boolean(plan), path: order.path, id: order.id, revision: order.revision, date, period, inactive, completed, trip, important, watch_todos, carryover, notified, color, canColor, slot, trigger, sidebar };
+  const carryover = financial && order.is_carryover === true;
+  const notified = financial && order.is_notified === true;
+  const overview = Boolean(slot.closest("#moneyOverview"));
+  state.calendarMenu = { free: Boolean(free), plan: Boolean(plan), budget: Boolean(budget), path: order.path, id: budget || order.id,
+    revision: order.revision, date, occurrenceDate, period, operation: order.operation, inactive, completed, trip, important, watch_todos,
+    carryover, notified, color, canColor, slot, trigger, sidebar, overview };
   const menu = $("calendarEventMenu");
-  menu.classList.remove("favorite-order-context", "regular-payment-context");
-  menu.setAttribute("aria-label", "Действия с событием");
+  menu.classList.remove("favorite-order-context");
+  menu.setAttribute("aria-label", financial ? "Действия с платежом" : "Действия с событием");
   const host = sidebar || document.body;
   if (menu.parentElement !== host) host.append(menu);
   $("calendarEventMenuName").textContent = text;
@@ -4218,7 +4210,7 @@ function openCalendarEventMenu(slot, x, y, trigger = slot) {
   $("calendarEventMoveDivider").hidden = Boolean(sidebar);
   $("calendarEventMoves").hidden = Boolean(sidebar);
   $("calendarEventImportant").hidden = Boolean(sidebar);
-  $("calendarEventImportant").disabled = plan ? order.is_important !== undefined && typeof order.is_important !== "boolean" :
+  $("calendarEventImportant").disabled = financial ? order.is_important !== undefined && typeof order.is_important !== "boolean" :
     free ? ![0, 1].includes(order.is_important ?? 0) : order.calendar_important === null;
   $("calendarEventImportant").setAttribute("aria-checked", String(important));
   $("calendarEventCompleted").hidden = Boolean(sidebar);
@@ -4228,18 +4220,32 @@ function openCalendarEventMenu(slot, x, y, trigger = slot) {
   $("calendarEventCompleted").setAttribute("aria-checked", String(completed));
   $("calendarEventTrip").setAttribute("aria-checked", String(trip));
   $("calendarEventWatchTodos").hidden = Boolean(free) || !order.path;
-  $("calendarEventWatchTodos").disabled = plan ? typeof (order.is_watch_todos ?? false) !== "boolean" : order.calendar_watch_todos === null;
+  $("calendarEventWatchTodos").disabled = financial ? typeof (order.is_watch_todos ?? false) !== "boolean" : order.calendar_watch_todos === null;
   $("calendarEventWatchTodos").setAttribute("aria-checked", String(watch_todos));
-  $("calendarEventCarryover").hidden = !plan || !["incoming", "outgoing"].includes(order.operation);
+  $("calendarEventCarryover").hidden = !financial || !["incoming", "outgoing"].includes(order.operation);
   $("calendarEventCarryover").disabled = typeof (order.is_carryover ?? false) !== "boolean";
   $("calendarEventCarryover").setAttribute("aria-checked", String(carryover));
-  $("calendarEventNotified").hidden = !plan || !["incoming", "outgoing"].includes(order.operation);
+  $("calendarEventNotified").hidden = !financial || !["incoming", "outgoing"].includes(order.operation);
   $("calendarEventNotified").disabled = order.is_notified !== undefined && typeof order.is_notified !== "boolean";
   $("calendarEventNotified").setAttribute("aria-checked", String(notified));
-  $("calendarEventDelete").hidden = plan ? Boolean(order.path) : !free && period !== 'day';
+  $("calendarEventDelete").hidden = financial ? Boolean(order.path) : !free && period !== 'day';
   $("calendarEventColors").hidden = !canColor;
   menu.querySelectorAll("[data-calendar-color]").forEach((button) => button.setAttribute("aria-checked", String(button.dataset.calendarColor === (color || "green"))));
   showCalendarEventMenu(menu, x, y);
+}
+
+// Записывает изменение конкретного показа регулярного платежа через общий бюджет.
+// UUID серии и исходная дата не меняются, даже когда платёж перенесли на другой день.
+function writeRegularCalendarOccurrence(entry, change, revision = entry.revision) {
+  return MoneyOverview.writeBudget({ id: entry.id, revision, occurrence_date: entry.occurrenceDate,
+    date: entry.date, period: entry.period, ...change }, "/api/money-budget-calendar-occurrence");
+}
+
+// Обновляет открытое представление после действия из календарного меню.
+// На корневой странице «Деньги» обновляет сводку и без общей таблицы заказов.
+function renderCalendarMenuChange(entry) {
+  if (hasOrderList()) renderOrders({ force: true });
+  else if (entry.overview) renderMoneyOverview();
 }
 
 // Сохраняет перенос события, включая смену привязки свободного события день/неделя.
@@ -4247,37 +4253,48 @@ function openCalendarEventMenu(slot, x, y, trigger = slot) {
 async function moveCalendarEvent(days, targetPeriod = null) {
   const menu = state.calendarMenu;
   if (!menu || menu.sidebar || (targetPeriod && !menu.free)) return;
-  const key = menu.free || menu.plan ? menu.id : menu.path;
-  if (state.calendarMoving.has(key) || (!menu.free && !menu.plan && orderRowSaving(menu.path))) return;
+  const standalone = menu.free || menu.plan || menu.budget;
+  const key = standalone ? menu.id : menu.path;
+  if (state.calendarMoving.has(key) || (!standalone && orderRowSaving(menu.path))) return;
   closeCalendarEventMenu();
   state.calendarMoving.add(key);
   ++state.ordersRequest;
   try {
-    const route = menu.plan ? "/api/invoice-plan-calendar-move" : menu.free ? "/api/calendar-move" : "/api/order-calendar-move";
-    const saved = await request(route, { path: menu.path, id: menu.id, revision: menu.revision, date: menu.date, days, period: menu.period, ...(targetPeriod ? { target_period: targetPeriod } : {}) });
-    if (menu.plan) applyCalendarInvoicePlan(saved);
-    else if (menu.free) applyFreeCalendarEvent(saved);
-    else applyCalendarOrderEvent(saved, menu.revision);
+    let saved;
+    if (menu.budget) await writeRegularCalendarOccurrence(menu, { days });
+    else {
+      const route = menu.plan ? "/api/invoice-plan-calendar-move" : menu.free ? "/api/calendar-move" : "/api/order-calendar-move";
+      saved = await request(route, { path: menu.path, id: menu.id, revision: menu.revision, date: menu.date, days, period: menu.period, ...(targetPeriod ? { target_period: targetPeriod } : {}) });
+      if (menu.plan) applyCalendarInvoicePlan(saved);
+      else if (menu.free) applyFreeCalendarEvent(saved);
+      else applyCalendarOrderEvent(saved, menu.revision);
+    }
     const target = new Date((menu.free ? saved.date : menu.date) + "T00:00:00Z");
     if (!menu.free) target.setUTCDate(target.getUTCDate() + days);
-    const label = menu.plan ? "План перенесён" : "Событие перенесено";
+    const label = ["incoming", "outgoing"].includes(menu.operation) ? "Платёж перенесён" : menu.plan ? "План перенесён" : "Событие перенесено";
     notify(label + ((menu.free ? saved.period : menu.period) === "week" ? " на неделю с " : " на ") + target.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
   } catch (error) {
     notify(error.message, true);
     if (error.status === 409) { try { await loadOrders(); } catch (_) { /* Retain the last loaded calendar. */ } }
   } finally {
     state.calendarMoving.delete(key);
-    const focused = (menu.plan || menu.free) && document.activeElement === menu.slot;
-    if (hasOrderList()) renderOrders({ force: true });
-    if (focused) ($("calendarWeeks").querySelector('[' + (menu.free ? 'data-calendar-free' : 'data-invoice-plan') + '="' + menu.id + '"]') || $("calendarViewport")).focus({ preventScroll: true });
+    const focused = standalone && (document.activeElement === menu.slot || !menu.slot.isConnected && document.activeElement === document.body);
+    renderCalendarMenuChange(menu);
+    if (focused) {
+      const area = $(menu.overview ? "moneyScroll" : "calendarWeeks");
+      const selector = menu.free ? 'data-calendar-free' : 'data-invoice-plan';
+      const identity = menu.budget ? menu.id + "@" + menu.occurrenceDate : menu.id;
+      (area.querySelector('[' + selector + '="' + CSS.escape(identity) + '"]') ||
+        $(menu.overview ? "moneyScroll" : "calendarViewport")).focus({ preventScroll: true });
+    }
   }
 }
 
 // Сохраняет одну независимую отметку выбранного события.
-// Регулярный платёж сохраняет выполнение через UUID серии и дату конкретного показа.
+// Регулярный платёж сохраняет отметки через UUID серии и дату конкретного показа.
 async function toggleCalendarEventFlag(flag) {
   const menu = state.calendarMenu;
-  if (!menu || (menu.sidebar && flag !== "watch_todos") || (menu.budget && flag !== "completed")) return;
+  if (!menu || (menu.sidebar && flag !== "watch_todos")) return;
   const standalone = menu.free || menu.plan || menu.budget;
   const key = standalone ? menu.id : menu.path;
   if (state.calendarMoving.has(key) || (!standalone && orderRowSaving(menu.path))) return;
@@ -4286,7 +4303,7 @@ async function toggleCalendarEventFlag(flag) {
   ++state.ordersRequest;
   try {
     const payload = { path: menu.path, id: menu.id, revision: menu.revision, date: menu.date, period: menu.period, ['is_' + flag]: !menu[flag] };
-    if (menu.budget) await MoneyOverview.writeBudget(payload, "/api/money-budget-calendar-completed");
+    if (menu.budget) await writeRegularCalendarOccurrence(menu, { ['is_' + flag]: !menu[flag] });
     else {
       const route = (menu.plan ? "/api/invoice-plan-calendar-" : menu.free ? "/api/calendar-" : "/api/order-calendar-") + flag.replaceAll('_', '-');
       const saved = await request(route, payload);
@@ -4305,8 +4322,10 @@ async function toggleCalendarEventFlag(flag) {
     if (error.status === 409) { try { await loadOrders(); } catch (_) { /* Keep the last calendar. */ } }
   } finally {
     state.calendarMoving.delete(key);
-    if (hasOrderList()) renderOrders({ force: true });
-    if (!menu.slot.isConnected && document.activeElement === document.body) (menu.sidebar ? $("homeButton") : $("calendarViewport")).focus({ preventScroll: true });
+    renderCalendarMenuChange(menu);
+    if (!menu.slot.isConnected && document.activeElement === document.body) {
+      $(menu.sidebar ? "homeButton" : menu.overview ? "moneyScroll" : "calendarViewport").focus({ preventScroll: true });
+    }
   }
 }
 
@@ -4324,46 +4343,53 @@ function applyCalendarDeletion(entry, saved, deleted, revision = entry.revision)
 }
 
 // Запрашивает восстановление удалённой записи со всеми отметками.
-// Использует `/api/calendar-payment-restore`, `/api/calendar-event-restore`, `/api/order-calendar-event-restore`.
+// Восстанавливает одну запись, а для регулярного платежа один показ с его переносом и отметками.
 async function restoreCalendarDeletion(entry, revision) {
-  const key = entry.plan || entry.free ? entry.id : entry.path;
+  const key = entry.plan || entry.free || entry.budget ? entry.id : entry.path;
   if (state.calendarMoving.has(key)) throw new Error('Дождись сохранения события');
   state.calendarMoving.add(key);
   ++state.ordersRequest;
   try {
-    const route = entry.plan ? '/api/calendar-payment-restore' : entry.free ? '/api/calendar-event-restore' : '/api/order-calendar-event-restore';
-    const saved = await request(route, { path: entry.path || '', id: entry.id, revision, date: entry.date, period: entry.period, text: entry.previous, is_inactive: entry.inactive, is_completed: entry.completed, is_trip: entry.trip, is_important: entry.important, is_watch_todos: entry.watch_todos, color: entry.color });
-    applyCalendarDeletion(entry, saved, false, revision);
+    if (entry.budget) await writeRegularCalendarOccurrence(entry, { deleted: false }, revision);
+    else {
+      const route = entry.plan ? '/api/calendar-payment-restore' : entry.free ? '/api/calendar-event-restore' : '/api/order-calendar-event-restore';
+      const saved = await request(route, { path: entry.path || '', id: entry.id, revision, date: entry.date, period: entry.period, text: entry.previous, is_inactive: entry.inactive, is_completed: entry.completed, is_trip: entry.trip, is_important: entry.important, is_watch_todos: entry.watch_todos, color: entry.color });
+      applyCalendarDeletion(entry, saved, false, revision);
+    }
     notify('Удаление отменено');
   } finally {
     state.calendarMoving.delete(key);
-    if (hasOrderList()) renderOrders({ force: true });
+    renderCalendarMenuChange(entry);
   }
 }
 
 // Удаляет выбранную запись через API её конкретного вида.
-// Свободные события удаляет на день/неделю, события заказа только на день; предлагает прежнюю отмену.
+// Для регулярных удаляет только выбранный показ, для остальных использует прежние правила и отмену.
 async function removeCalendarRecord(entry) {
   if (entry.plan) {
     const plan = state.calendarInvoicePlans.find((record) => record.id === entry.id);
     if (!plan || plan.path || !['incoming', 'outgoing'].includes(plan.operation)) throw new Error('В календаре можно удалять только поступления и затраты без заказа');
     entry = { ...entry, originalPlan: { ...plan }, path: '' };
-  } else if (!entry.free && entry.period !== 'day') throw new Error('Событие заказа можно удалить только на день');
-  const key = entry.plan || entry.free ? entry.id : entry.path;
+  } else if (!entry.budget && !entry.free && entry.period !== 'day') throw new Error('Событие заказа можно удалить только на день');
+  const key = entry.plan || entry.free || entry.budget ? entry.id : entry.path;
   if (state.calendarMoving.has(key)) throw new Error('Дождись сохранения события');
   state.calendarMoving.add(key);
   ++state.ordersRequest;
   try {
-    const route = entry.plan ? '/api/calendar-payment-remove' : entry.free ? '/api/calendar-event-remove' : '/api/order-calendar-event-remove';
-    const saved = await request(route, { path: entry.path || '', id: entry.id, revision: entry.revision, date: entry.date, period: entry.period, confirmed: true });
-    applyCalendarDeletion(entry, saved, true);
-    notify(entry.plan ? 'Финансовая запись удалена' : 'Событие удалено', false,
+    let saved;
+    if (entry.budget) saved = await writeRegularCalendarOccurrence(entry, { deleted: true });
+    else {
+      const route = entry.plan ? '/api/calendar-payment-remove' : entry.free ? '/api/calendar-event-remove' : '/api/order-calendar-event-remove';
+      saved = await request(route, { path: entry.path || '', id: entry.id, revision: entry.revision, date: entry.date, period: entry.period, confirmed: true });
+      applyCalendarDeletion(entry, saved, true);
+    }
+    notify(entry.plan || entry.budget ? 'Финансовая запись удалена' : 'Событие удалено', false,
       { label: 'Отменить', /* Выполняет сохранённое действие отмены или подтверждённую операцию компонента.
        * Использует `restoreCalendarDeletion`. */ run: () => restoreCalendarDeletion(entry, saved.revision) });
     return saved;
   } finally {
     state.calendarMoving.delete(key);
-    if (hasOrderList()) renderOrders({ force: true });
+    renderCalendarMenuChange(entry);
   }
 }
 
@@ -4372,7 +4398,7 @@ async function removeCalendarRecord(entry) {
 async function deleteCalendarEventFromMenu() {
   const menu = state.calendarMenu;
   if (!menu) return;
-  const order = !menu.plan && !menu.free && calendarSlotOrder(menu.slot);
+  const order = !menu.plan && !menu.free && !menu.budget && calendarSlotOrder(menu.slot);
   const entry = { ...menu, previous: menu.free ? state.calendarEvents.find((event) => event.id === menu.id)?.text : order && calendarEventEntries(order, menu.period)?.[menu.date] };
   closeCalendarEventMenu();
   try { await removeCalendarRecord(entry); }
@@ -5499,9 +5525,12 @@ for (const surface of [$("calendarWeeks"), $("supplierSchedule")]) {
       run(() => navigate(link.dataset.calendarOrder));
     }
   });
+}
+const calendarMenuSlot = ".calendar-event-slot.has-event, .supplier-schedule-event.has-event, .calendar-invoice-plan, [data-money-payment-menu]";
+for (const surface of [$("calendarWeeks"), $("supplierSchedule"), $("moneyOverview")]) {
   surface.addEventListener("contextmenu", (event) => {
     const trigger = event.target.closest(".supplier-schedule-menu");
-    const slot = trigger?.previousElementSibling || event.target.closest(".calendar-event-slot.has-event, .supplier-schedule-event.has-event, .calendar-invoice-plan");
+    const slot = trigger?.previousElementSibling || event.target.closest(calendarMenuSlot);
     if (!slot || slot.disabled) return;
     event.preventDefault();
     openCalendarEventMenu(slot, event.clientX, event.clientY, trigger || slot);
@@ -5515,7 +5544,7 @@ for (const surface of [$("calendarWeeks"), $("supplierSchedule")]) {
       return;
     }
     const trigger = event.target.closest(".supplier-schedule-menu");
-    const slot = trigger?.previousElementSibling || event.target.closest(".calendar-event-slot.has-event, .supplier-schedule-event.has-event, .calendar-invoice-plan");
+    const slot = trigger?.previousElementSibling || event.target.closest(calendarMenuSlot);
     if (!slot || slot.disabled || !(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) return;
     event.preventDefault();
     const bounds = (trigger || slot).getBoundingClientRect();

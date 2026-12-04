@@ -26,6 +26,12 @@ class MoneyBudgetTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         return json.loads(body)
 
+    def occurrence(self, identity, scheduled, revision, day=None, **changes):
+        return self.http('/api/money-budget-calendar-occurrence', 'POST', json.dumps({
+            'id': identity, 'occurrence_date': scheduled, 'date': day or scheduled,
+            'revision': revision, 'period': 'day', **changes,
+        }))
+
     def test_monthly_rows_share_order_versions_and_history(self):
         identity, second, next_month = (str(uuid.uuid4()) for _ in range(3))
         status, _, body = self.post(identity)
@@ -182,3 +188,94 @@ class MoneyBudgetTests(unittest.TestCase):
             self.assertEqual(self.http('/api/money-budget-calendar-completed', 'POST', json.dumps({
                 'id': identity, 'date': '2026-12-01', 'revision': 1, 'is_completed': True,
             }))[0], 409)
+
+    def test_calendar_occurrence_move_flags_deletion_and_undo_keep_the_series(self):
+        identity = str(uuid.uuid4())
+        self.assertEqual(self.post(identity, category='regular', month='2027-01',
+                                   payment_date='2027-01-31', repeat='monthly')[0], 200)
+        scheduled = '2027-02-28'
+        flags = ('is_completed', 'is_important', 'is_trip', 'is_inactive', 'is_notified', 'is_carryover')
+        revision = 1
+        for flag in flags:
+            status, _, body = self.occurrence(identity, scheduled, revision, **{flag: True})
+            self.assertEqual(status, 200, body)
+            revision += 1
+            self.assertEqual(json.loads(body)['revision'], revision)
+
+        for day in ('2027-02-28', '2027-02-21', '2027-02-14', '2027-02-07'):
+            status, _, body = self.occurrence(identity, scheduled, revision, day, days=-7)
+            self.assertEqual(status, 200, body)
+            revision += 1
+        visible = '2027-01-31'
+        moved = json.loads(body)
+        expected = {'date': visible, **{flag: True for flag in flags if flag != 'is_completed'}}
+        self.assertEqual(moved['occurrence_overrides'], {scheduled: expected})
+        self.assertEqual(moved['completed_dates'], [scheduled])
+        self.assertEqual(moved['payment_date'], visible)
+        self.assertEqual(self.occurrence(identity, scheduled, revision, is_completed=False)[0], 409)
+        self.assertEqual(self.occurrence(identity, visible, revision - 1, is_notified=True)[0], 409)
+
+        status, _, body = self.occurrence(identity, scheduled, revision, visible, deleted=True)
+        self.assertEqual(status, 200, body)
+        removed = json.loads(body)
+        self.assertEqual(removed['occurrence_overrides'], {scheduled: {**expected, 'deleted': True}})
+        self.assertEqual(json.loads(self.occurrence(identity, scheduled, revision, visible, deleted=True)[2]), removed)
+        revision += 1
+        self.assertEqual(self.occurrence(identity, scheduled, revision, visible, is_notified=False)[0], 409)
+        status, _, body = self.occurrence(identity, scheduled, revision, visible, deleted=False)
+        self.assertEqual(status, 200, body)
+        restored = json.loads(body)
+        self.assertEqual(restored['occurrence_overrides'], moved['occurrence_overrides'])
+        self.assertEqual(self.overview()['money_budget'], [restored])
+        revision += 1
+        status, _, body = self.occurrence(identity, scheduled, revision, visible, is_completed=False)
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)['completed_dates'], [])
+        with fixtures.manager.order_store().connect() as db:
+            history = [json.loads(row[0]) for row in db.execute(
+                "SELECT data FROM metadata_history WHERE entity='money_budget' AND identity=? ORDER BY seq", (identity,))]
+        self.assertEqual(len(history), revision)
+        self.assertEqual(json.loads(history[-2]['occurrence_overrides']), removed['occurrence_overrides'])
+
+    def test_calendar_occurrence_validates_each_action_and_calendar_bounds(self):
+        identity = str(uuid.uuid4())
+        start = '9999-12-31'
+        self.assertEqual(self.post(identity, category='regular', month='9999-12', payment_date=start)[0], 200)
+        for changes in ({}, {'deleted': 1}, {'is_trip': None}, {'days': True}, {'days': 0},
+                        {'days': -2}, {'days': 8}, {'days': 1}, {'deleted': True, 'is_important': True},
+                        {'period': 'week', 'is_carryover': True}):
+            with self.subTest(changes=changes):
+                self.assertEqual(self.occurrence(identity, start, 1, **changes)[0], 400)
+        self.assertEqual(self.occurrence(identity, '9999-12-30', 1, is_notified=True)[0], 409)
+        status, _, body = self.occurrence(identity, start, 1, days=-1)
+        self.assertEqual(status, 200, body)
+        status, _, body = self.occurrence(identity, start, 2, '9999-12-30', days=1)
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)['occurrence_overrides'], {})
+
+    def test_calendar_occurrence_migration_preserves_existing_completed_dates_and_history(self):
+        identity = str(uuid.uuid4())
+        scheduled = '2027-03-31'
+        with fixtures.manager.order_store().connect() as db:
+            local_metadata.schema(db)
+            db.execute("""CREATE TABLE money_budget (
+                id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
+                title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL,
+                created REAL NOT NULL, updated REAL NOT NULL, category TEXT NOT NULL,
+                payment_date TEXT NOT NULL, repeat TEXT NOT NULL, completed_dates TEXT NOT NULL)""")
+            local_metadata.audit(db, 'money_budget')
+            db.execute("INSERT INTO money_budget VALUES (?,1,'2027-01','Аренда',-30000,0,1,1,'regular','2027-01-31','monthly','[]')", (identity,))
+            db.execute('UPDATE money_budget SET completed_dates=?,revision=2 WHERE id=?', (json.dumps([scheduled]), identity))
+
+        migrated = self.overview()['money_budget'][0]
+        self.assertEqual((migrated['revision'], migrated['completed_dates'], migrated['occurrence_overrides']), (2, [scheduled], {}))
+        status, _, body = self.occurrence(identity, scheduled, 2, days=1)
+        self.assertEqual(status, 200, body)
+        changed = json.loads(body)
+        self.assertEqual((changed['completed_dates'], changed['occurrence_overrides']), ([scheduled], {scheduled: {'date': '2027-04-01'}}))
+        with fixtures.manager.order_store().connect() as db:
+            history = [json.loads(row[0]) for row in db.execute(
+                "SELECT data FROM metadata_history WHERE entity='money_budget' AND identity=? ORDER BY seq", (identity,))]
+        self.assertEqual([row['revision'] for row in history], [1, 2])
+        self.assertNotIn('occurrence_overrides', history[0])
+        self.assertEqual(json.loads(history[1]['occurrence_overrides']), {})

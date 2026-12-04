@@ -57,12 +57,14 @@ function budgetColumn(month, { category, label: heading, rows })
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function budgetItemKey(month, identity)
+function budgetItemKey(month, identity, occurrenceDate = "")
 ```
 
 Возвращает отдельный ключ строки для каждого её показа.
 
-Ежемесячный платёж может одновременно находиться в нескольких колонках месяцев.
+Исходная дата различает два показа одной серии, перенесённые в один месяц.
+
+Непосредственные вызовы: `occurrenceDate.slice`.
 
 <a id="symbol-budgetRecords"></a>
 
@@ -90,9 +92,9 @@ function budgetSections(month)
 
 Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
 
-Датированные регулярные строки используют расписание календаря, выполненные суммы пропускаются.
+Календарь задаёт фактическую дату; выполненные и неактуальные суммы пропускаются.
 
-Непосредственные вызовы: `Object.entries(BUDGET_LABELS).map`, `Object.entries`.
+Непосредственные вызовы: `Map`, `HomeCalendar.regularPlans`, `bySeries.has`, `bySeries.set`, `bySeries.get(payment.budget_id).push`, `bySeries.get`, `Object.entries(BUDGET_LABELS).map`, `Object.entries`.
 
 <a id="symbol-currentMonth"></a>
 
@@ -156,7 +158,7 @@ function item(plan)
 
 Строит строку одного платежа помесячной сводки.
 
-Использует `money.format`, `shortDate.format`, `Date`.
+Сохраняет идентификатор и дату для общего контекстного меню календаря.
 
 Непосредственные вызовы: `money.format`, `shortDate.format`, `Date`, `compactDate.format`, `[plan.client, plan.object, plan.text].filter(Boolean).join`, `[plan.client, plan.object, plan.text].filter`, `[period, plan.operation === "incoming" ? "Приход" : "Расход", amount + " ₽", caption, context, plan.invoice_label].filter(Boolean).join`, `[period, plan.operation === "incoming" ? "Приход" : "Расход", amount + " ₽", caption, context, plan.invoice_label].filter`, `escape`, `encodeURIComponent`.
 

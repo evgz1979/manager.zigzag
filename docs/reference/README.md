@@ -8,13 +8,13 @@
 
 ## Python
 
-75 файлов; 1066 именованных объявлений.
+75 файлов; 1069 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
 | [caldav.py](python/caldav.md) | 24 |
 | [caldav_events.py](python/caldav_events.md) | 15 |
-| [calendar_delivery.py](python/calendar_delivery.md) | 5 |
+| [calendar_delivery.py](python/calendar_delivery.md) | 6 |
 | [calendar_events.py](python/calendar_events.md) | 20 |
 | [calendar_layout.py](python/calendar_layout.md) | 3 |
 | [calendar_stickers.py](python/calendar_stickers.md) | 5 |
@@ -45,7 +45,7 @@
 | [invoices.py](python/invoices.md) | 52 |
 | [local_metadata.py](python/local_metadata.md) | 26 |
 | [mobile_sync.py](python/mobile_sync.md) | 24 |
-| [money_budget.py](python/money_budget.md) | 9 |
+| [money_budget.py](python/money_budget.md) | 11 |
 | [nas_archive.py](python/nas_archive.md) | 7 |
 | [native_renderers.py](python/native_renderers.md) | 1 |
 | [object_activity.py](python/object_activity.md) | 4 |
@@ -90,11 +90,11 @@
 
 ## JavaScript
 
-29 файлов; 607 именованных объявлений.
+29 файлов; 611 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
-| [static/app.js](javascript/static-app.md) | 279 |
+| [static/app.js](javascript/static-app.md) | 281 |
 | [static/appearance.js](javascript/static-appearance.md) | 1 |
 | [static/bills.js](javascript/static-bills.md) | 11 |
 | [static/calendar-snapshot.js](javascript/static-calendar-snapshot.md) | 4 |
@@ -102,7 +102,7 @@
 | [static/calendar-telegram.js](javascript/static-calendar-telegram.md) | 6 |
 | [static/client-badge.js](javascript/static-client-badge.md) | 5 |
 | [static/hidden-orders.js](javascript/static-hidden-orders.md) | 10 |
-| [static/home-calendar.js](javascript/static-home-calendar.md) | 44 |
+| [static/home-calendar.js](javascript/static-home-calendar.md) | 46 |
 | [static/inbox.js](javascript/static-inbox.md) | 13 |
 | [static/invoice-documents.js](javascript/static-invoice-documents.md) | 17 |
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |

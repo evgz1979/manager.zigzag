@@ -2,7 +2,7 @@
 import json
 import time
 from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import local_metadata
@@ -10,6 +10,10 @@ import order_calendar
 from calendar_events import CalendarEvents
 from invoices import decimal
 from orders import OrderConflict
+
+
+BUDGET_FIELDS = {"category", "payment_date", "repeat", "completed_dates", "occurrence_overrides"}
+OCCURRENCE_ACTIONS = {"is_completed", "is_important", "is_trip", "is_inactive", "is_notified", "is_carryover", "days", "deleted"}
 
 
 # Перечисляет доступные поля таблицы бюджета.
@@ -28,7 +32,7 @@ def schema(db):
         created REAL NOT NULL, updated REAL NOT NULL,
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
         payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
-        completed_dates TEXT NOT NULL DEFAULT '[]')""")
+        completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}')""")
     columns = budget_columns(db)
     if "category" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular'))")
@@ -38,7 +42,9 @@ def schema(db):
         db.execute("ALTER TABLE money_budget ADD COLUMN repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly'))")
     if "completed_dates" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN completed_dates TEXT NOT NULL DEFAULT '[]'")
-    if not {"category", "payment_date", "repeat", "completed_dates"} <= columns:
+    if "occurrence_overrides" not in columns:
+        db.execute("ALTER TABLE money_budget ADD COLUMN occurrence_overrides TEXT NOT NULL DEFAULT '{}'")
+    if not BUDGET_FIELDS <= columns:
         for event in ("UPDATE", "DELETE"):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_money_budget_" + event)
     local_metadata.audit(db, "money_budget")
@@ -47,15 +53,16 @@ def schema(db):
 # Подготавливает старую таблицу при первом чтении.
 # Блокировка нужна только при добавлении полей или первом создании таблицы.
 def prepare_read(db):
-    if not {"category", "payment_date", "repeat", "completed_dates"} <= budget_columns(db):
+    if not BUDGET_FIELDS <= budget_columns(db):
         db.execute("BEGIN IMMEDIATE")
         schema(db)
 
 
 # Преобразует строку бюджета в формат API.
-# Возвращает даты выполнения списком, остальные значения сохраняет как в SQLite.
+# Возвращает даты выполнения списком и изменения отдельных показов словарём.
 def record(row):
-    return {**dict(row), "completed_dates": json.loads(row["completed_dates"])}
+    return {**dict(row), "completed_dates": json.loads(row["completed_dates"]),
+            "occurrence_overrides": json.loads(row["occurrence_overrides"])}
 
 
 # Читает строки бюджета для финансовой сводки.
@@ -94,33 +101,78 @@ def occurrence_date(row, month):
     return f"{month}-{min(int(payment_date[8:]), monthrange(year, number)[1]):02d}"
 
 
-# Отмечает или снимает выполнение отдельного показа регулярного платежа.
-# Дата должна входить в действующее расписание, ревизия и история принадлежат строке серии.
-def set_completed(store, payload):
+# Проверяет единственное действие над показом и вычисляет дату переноса.
+# Отметки принимают только boolean, перенос — допустимый сдвиг дневного платежа.
+def occurrence_change(payload, day):
+    actions = OCCURRENCE_ACTIONS & payload.keys()
+    if len(actions) != 1 or payload.get("period", "day") != "day":
+        raise ValueError("Выбери одно действие для даты регулярного платежа")
+    field = actions.pop()
+    value = payload[field]
+    if field == "days":
+        if type(value) is not int or value not in {-7, -1, 1, 2, 3, 4, 5, 6, 7}:
+            raise ValueError("Дневной платёж можно сдвинуть на 1–7 дней вперёд, день или неделю назад")
+        try:
+            return "date", (date.fromisoformat(day) + timedelta(days=value)).isoformat()
+        except OverflowError:
+            raise ValueError("Дата переноса выходит за допустимый диапазон") from None
+    if type(value) is not bool:
+        raise ValueError("Укажи логическое состояние отметки дневного платежа")
+    return field, value
+
+
+# Сохраняет действие только для указанного показа регулярного платежа.
+# Проверяет исходную и отображаемую даты, ревизию серии и сохраняет историю изменений.
+def set_occurrence(store, payload):
     identity, revision = CalendarEvents.identity(payload)
+    scheduled = order_calendar.validate_date(payload.get("occurrence_date"))
     day = order_calendar.validate_date(payload.get("date"))
-    enabled = payload.get("is_completed")
-    if type(enabled) is not bool or payload.get("period", "day") != "day":
-        raise ValueError("Укажи состояние отметки дневного платежа")
+    field, value = occurrence_change(payload, day)
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         schema(db)
         row = db.execute("SELECT * FROM money_budget WHERE id=? AND deleted=0", (identity,)).fetchone()
-        if row is None or occurrence_date(dict(row), day[:7]) != day:
+        if row is None or occurrence_date(dict(row), scheduled[:7]) != scheduled:
             raise OrderConflict("Платёж изменился. Открой его на актуальную дату")
         current = record(row)
+        overrides = current["occurrence_overrides"]
+        occurrence = overrides.get(scheduled, {})
+        if day != occurrence.get("date", scheduled):
+            raise OrderConflict("Дата платежа изменилась. Открой его заново")
+        if occurrence.get("deleted") and field != "deleted":
+            raise OrderConflict("Платёж удалён. Восстанови его перед изменением")
         completed = set(current["completed_dates"])
-        if (day in completed) == enabled and revision in (row["revision"], row["revision"] - 1):
+        default = scheduled if field == "date" else False
+        previous = scheduled in completed if field == "is_completed" else occurrence.get(field, default)
+        if previous == value and revision in (row["revision"], row["revision"] - 1):
             return current
         if revision != row["revision"]:
-            raise OrderConflict("Платёж изменился в другом окне. Повтори отметку")
-        if enabled:
-            completed.add(day)
+            raise OrderConflict("Платёж изменился в другом окне. Открой его заново")
+        if field == "is_completed":
+            if value:
+                completed.add(scheduled)
+            else:
+                completed.discard(scheduled)
         else:
-            completed.discard(day)
-        db.execute("UPDATE money_budget SET completed_dates=?,updated=?,revision=revision+1 WHERE id=?",
-                   (json.dumps(sorted(completed)), time.time(), identity))
+            if value == default:
+                occurrence.pop(field, None)
+            else:
+                occurrence[field] = value
+            if occurrence:
+                overrides[scheduled] = occurrence
+            else:
+                overrides.pop(scheduled, None)
+        db.execute("UPDATE money_budget SET completed_dates=?,occurrence_overrides=?,updated=?,revision=revision+1 WHERE id=?",
+                   (json.dumps(sorted(completed)), json.dumps(overrides, sort_keys=True), time.time(), identity))
         return record(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())
+
+
+# Отмечает выполнение по прежнему запросу с одной исходной датой.
+# Действует на немодифицированную дату показа и использует общие правила сохранения.
+def set_completed(store, payload):
+    fields = ("id", "revision", "date", "period", "is_completed")
+    request = {key: payload[key] for key in fields if key in payload}
+    return set_occurrence(store, {**request, "occurrence_date": payload.get("date")})
 
 
 # Создаёт, редактирует или удаляет строку бюджета месяца.
