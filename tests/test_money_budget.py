@@ -2,6 +2,7 @@ import json
 import unittest
 import uuid
 
+import local_metadata
 import test_server as fixtures
 
 
@@ -44,6 +45,7 @@ class MoneyBudgetTests(unittest.TestCase):
         overview = self.overview()
         self.assertEqual([row['id'] for row in overview['money_budget']], [identity, second, next_month])
         self.assertEqual([row['amount'] for row in overview['money_budget']], [-9010, 0, -120030])
+        self.assertEqual([row['category'] for row in overview['money_budget']], ['plan', 'plan', 'plan'])
         self.assertEqual(overview['calendar_invoice_plans'], [])
 
         status, _, body = self.post(identity, revision=2, deleted=True)
@@ -58,13 +60,46 @@ class MoneyBudgetTests(unittest.TestCase):
                 "SELECT data FROM metadata_history WHERE entity='money_budget' AND identity=? ORDER BY seq", (identity,))]
         self.assertEqual([(row['revision'], row['amount']) for row in history], [(1, 120030), (2, -9010)])
 
+    def test_legacy_rows_and_history_remain_in_plan_and_regular_rows_stay_separate(self):
+        identity, regular = str(uuid.uuid4()), str(uuid.uuid4())
+        with fixtures.manager.order_store().connect() as db:
+            local_metadata.schema(db)
+            db.execute("""CREATE TABLE money_budget (
+                id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
+                title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
+                created REAL NOT NULL, updated REAL NOT NULL)""")
+            local_metadata.audit(db, 'money_budget')
+            db.execute("INSERT INTO money_budget VALUES (?,1,'2026-12','Печать',20000,0,1,1)", (identity,))
+            db.execute('UPDATE money_budget SET amount=25000,revision=2 WHERE id=?', (identity,))
+        self.assertEqual([(row['id'], row['category'], row['amount'], row['revision']) for row in self.overview()['money_budget']],
+                         [(identity, 'plan', 25000, 2)])
+        status, _, body = self.post(regular, category='regular', title='Аренда', amount='-300')
+        self.assertEqual(status, 200, body)
+        original = json.loads(body)
+        self.assertEqual(original['category'], 'regular')
+        self.assertEqual(json.loads(self.post(regular, category='regular', title='Аренда', amount='-300')[2]), original)
+        self.assertEqual(self.post(regular, revision=1, category='plan')[0], 409)
+        self.assertEqual(self.post(identity, revision=2, category='plan', title='Печать', amount='750')[0], 200)
+        status, _, body = self.post(regular, revision=1, amount='-300,01')
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)['category'], 'regular')
+        self.assertEqual([(row['id'], row['category'], row['amount']) for row in self.overview()['money_budget']],
+                         [(identity, 'plan', 75000), (regular, 'regular', -30001)])
+        self.assertEqual(self.post(regular, revision=2, category='regular', deleted=True)[0], 200)
+        self.assertEqual([row['id'] for row in self.overview()['money_budget']], [identity])
+        with fixtures.manager.order_store().connect() as db:
+            history = [json.loads(row[0]) for row in db.execute(
+                "SELECT data FROM metadata_history WHERE entity='money_budget' AND identity=? ORDER BY seq", (identity,))]
+        self.assertEqual([(row['revision'], row['amount'], row.get('category')) for row in history],
+                         [(1, 20000, None), (2, 25000, 'plan')])
+
     def test_invalid_input_does_not_add_a_budget_row(self):
         identity = str(uuid.uuid4())
         for changes in ({'month': '2026-13'}, {'month': '2026-1'}, {'month': '0000-12'},
                         {'title': ' '}, {'title': 'раз\nдва'}, {'title': 'x' * 251},
                         {'amount': '--1'}, {'amount': '-1 000 000 000'}, {'amount': '-1,001'},
                         {'amount': '1,001'}, {'amount': 'NaN'}, {'amount': 100},
-                        {'deleted': 0}, {'revision': True}):
+                        {'deleted': 0}, {'revision': True}, {'category': 'other'}, {'category': None}):
             with self.subTest(changes=changes):
                 self.assertEqual(self.post(identity, **changes)[0], 400)
         self.assertEqual(self.overview()['money_budget'], [])

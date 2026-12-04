@@ -35,7 +35,7 @@
 | [invoice_documents.py](python/invoice_documents.md) | `invoices.py`, `server.py` | 2 | Нет |
 | [invoice_preferences.py](python/invoice_preferences.md) | `invoice_buyer_lookup.py`, `invoices.py`, `server.py` | 1 | Нет |
 | [invoices.py](python/invoices.md) | `invoice_discovery.py`, `invoice_documents.py`, `invoice_preferences.py`, `money_budget.py`, `server.py` | 13 | Нет |
-| [local_metadata.py](python/local_metadata.md) | `calendar_events.py`, `calendar_layout.py`, `calendar_stickers.py`, `catalog_groups.py`, `client_colors.py`, `folder_notes.py`, `invoices.py`, `money_budget.py`, `nas_archive.py`, `object_orders.py`, `order_calendar.py`, `order_creation.py`, `order_deadlines.py`, `orders.py`, `plotter.py`, `reconciliations.py`, `server.py`, `supplier_purchases.py`, `telegram_calendar_commands.py`, `telegram_inbox.py`, `weekly_events_migration.py`, `work_orders.py`, `yearly_plan.py` | 9 | Нет |
+| [local_metadata.py](python/local_metadata.md) | `calendar_events.py`, `calendar_layout.py`, `calendar_stickers.py`, `catalog_groups.py`, `client_colors.py`, `folder_notes.py`, `invoices.py`, `money_budget.py`, `nas_archive.py`, `object_orders.py`, `order_calendar.py`, `order_creation.py`, `order_deadlines.py`, `orders.py`, `plotter.py`, `reconciliations.py`, `server.py`, `supplier_purchases.py`, `telegram_calendar_commands.py`, `telegram_inbox.py`, `weekly_events_migration.py`, `work_orders.py`, `yearly_plan.py` | 10 | Нет |
 | [mobile_sync.py](python/mobile_sync.md) | `orders.py`, `server.py` | 2 | Нет |
 | [money_budget.py](python/money_budget.md) | `server.py` | 0 | Нет |
 | [nas_archive.py](python/nas_archive.md) | `order_nas_archive.py`, `server.py` | 1 | Нет |

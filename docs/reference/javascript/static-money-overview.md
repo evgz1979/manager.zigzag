@@ -20,6 +20,20 @@ function amountSignClass(amount)
 
 Для нуля возвращает пустой класс, чтобы сохранить обычный цвет.
 
+<a id="symbol-budgetAddKey"></a>
+
+## budgetAddKey
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function budgetAddKey(month, category, sign)
+```
+
+Возвращает ключ кнопки добавления для месяца, раздела и знака.
+
+Сохраняет точку возврата фокуса после закрытия редактора.
+
 <a id="symbol-budgetColumn"></a>
 
 ## budgetColumn
@@ -27,7 +41,7 @@ function amountSignClass(amount)
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function budgetColumn(month, rows)
+function budgetColumn(month, { category, label: heading, rows })
 ```
 
 Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
@@ -35,6 +49,22 @@ function budgetColumn(month, rows)
 Каждая сохранённая строка открывает тот же редактор по UUID.
 
 Непосредственные вызовы: `rows.map`, `escape`, `monthName.format`, `shift`, `[["+", "+", "положительную"], ["-", "−", "отрицательную"]].map`, `controls.join`, `items.join`.
+
+<a id="symbol-budgetSections"></a>
+
+## budgetSections
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function budgetSections(month)
+```
+
+Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
+
+Категория отсутствует у прежних записей, которые относятся к «Плану».
+
+Непосредственные вызовы: `Object.entries(BUDGET_LABELS).map`, `Object.entries`.
 
 <a id="symbol-currentMonth"></a>
 
@@ -136,6 +166,22 @@ function months(records, firstMonth)
 
 Прямые присваивания полям/свойствам: `month[plan.operation === "incoming" ? "income" : "expense"]`.
 
+<a id="symbol-netTotalRow"></a>
+
+## netTotalRow
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function netTotalRow(label, amount)
+```
+
+Выводит общий итог месяца с заданной подписью.
+
+Форматирует рубли, знак и цвет по сумме в копейках.
+
+Непосредственные вызовы: `amountSignClass`, `money.format`, `Math.abs`.
+
 <a id="symbol-openBudgetEditor"></a>
 
 ## openBudgetEditor
@@ -143,16 +189,16 @@ function months(records, firstMonth)
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function openBudgetEditor(month, row = null, negative = false)
+function openBudgetEditor({ month, category = "plan", row = null, negative = false })
 ```
 
-Открывает редактор сохранённой или новой строки бюджета выбранного месяца.
+Открывает редактор строки выбранного месяца и раздела бюджета.
 
 Для новой отрицательной строки ставит минус, а черновой ввод переживает обновление таблицы.
 
-Непосредственные вызовы: `freeCalendarIdentity`, `document.getElementById`, `monthName.format`, `shift`, `(row.amount / 100).toFixed(2).replace`, `(row.amount / 100).toFixed`, `updateBudgetSign`, `document.getElementById("moneyBudgetDialog").showModal`, `document.getElementById("moneyBudgetName").focus`.
+Непосредственные вызовы: `budgetAddKey`, `freeCalendarIdentity`, `document.getElementById`, `monthName.format`, `shift`, `(row.amount / 100).toFixed(2).replace`, `(row.amount / 100).toFixed`, `updateBudgetSign`, `document.getElementById("moneyBudgetDialog").showModal`, `document.getElementById("moneyBudgetName").focus`.
 
-Прямые присваивания полям/свойствам: `document.getElementById("moneyBudgetMonth").textContent`, `document.getElementById("moneyBudgetName").value`, `amount.value`, `document.getElementById("moneyBudgetState").textContent`, `document.getElementById("moneyBudgetDelete").hidden`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
+Прямые присваивания полям/свойствам: `document.getElementById("moneyBudgetTitle").textContent`, `document.getElementById("moneyBudgetMonth").textContent`, `document.getElementById("moneyBudgetName").value`, `amount.value`, `document.getElementById("moneyBudgetState").textContent`, `document.getElementById("moneyBudgetDelete").hidden`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
 
 <a id="symbol-render"></a>
 
@@ -164,25 +210,25 @@ function openBudgetEditor(month, row = null, negative = false)
 function render()
 ```
 
-Отображает планы платежей, бюджет и общий итог месяца с учётом знаков.
+Отображает четыре колонки и итоги месяца с планом и без него.
 
 При изменении данных сохраняет прокрутку и фокус доступной строки.
 
 Непосредственные вызовы: `document.getElementById`, `months`, `key`, `shift`, `currentMonth`, `data.map((month) => {
-      const budget = budgetRows.filter(row => row.month === month.key);
-      const budgetTotal = budget.reduce((total, row) => total + row.amount, 0);
-      const netTotal = month.income - month.expense + budgetTotal;
+      const sections = budgetSections(month.key);
+      const [regular, plan] = sections;
+      const netWithoutPlan = month.income - month.expense + regular.total;
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
-          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") + budgetColumn(month.key, budget) + '</div>' +
+          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") +
+        sections.map(section => budgetColumn(month.key, section)).join("") + '</div>' +
         '<footer class="money-totals"><div class="money-total-columns">' +
         '<p class="money-total money-total-incoming"><span>Приходы</span><strong>' + money.format(month.income / 100) + '</strong></p>' +
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
-        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong class="' + amountSignClass(budgetTotal) + '">' +
-        money.format(budgetTotal / 100) + '</strong></p></div>' +
-        '<p class="money-net-total">ИТОГО <strong class="' + amountSignClass(netTotal) + '">' +
-        (netTotal > 0 ? '+' : netTotal < 0 ? '−' : '') + money.format(Math.abs(netTotal) / 100) + ' ₽</strong></p></footer></section>';
+        sections.map(({ label, total }) => '<p class="money-total money-total-budget"><span>' + label + '</span><strong class="' +
+          amountSignClass(total) + '">' + money.format(total / 100) + '</strong></p>').join("") + '</div>' +
+        netTotalRow("ИТОГО без плана", netWithoutPlan) + netTotalRow("ИТОГО с планом", netWithoutPlan + plan.total) + '</footer></section>';
     }).join`, `data.map`, `document.activeElement?.closest`, `document.querySelector`, `focusItem`.
 
 Прямые присваивания полям/свойствам: `container.innerHTML`, `viewport.scrollLeft`, `pane.scrollTop`.
@@ -201,7 +247,7 @@ async function saveBudget(deleted = false)
 
 Подменяет строку ответом сервера, а при конфликте сохраняет ввод и перечитывает сводку.
 
-Непосредственные вызовы: `confirm`, `document.getElementById`, `dialog.querySelectorAll`, `String`, `controls.forEach`, `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `render`, `dialog.close`, `loadOrders().catch`, `loadOrders`.
+Непосредственные вызовы: `confirm`, `document.getElementById`, `dialog.querySelectorAll`, `String`, `controls.forEach`, `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `budgetAddKey`, `render`, `dialog.close`, `loadOrders().catch`, `loadOrders`.
 
 Прямые присваивания полям/свойствам: `edit.saving`, `status.textContent`, `budgetRows[index]`, `edit.focus`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
 

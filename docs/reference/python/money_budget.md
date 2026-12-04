@@ -10,6 +10,28 @@ Monthly budget entries shared by the two views of the money overview.
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
+<a id="symbol-has_category"></a>
+
+## has_category
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def has_category(db):
+```
+
+Проверяет, хранит ли таблица раздел каждой строки бюджета.
+
+Возвращает False для новой базы и для таблицы до разделения бюджета.
+
+Непосредственные вызовы: `any`, `db.execute`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+any((row[1] == 'category' for row in db.execute('PRAGMA table_info(money_budget)')))
+```
+
 <a id="symbol-listed"></a>
 
 ## listed
@@ -22,9 +44,9 @@ def listed(store):
 
 Читает строки бюджета для финансовой сводки.
 
-Возвращает текущие неудалённые строки по месяцу и порядку создания.
+Возвращает неудалённые строки с разделами по месяцу и порядку создания.
 
-Непосредственные вызовы: `store.connect`, `schema`, `dict`, `db.execute`.
+Непосредственные вызовы: `store.connect`, `has_category`, `db.execute`, `schema`, `dict`.
 
 Выражения возврата (ветки читаются в исходнике):
 
@@ -44,7 +66,7 @@ def save(store, payload):
 
 Создаёт, редактирует или удаляет строку бюджета месяца.
 
-Проверяет UUID и ревизию в транзакции, совпадающий повтор возвращает сохранённую строку.
+Проверяет UUID, ревизию и раздел в транзакции. Допускает совпадающий повтор записи.
 
 Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(month + '-01').isoformat`, `date.fromisoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `dict`.
 
@@ -67,8 +89,8 @@ dict(db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone()
 def schema(db):
 ```
 
-Подготавливает таблицу строк бюджета и общие триггеры истории SQLite.
+Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
 
-Хранит месяц отдельно от UUID, сумму в копейках и удаление как отметку.
+В транзакции относит прежние строки к «Плану» без новой ревизии.
 
-Непосредственные вызовы: `local_metadata.schema`, `db.execute`, `local_metadata.audit`.
+Непосредственные вызовы: `local_metadata.schema`, `db.execute`, `has_category`, `local_metadata.audit`.

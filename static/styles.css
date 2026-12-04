@@ -275,11 +275,11 @@ h1, h2, h3, p { margin: 0; }
 }
 .money-state:not(:empty) { margin-bottom: 10px; }
 .money-scroll { overflow-x: auto; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 9px; }
-.money-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(600px, 1fr); }
+.money-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(780px, 1fr); }
 .money-month { display: flex; flex-direction: column; min-width: 0; }
 .money-month + .money-month { border-left: 1px solid var(--line); }
 .money-month h3 { padding: 11px 14px; background: light-dark(#f7f8f5, #1d2421); font-size: 14px; font-weight: 600; text-transform: capitalize; border-bottom: 1px solid var(--line); }
-.money-month-columns, .money-total-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .86fr); }
+.money-month-columns, .money-total-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, .86fr)); }
 .money-month-columns { flex: 1; }
 .money-direction { min-width: 0; padding: 8px 7px; }
 .money-direction + .money-direction { border-left: 1px solid var(--line); }

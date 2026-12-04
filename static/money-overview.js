@@ -1,5 +1,6 @@
 const MoneyOverview = (() => {
   const COUNT = 3;
+  const BUDGET_LABELS = { regular: "Регулярные", plan: "План" };
   const money = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
   const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -78,9 +79,24 @@ const MoneyOverview = (() => {
     return amount > 0 ? "positive" : "";
   }
 
+  // Возвращает ключ кнопки добавления для месяца, раздела и знака.
+  // Сохраняет точку возврата фокуса после закрытия редактора.
+  function budgetAddKey(month, category, sign) {
+    return "budget-add-" + month + "-" + category + sign;
+  }
+
+  // Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
+  // Категория отсутствует у прежних записей, которые относятся к «Плану».
+  function budgetSections(month) {
+    return Object.entries(BUDGET_LABELS).map(([category, label]) => {
+      const rows = budgetRows.filter(row => row.month === month && (row.category ?? "plan") === category);
+      return { category, label, rows, total: rows.reduce((sum, row) => sum + row.amount, 0) };
+    });
+  }
+
   // Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
   // Каждая сохранённая строка открывает тот же редактор по UUID.
-  function budgetColumn(month, rows) {
+  function budgetColumn(month, { category, label: heading, rows }) {
     const items = rows.map(row => {
       const amount = money.format(row.amount / 100);
       const label = escape(row.title + " · " + amount + " ₽");
@@ -91,10 +107,18 @@ const MoneyOverview = (() => {
     });
     const period = escape(monthName.format(shift(month, 0)));
     const controls = [["+", "+", "положительную"], ["-", "−", "отрицательную"]].map(([sign, glyph, label]) =>
-      '<button type="button" data-money-add-budget="' + month + '" data-money-budget-sign="' + sign + '" data-money-item="budget-add-' + month + sign +
-      '" aria-label="Добавить ' + label + ' строку бюджета · ' + period + '" title="Добавить ' + label + ' строку">' + glyph + '</button>');
-    return '<div class="money-direction money-budget"><div class="money-budget-heading"><h4>Бюджет/План</h4><div class="money-budget-actions">' +
+      '<button type="button" data-money-add-budget="' + month + '" data-money-budget-category="' + category + '" data-money-budget-sign="' + sign +
+      '" data-money-item="' + budgetAddKey(month, category, sign) + '" aria-label="Добавить ' + label + ' строку · ' + heading + ' · ' + period +
+      '" title="Добавить ' + label + ' строку">' + glyph + '</button>');
+    return '<div class="money-direction money-budget" data-money-budget-column="' + category + '"><div class="money-budget-heading"><h4>' + heading + '</h4><div class="money-budget-actions">' +
       controls.join("") + '</div></div><ul>' + items.join("") + '</ul></div>';
+  }
+
+  // Выводит общий итог месяца с заданной подписью.
+  // Форматирует рубли, знак и цвет по сумме в копейках.
+  function netTotalRow(label, amount) {
+    return '<p class="money-net-total">' + label + ' <strong class="' + amountSignClass(amount) + '">' +
+      (amount > 0 ? '+' : amount < 0 ? '−' : '') + money.format(Math.abs(amount) / 100) + ' ₽</strong></p>';
   }
 
   // Возвращает клавиатурный фокус строке или кнопке после обновления сводки.
@@ -105,26 +129,26 @@ const MoneyOverview = (() => {
       .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
   }
 
-  // Отображает планы платежей, бюджет и общий итог месяца с учётом знаков.
+  // Отображает четыре колонки и итоги месяца с планом и без него.
   // При изменении данных сохраняет прокрутку и фокус доступной строки.
   function render() {
     const container = document.getElementById("moneyMonths");
     const data = months(plans, key(shift(currentMonth(), offset)));
     const markup = data.map((month) => {
-      const budget = budgetRows.filter(row => row.month === month.key);
-      const budgetTotal = budget.reduce((total, row) => total + row.amount, 0);
-      const netTotal = month.income - month.expense + budgetTotal;
+      const sections = budgetSections(month.key);
+      const [regular, plan] = sections;
+      const netWithoutPlan = month.income - month.expense + regular.total;
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
-          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") + budgetColumn(month.key, budget) + '</div>' +
+          (month[direction].map(item).join("") || '<li class="money-empty">Нет планов</li>') + '</ul></div>').join("") +
+        sections.map(section => budgetColumn(month.key, section)).join("") + '</div>' +
         '<footer class="money-totals"><div class="money-total-columns">' +
         '<p class="money-total money-total-incoming"><span>Приходы</span><strong>' + money.format(month.income / 100) + '</strong></p>' +
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
-        '<p class="money-total money-total-budget"><span>Бюджет/План</span><strong class="' + amountSignClass(budgetTotal) + '">' +
-        money.format(budgetTotal / 100) + '</strong></p></div>' +
-        '<p class="money-net-total">ИТОГО <strong class="' + amountSignClass(netTotal) + '">' +
-        (netTotal > 0 ? '+' : netTotal < 0 ? '−' : '') + money.format(Math.abs(netTotal) / 100) + ' ₽</strong></p></footer></section>';
+        sections.map(({ label, total }) => '<p class="money-total money-total-budget"><span>' + label + '</span><strong class="' +
+          amountSignClass(total) + '">' + money.format(total / 100) + '</strong></p>').join("") + '</div>' +
+        netTotalRow("ИТОГО без плана", netWithoutPlan) + netTotalRow("ИТОГО с планом", netWithoutPlan + plan.total) + '</footer></section>';
     }).join("");
     if (rendered === markup) return;
     const focused = document.activeElement?.closest("[data-money-item]")?.dataset.moneyItem;
@@ -143,10 +167,12 @@ const MoneyOverview = (() => {
     document.getElementById("moneyBudgetSign").setAttribute("aria-pressed", String(/^\s*[-−]/.test(input.value)));
   }
 
-  // Открывает редактор сохранённой или новой строки бюджета выбранного месяца.
+  // Открывает редактор строки выбранного месяца и раздела бюджета.
   // Для новой отрицательной строки ставит минус, а черновой ввод переживает обновление таблицы.
-  function openBudgetEditor(month, row = null, negative = false) {
-    budgetEdit = { row, month, id: row?.id || freeCalendarIdentity(), focus: row ? "budget-" + row.id : "budget-add-" + month + (negative ? "-" : "+"), saving: false };
+  function openBudgetEditor({ month, category = "plan", row = null, negative = false }) {
+    const focus = row ? "budget-" + row.id : budgetAddKey(month, category, negative ? "-" : "+");
+    budgetEdit = { row, month, category, id: row?.id || freeCalendarIdentity(), focus, saving: false };
+    document.getElementById("moneyBudgetTitle").textContent = BUDGET_LABELS[category];
     document.getElementById("moneyBudgetMonth").textContent = monthName.format(shift(month, 0));
     document.getElementById("moneyBudgetName").value = row?.title || "";
     const amount = document.getElementById("moneyBudgetAmount");
@@ -175,12 +201,12 @@ const MoneyOverview = (() => {
     controls.forEach(control => { control.disabled = true; });
     status.textContent = "Сохранение…";
     try {
-      const saved = await request("/api/money-budget", { id: edit.id, revision: edit.row?.revision || 0, month: edit.month, title, amount, deleted });
+      const saved = await request("/api/money-budget", { id: edit.id, revision: edit.row?.revision || 0, month: edit.month, category: edit.category, title, amount, deleted });
       const index = budgetRows.findIndex(row => row.id === saved.id);
       if (saved.deleted) budgetRows = budgetRows.filter(row => row.id !== saved.id);
       else if (index === -1) budgetRows.push(saved);
       else budgetRows[index] = saved;
-      edit.focus = saved.deleted ? "budget-add-" + edit.month + (saved.amount < 0 ? "-" : "+") : "budget-" + saved.id;
+      edit.focus = saved.deleted ? budgetAddKey(edit.month, edit.category, saved.amount < 0 ? "-" : "+") : "budget-" + saved.id;
       render();
       dialog.close();
     } catch (error) {
@@ -229,8 +255,8 @@ const MoneyOverview = (() => {
         const rowId = event.target.closest("[data-money-budget]")?.dataset.moneyBudget;
         const add = event.target.closest("[data-money-add-budget]");
         const row = rowId && budgetRows.find(record => record.id === rowId);
-        if (row) openBudgetEditor(row.month, row);
-        else if (add) openBudgetEditor(add.dataset.moneyAddBudget, null, add.dataset.moneyBudgetSign === "-");
+        if (row) openBudgetEditor({ month: row.month, category: row.category, row });
+        else if (add) openBudgetEditor({ month: add.dataset.moneyAddBudget, category: add.dataset.moneyBudgetCategory, negative: add.dataset.moneyBudgetSign === "-" });
         const button = event.target.closest("[data-money-plan]");
         if (button) document.dispatchEvent(new CustomEvent("manager-plan-payment", { detail: { id: button.dataset.moneyPlan, path: "" } }));
       });
