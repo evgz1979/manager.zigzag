@@ -19,7 +19,7 @@
 
 ## Цели и задачи
 
-Кнопка «План» вызывает [setOpen](reference/javascript/static-yearly-plan.md#symbol-setOpen). Панель открывается на текущем московском и следующем годах. [renderBrowse](reference/javascript/static-yearly-plan.md#symbol-renderBrowse) заполняет ячейки каждого года в одной таблице. Форма открывается в ячейке выбранного года и периода. [write](reference/javascript/static-yearly-plan.md#symbol-write) обновляет ответом сервера столбец записи. При конфликте перечитывает тот же год, сохраняет текст формы и ждёт явного повторного действия.
+Кнопка «План» вызывает [setOpen](reference/javascript/static-yearly-plan.md#symbol-setOpen). Компонент хранит положение и открытое или закрытое состояние в отдельных ключах `localStorage` и автоматически восстанавливает их при загрузке страницы. Панель открывается на текущем московском и следующем годах. [renderBrowse](reference/javascript/static-yearly-plan.md#symbol-renderBrowse) заполняет ячейки каждого года в одной таблице. Форма открывается в ячейке выбранного года и периода. [write](reference/javascript/static-yearly-plan.md#symbol-write) обновляет ответом сервера столбец записи. При конфликте перечитывает тот же год, сохраняет текст формы и ждёт явного повторного действия.
 
 Захват шапки отменяет действие указателя по умолчанию и отключает выделение текста. [place](reference/javascript/static-yearly-plan.md#symbol-place) сдвигает панель за один кадр, [endDrag](reference/javascript/static-yearly-plan.md#symbol-endDrag) снимает ограничения после жеста и сохраняет итоговую позицию завершённого перемещения.
 

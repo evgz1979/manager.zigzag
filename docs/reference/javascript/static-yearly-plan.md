@@ -168,14 +168,14 @@ function renderBrowse()
 [static/yearly-plan.js](../../../static/yearly-plan.js) · `FunctionDeclaration`.
 
 ```javascript
-function setOpen(open)
+function setOpen(open, { restore = false } = {})
 ```
 
 Открывает или скрывает немодальную панель поверх рабочего экрана.
 
-Обычное открытие выбирает текущий год по Москве и следующий, скрытый черновик остаётся доступным.
+Запоминает ручной выбор, при автоматическом открытии сохраняет фокус страницы.
 
-Непосредственные вызовы: `endDrag`, `toggle.setAttribute`, `Intl.DateTimeFormat`, `Math.min`, `Number`, `today.format`, `Date`, `load`, `place`, `(editing && !saving ? input : grip).focus`, `toggle.getClientRects`, `toggle.focus`.
+Непосредственные вызовы: `endDrag`, `toggle.setAttribute`, `localStorage.setItem`, `Intl.DateTimeFormat`, `Math.min`, `Number`, `today.format`, `Date`, `load`, `place`, `(editing && !saving ? input : grip).focus`, `toggle.getClientRects`, `toggle.focus`.
 
 Прямые присваивания полям/свойствам: `panel.hidden`.
 

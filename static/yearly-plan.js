@@ -1,6 +1,6 @@
 (() => {
   const api = "/api/yearly-plan";
-  const storageKey = "manager.yearlyPlanPosition";
+  const positionKey = "manager.yearlyPlanPosition", openKey = "manager.yearlyPlanOpen";
   const panel = $("yearlyPlan"), toggle = $("yearlyPlanToggle"), grip = $("yearlyPlanGrip");
   const list = $("yearlyPlanList");
   const headings = [...list.parentElement.tHead.rows[0].cells].slice(1);
@@ -15,8 +15,10 @@
   let year, plans = [[], []], ready = false, loadVersion = 0;
   let editing = null, confirming = false, unavailable = false, saving = false;
   let position = null, drag = null;
+  let restoreOpen = false;
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+    restoreOpen = localStorage.getItem(openKey) === "1";
+    const saved = JSON.parse(localStorage.getItem(positionKey));
     if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) position = saved;
   } catch {}
 
@@ -49,7 +51,7 @@
   function rememberPosition(target) {
     if (panel.hidden) return;
     position = place(target);
-    try { localStorage.setItem(storageKey, JSON.stringify(position)); } catch {}
+    try { localStorage.setItem(positionKey, JSON.stringify(position)); } catch {}
   }
 
   // Завершает захват указателя и возвращает обычное выделение текста.
@@ -134,11 +136,14 @@
   }
 
   // Открывает или скрывает немодальную панель поверх рабочего экрана.
-  // Обычное открытие выбирает текущий год по Москве и следующий, скрытый черновик остаётся доступным.
-  function setOpen(open) {
+  // Запоминает ручной выбор, при автоматическом открытии сохраняет фокус страницы.
+  function setOpen(open, { restore = false } = {}) {
     if (!open) endDrag(false);
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", open);
+    if (!restore) {
+      try { localStorage.setItem(openKey, open ? "1" : "0"); } catch {}
+    }
     if (open) {
       if (!editing && !saving) {
         const today = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Moscow" });
@@ -146,7 +151,7 @@
         load();
       }
       place();
-      (editing && !saving ? input : grip).focus({ preventScroll: true });
+      if (!restore) (editing && !saving ? input : grip).focus({ preventScroll: true });
     } else if (toggle.getClientRects().length) {
       toggle.focus({ preventScroll: true });
     }
@@ -343,4 +348,5 @@
   window.addEventListener("resize", () => place());
   window.visualViewport?.addEventListener("resize", () => place());
   window.visualViewport?.addEventListener("scroll", () => place());
+  if (restoreOpen) setOpen(true, { restore: true });
 })();
