@@ -2,7 +2,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const months = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static/money-overview.js'), 'utf8') + '\nMoneyOverview.months');
+const context = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/home-calendar.js'), 'utf8'), context);
+const overview = vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/money-overview.js'), 'utf8') + '\nMoneyOverview', context);
+const { months } = overview;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const plan = (id, changes = {}) => ({ id, date: '2026-10-28', operation: 'incoming', amount: 10001, ...changes });
 
@@ -44,4 +47,38 @@ result = plain(months([
 assert.equal(result[0].income, 70000);
 assert.equal(result[1].income, 12345);
 assert.equal(result.reduce((sum, month) => sum + month.income, 0), 82345);
-console.log('Money overview: month boundaries, exact sums, filters, weekly plans and unchanged source verified.');
+
+// The rendered forecasts use the same base and include only plan rows of their own sign.
+const nodes = new Map();
+context.Date = class extends Date {
+  constructor(...args) { super(...(args.length ? args : ['2026-10-28T12:00:00Z'])); }
+};
+context.document = {
+  getElementById(id) {
+    if (!nodes.has(id)) nodes.set(id, { addEventListener() {}, setAttribute() {} });
+    return nodes.get(id);
+  },
+  querySelector() { return { scrollTop: 0 }; },
+};
+overview.updateBudget([
+  { id: 'r1', title: 'Регулярный приход', category: 'regular', month: '2026-10', amount: 4000 },
+  { id: 'r2', title: 'Регулярный расход', category: 'regular', month: '2026-10', amount: -3000 },
+  { id: 'p1', title: 'Плановый расход', category: 'plan', month: '2026-10', amount: -4000 },
+  { id: 'p2', title: 'Плановый расход', category: 'plan', month: '2026-10', amount: -100 },
+  { id: 'p3', title: 'Плановый приход', category: 'plan', month: '2026-10', amount: 8000 },
+  { id: 'p4', title: 'Плановый приход', category: 'plan', month: '2026-10', amount: 200 },
+  { id: 'p5', title: 'Нулевая строка', category: 'plan', month: '2026-10', amount: 0 },
+  { id: 'p6', title: 'Прежний план', month: '2026-11', amount: 200 },
+], overview.writeVersion());
+overview.show(records, { anchor: { before() {} }, collapsible: false, loaded: true });
+const totals = [...nodes.get('moneyMonths').innerHTML.matchAll(/<div class="money-net-totals">(.*?)<\/div>/g)].map(([, row]) =>
+  [...row.matchAll(/<span class="money-net-total">([^<]+) <strong class="([^"]*)">([^<]+)<\/strong><\/span>/g)]
+    .map(([, label, color, amount]) => [label, color, amount]));
+assert.deepEqual(totals[0], [
+  ['ИТОГО без плана', 'positive', '+10,99 ₽'],
+  ['Пессимистичный прогноз', 'negative', '−30,01 ₽'],
+  ['Оптимистичный прогноз', 'positive', '+92,99 ₽'],
+]);
+assert.deepEqual(totals[1].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '+2 ₽']);
+assert.deepEqual(totals[2].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '0 ₽']);
+console.log('Money overview: month boundaries, exact sums, filters, weekly plans and both forecast scenarios verified.');

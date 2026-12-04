@@ -133,8 +133,8 @@ const MoneyOverview = (() => {
   // Выводит общий итог месяца с заданной подписью.
   // Форматирует рубли, знак и цвет по сумме в копейках.
   function netTotalRow(label, amount) {
-    return '<p class="money-net-total">' + label + ' <strong class="' + amountSignClass(amount) + '">' +
-      (amount > 0 ? '+' : amount < 0 ? '−' : '') + money.format(Math.abs(amount) / 100) + ' ₽</strong></p>';
+    return '<span class="money-net-total">' + label + ' <strong class="' + amountSignClass(amount) + '">' +
+      (amount > 0 ? '+' : amount < 0 ? '−' : '') + money.format(Math.abs(amount) / 100) + ' ₽</strong></span>';
   }
 
   // Возвращает клавиатурный фокус строке или кнопке после обновления сводки.
@@ -145,7 +145,7 @@ const MoneyOverview = (() => {
       .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
   }
 
-  // Отображает четыре колонки и итоги месяца с планом и без него.
+  // Отображает четыре колонки, базовый итог и два прогноза по знакам плана.
   // При изменении данных сохраняет прокрутку и фокус доступной строки.
   function render() {
     const container = document.getElementById("moneyMonths");
@@ -154,6 +154,8 @@ const MoneyOverview = (() => {
       const sections = budgetSections(month.key);
       const [regular, plan] = sections;
       const netWithoutPlan = month.income - month.expense + regular.total;
+      const negativePlan = plan.rows.reduce((sum, row) => sum + Math.min(0, row.amount), 0);
+      const positivePlan = plan.rows.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
@@ -164,8 +166,9 @@ const MoneyOverview = (() => {
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
         sections.map(({ label, total }) => '<p class="money-total money-total-budget"><span>' + label + '</span><strong class="' +
           amountSignClass(total) + '">' + money.format(total / 100) + '</strong></p>').join("") + '</div>' +
-        '<div class="money-net-totals">' + netTotalRow("ИТОГО без плана", netWithoutPlan) +
-        netTotalRow("ИТОГО с планом", netWithoutPlan + plan.total) + '</div></footer></section>';
+        '<div class="money-net-totals">' + netTotalRow("ИТОГО без плана", netWithoutPlan) + ' ' +
+        netTotalRow("Пессимистичный прогноз", netWithoutPlan + negativePlan) + ' ' +
+        netTotalRow("Оптимистичный прогноз", netWithoutPlan + positivePlan) + '</div></footer></section>';
     }).join("");
     if (rendered === markup) return;
     const focused = document.activeElement?.closest("[data-money-item]")?.dataset.moneyItem;
