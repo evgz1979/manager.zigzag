@@ -4,7 +4,9 @@ const vm = require("node:vm");
 const path = require("node:path");
 const context = vm.createContext({ Intl, Date });
 const source = fs.readFileSync(path.join(__dirname, "../static/home-calendar.js"), "utf8");
-vm.runInContext(source.replace("snapshotRange, updateOrderEvent };", "snapshotRange, visibleOrderWeeks, moscowDate, readVisibleWeekCount };") + "\nthis.calendar = HomeCalendar;", context);
+const testSource = source.replace(/ \};(\s*\}\)\(\);\s*)$/, ", visibleOrderWeeks, moscowDate, readVisibleWeekCount };$1");
+assert.notEqual(testSource, source);
+vm.runInContext(testSource + "\nthis.calendar = HomeCalendar;", context);
 assert.equal(context.calendar.readVisibleWeekCount(), 2);
 for (const [value, expected] of [["5", 5], ["12", 12], [null, 2], ["error", 2], ["2.5", 2], ["1", 2], ["13", 2]]) {
   context.localStorage = { getItem: () => value };

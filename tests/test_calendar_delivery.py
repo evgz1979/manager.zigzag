@@ -46,6 +46,11 @@ class CalendarDeliveryTests(unittest.TestCase):
         expected = [('2026-10-19' if index in {2,6,7,9} else '2026-10-26', '2026-11-08') for index in range(len(cases))]
         cases.append(self.snapshot(calendar_stickers=[{'week': '2026-10-19', 'text': 'Стикер прошлой недели'}]))
         expected.append(('2026-10-26', '2026-11-08'))
+        rule = {'id': 'regular', 'category': 'regular', 'payment_date': '2026-06-22', 'repeat': 'monthly', 'amount': -5000}
+        for row, retained in [(rule, True), ({**rule, 'repeat': ''}, False), ({**rule, 'deleted': 1}, False),
+                              ({**rule, 'category': 'plan'}, False), ({**rule, 'payment_date': '2026-11-22'}, False)]:
+            cases.append(self.snapshot(money_budget=[row]))
+            expected.append(('2026-10-19' if retained else '2026-10-26', '2026-11-08'))
         for group in ['calendar_events', 'calendar_invoice_plans']:
             for period in ['day', 'week']:
                 for flags, retained in [({'is_completed': 1}, False), ({'is_inactive': 1}, False),

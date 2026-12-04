@@ -6,30 +6,30 @@
 
 Monthly budget entries shared by the two views of the money overview.
 
-Импорты Python, включая локальные: `calendar_events`, `datetime`, `decimal`, `invoices`, `local_metadata`, `orders`, `time`.
+Импорты Python, включая локальные: `calendar`, `calendar_events`, `datetime`, `decimal`, `invoices`, `local_metadata`, `orders`, `time`.
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
-<a id="symbol-has_category"></a>
+<a id="symbol-budget_columns"></a>
 
-## has_category
+## budget_columns
 
 [money_budget.py](../../../money_budget.py) · `function`.
 
 ```python
-def has_category(db):
+def budget_columns(db):
 ```
 
-Проверяет, хранит ли таблица раздел каждой строки бюджета.
+Перечисляет доступные поля таблицы бюджета.
 
-Возвращает False для новой базы и для таблицы до разделения бюджета.
+Возвращает пустое множество для новой базы.
 
-Непосредственные вызовы: `any`, `db.execute`.
+Непосредственные вызовы: `db.execute`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-any((row[1] == 'category' for row in db.execute('PRAGMA table_info(money_budget)')))
+{row[1] for row in db.execute('PRAGMA table_info(money_budget)')}
 ```
 
 <a id="symbol-listed"></a>
@@ -46,12 +46,76 @@ def listed(store):
 
 Возвращает неудалённые строки с разделами по месяцу и порядку создания.
 
-Непосредственные вызовы: `store.connect`, `has_category`, `db.execute`, `schema`, `dict`.
+Непосредственные вызовы: `store.connect`, `prepare_read`, `dict`, `db.execute`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
 [dict(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id')]
+```
+
+<a id="symbol-occurrence_date"></a>
+
+## occurrence_date
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def occurrence_date(row, month):
+```
+
+Вычисляет дату регулярного платежа в запрошенном месяце.
+
+Месячный повтор сохраняет номер дня, сокращая его до последнего дня короткого месяца.
+
+Непосредственные вызовы: `row.get`, `map`, `month.split`, `min`, `int`, `monthrange`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+None
+payment_date
+f'{month}-{min(int(payment_date[8:]), monthrange(year, number)[1]):02d}'
+```
+
+<a id="symbol-prepare_read"></a>
+
+## prepare_read
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def prepare_read(db):
+```
+
+Подготавливает старую таблицу при первом чтении.
+
+Блокировка нужна только при добавлении полей или первом создании таблицы.
+
+Непосредственные вызовы: `budget_columns`, `db.execute`, `schema`.
+
+<a id="symbol-read"></a>
+
+## read
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def read(store, identity):
+```
+
+Читает актуальную строку бюджета для её редактора.
+
+Проверяет UUID и возвращает 404 для удалённой или отсутствующей строки.
+
+Непосредственные вызовы: `CalendarEvents.identity`, `store.connect`, `prepare_read`, `db.execute('SELECT * FROM money_budget WHERE id=? AND deleted=0', (identity,)).fetchone`, `db.execute`, `FileNotFoundError`, `dict`.
+
+Явные исключения: `FileNotFoundError`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+dict(row)
 ```
 
 <a id="symbol-save"></a>
@@ -68,7 +132,7 @@ def save(store, payload):
 
 Проверяет UUID, ревизию и раздел в транзакции. Допускает совпадающий повтор записи.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(month + '-01').isoformat`, `date.fromisoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `dict`.
+Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `tuple`, `dict`.
 
 Явные исключения: `ValueError`, `OrderConflict`.
 
@@ -91,6 +155,6 @@ def schema(db):
 
 Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
 
-В транзакции относит прежние строки к «Плану» без новой ревизии.
+Сохраняет прежние строки, разделы и историю, добавляя дату и повторение в транзакции.
 
-Непосредственные вызовы: `local_metadata.schema`, `db.execute`, `has_category`, `local_metadata.audit`.
+Непосредственные вызовы: `local_metadata.schema`, `db.execute`, `budget_columns`, `local_metadata.audit`.

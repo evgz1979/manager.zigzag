@@ -95,6 +95,42 @@ const HomeCalendar = (() => {
   // Проверяет отсутствие явных отметок выполнения и неактуальности свободной записи/плана.
   // Поддерживает SQLite 0/1 и JSON boolean; неизвестные значения не скрывают запись.
   const pendingRecord = (event) => ![true, 1].includes(event.is_completed) && ![true, 1].includes(event.is_inactive);
+
+  // Вычисляет дату регулярной строки в выбранном месяце по гражданскому календарю.
+  // Повтор с 29–31 числа в коротком месяце приходится на его последний день.
+  function regularPaymentDate(row, month) {
+    if (row.category !== "regular" || !row.payment_date || row.deleted) return "";
+    const first = row.payment_date.slice(0, 7);
+    if (month === first) return row.payment_date;
+    if (row.repeat !== "monthly" || month < first) return "";
+    const last = new Date(month + "-01T00:00:00Z");
+    last.setUTCMonth(last.getUTCMonth() + 1, 0);
+    const day = Math.min(Number(row.payment_date.slice(8)), last.getUTCDate());
+    return month + "-" + String(day).padStart(2, "0");
+  }
+
+  // Формирует календарные показы сохранённых регулярных строк для запрошенных месяцев.
+  // Ключ показа зависит от даты, а UUID строки используется для открытия общего редактора.
+  function regularPlans(rows, months) {
+    return rows.flatMap(row => months.flatMap(month => {
+      const date = regularPaymentDate(row, month);
+      return date ? [{ id: row.id + "@" + date, budget_id: row.id, date, period: "day", text: row.title,
+        operation: row.amount < 0 ? "outgoing" : "incoming", amount: Math.abs(row.amount) }] : [];
+    }));
+  }
+
+  // Собирает месяцы, которых касается хотя бы одна из переданных недель.
+  // Неделя на границе месяца включает оба месяца.
+  function weekMonths(weeks) {
+    return [...new Set(weeks.flatMap(week => [week.slice(0, 7), dateKey(shiftDays(new Date(week + "T00:00:00Z"), 6)).slice(0, 7)]))];
+  }
+
+  // Возвращает показы регулярных платежей непосредственно перед текущей неделей.
+  // Служит общему правилу диапазона сетки и снимка Telegram.
+  function previousRegularPlans(rows, current) {
+    const previous = dateKey(shiftDays(current, -7)), through = dateKey(current);
+    return regularPlans(rows, weekMonths([previous])).filter(plan => previous <= plan.date && plan.date < through);
+  }
   // Выбирает недели календаря с учётом событий, планов и стикеров.
   // Добавляет будущие недели для открытого размера сетки; закрытое прошлое доступно в истории.
   function calendarRange(now = new Date(), calendarOrders = [], freeEvents = [], plans = [], history = false, stickerWeeks = [], visibleCount = DEFAULT_VISIBLE_WEEKS, expandedThrough) {
@@ -132,7 +168,8 @@ const HomeCalendar = (() => {
   let scrollAnchor = { index: 0, offset: 0 };
   let layoutHidden = false;
   let showHistory = false;
-  let visibleWeekCount = DEFAULT_VISIBLE_WEEKS, expandedThrough;
+  let visibleWeekCount = DEFAULT_VISIBLE_WEEKS, expandedThrough, regularThrough;
+  let budgetRows = [], hasMonthlyPayments = false;
   // Находит элемент интерфейса по устойчивому DOM-идентификатору.
   // Обращается к DOM текущего документа или переданного контейнера.
   const get = (id) => document.getElementById(id);
@@ -206,7 +243,13 @@ const HomeCalendar = (() => {
     get("calendarTitle").textContent = sameMonth ? monthName.format(first) + " " + first.getUTCFullYear() :
       monthName.format(first) + (first.getUTCFullYear() !== last.getUTCFullYear() ? " " + first.getUTCFullYear() : "") + " — " + monthName.format(last) + " " + last.getUTCFullYear();
     get("calendarEarlier").disabled = viewport.scrollTop < 1;
-    get("calendarLater").disabled = viewport.scrollTop >= maxScroll() - 1;
+    get("calendarLater").disabled = viewport.scrollTop >= maxScroll() - 1 && !canExtendRegularCalendar();
+  }
+
+  // Проверяет, можно ли раскрыть следующие недели для ежемесячных платежей.
+  // Использует конечную гражданскую дату, чтобы не выйти за четырёхзначный год.
+  function canExtendRegularCalendar() {
+    return hasMonthlyPayments && range?.weeks.at(-1) < "9999-11-29";
   }
 
   // Показывает заданную неделю или ближайшую следующую сохранившуюся неделю.
@@ -518,11 +561,11 @@ const HomeCalendar = (() => {
     }
   }
 
-  // Строит приходы и расходы календаря с сохранёнными отметками.
-  // Обращается к DOM текущего документа или переданного контейнера.
-  function renderInvoicePlans() {
+  // Строит приходы, расходы и датированные регулярные платежи в сетке.
+  // Регулярная запись открывает редактор расписания по UUID исходной строки.
+  function renderInvoicePlans(occurrences) {
     const byDate = new Map();
-    for (const plan of invoicePlans) {
+    for (const plan of [...invoicePlans, ...occurrences]) {
       const key = plan.is_carryover === true && ['incoming', 'outgoing'].includes(plan.operation) ?
         'carryover:' + dateKey(monday(new Date(plan.date + 'T00:00:00Z'))) : (plan.period || 'day') + ':' + plan.date;
       if (!byDate.has(key)) byDate.set(key, []);
@@ -554,7 +597,7 @@ const HomeCalendar = (() => {
         link.classList.toggle("calendar-inactive", plan.is_inactive === true);
         link.classList.toggle("calendar-completed", plan.is_completed === true);
         link.classList.toggle("calendar-notified", payment && plan.is_notified === true);
-        link.setAttribute("aria-haspopup", "menu");
+        link.setAttribute("aria-haspopup", plan.budget_id ? "dialog" : "menu");
         const signedAmount = payment ? (operation === 'incoming' ? '+' : '−') + amount : '';
         const value = document.createElement('span'), caption = document.createElement('span');
         value.className = 'calendar-plan-amount'; value.textContent = payment ? signedAmount : '+ ****';
@@ -567,10 +610,11 @@ const HomeCalendar = (() => {
         if (plan.path) {
           link.href = '?path=' + encodeURIComponent(plan.path);
           link.dataset.calendarOrder = plan.path;
-        } else link.dataset.calendarPlanEdit = plan.id;
+        } else if (plan.budget_id) link.dataset.calendarBudget = plan.budget_id;
+        else link.dataset.calendarPlanEdit = plan.id;
         const start = new Date(plan.date + 'T00:00:00Z');
         const periodLabel = plan.period === 'week' ? 'Неделя: ' + fullDate.format(start) + ' — ' + fullDate.format(shiftDays(start, 6)) : fullDate.format(start);
-        const description = [plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join(' · ');
+        const description = [plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', plan.budget_id ? 'Регулярный платёж' : label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join(' · ');
         link.setAttribute('aria-label', description);
         link.title = plan.path ? description : plan.text || '';
         const target = operation === 'outgoing' ? targets.outgoing : targets.incoming, next = before.get(target);
@@ -663,8 +707,8 @@ const HomeCalendar = (() => {
   }
 
   // Показывает компонент по полученным данным и текущему состоянию в модуле календарной сетки.
-  // Восстанавливает сохранённый размер при первом показе сетки с разделителем.
-  function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date()) {
+  // Восстанавливает размер и рассчитывает регулярные показы только для построенных недель.
+  function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date(), nextBudgetRows) {
     if (!initialized && get("calendarResize")) {
       visibleWeekCount = readVisibleWeekCount();
       get("calendarViewport").classList.toggle("is-expanded", visibleWeekCount > DEFAULT_VISIBLE_WEEKS);
@@ -672,8 +716,14 @@ const HomeCalendar = (() => {
     if (Array.isArray(nextOrders)) orders = nextOrders.filter(order => !order.work_supplier);
     if (Array.isArray(nextEvents)) events = nextEvents;
     if (Array.isArray(nextInvoicePlans)) invoicePlans = nextInvoicePlans;
+    if (Array.isArray(nextBudgetRows)) budgetRows = nextBudgetRows.filter(row => row.category === "regular" && row.payment_date && !row.deleted);
+    hasMonthlyPayments = budgetRows.some(row => row.repeat === "monthly");
+    const current = monday(moscowDate(now)), currentKey = dateKey(current);
+    const anchors = budgetRows.filter(row => row.repeat !== "monthly" || showHistory || row.payment_date >= currentKey)
+      .flatMap(row => regularPlans([row], [row.payment_date.slice(0, 7)]));
+    const horizon = [expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort().at(-1);
     const stickers = typeof CalendarStickers === "undefined" ? null : CalendarStickers;
-    const nextRange = calendarRange(now, orders, events, invoicePlans, showHistory, stickers?.weeks(), visibleWeekCount, expandedThrough);
+    const nextRange = calendarRange(now, orders, events, [...invoicePlans, ...anchors, ...previousRegularPlans(budgetRows, current)], showHistory, stickers?.weeks(), visibleWeekCount, horizon);
     if (builtFor !== dateKey(nextRange.today) || !range || range.weeks.join() !== nextRange.weeks.join()) {
       const viewport = get("calendarViewport"), index = weekIndex(viewport.scrollTop);
       const visibleWeek = range ? new Date(range.weeks[index] + "T00:00:00Z") : nextRange.today;
@@ -754,14 +804,21 @@ const HomeCalendar = (() => {
     } else updateHeading();
     renderWeekOrders();
     renderFreeEvents();
-    renderInvoicePlans();
+    renderInvoicePlans(regularPlans(budgetRows, weekMonths(range.weeks)));
     stickers?.render();
     if (initialized) return;
     initialized = true;
     const viewport = get("calendarViewport");
     get("calendarToday").addEventListener("click", () => { show(); scrollToWeek(range.today); });
     get("calendarEarlier").addEventListener("click", () => { scrollToIndex(weekIndex(viewport.scrollTop) - 1); });
-    get("calendarLater").addEventListener("click", () => { scrollToIndex(weekIndex(viewport.scrollTop) + 1); });
+    get("calendarLater").addEventListener("click", () => {
+      const index = weekIndex(viewport.scrollTop);
+      if (index >= maxWeekIndex() && canExtendRegularCalendar()) {
+        regularThrough = dateKey(shiftDays(range.through, 22));
+        show();
+      }
+      scrollToIndex(index + 1);
+    });
     const handle = get("calendarResize");
     if (handle) bindResizeHandle(handle);
     const history = get("calendarHistory");
@@ -783,11 +840,12 @@ const HomeCalendar = (() => {
     observer.observe(viewport);
   }
   // Выбирает две или три недели снимка независимо от просмотра истории.
-  // Предыдущую неделю удерживает только видимое актуальное невыполненное событие.
-  function snapshotRange(now = new Date(), calendarOrders = orders, freeEvents = events, plans = invoicePlans) {
+  // Предыдущую неделю удерживает актуальное невыполненное событие или регулярный платёж.
+  function snapshotRange(now = new Date(), calendarOrders = orders, freeEvents = events, plans = invoicePlans, rules = budgetRows) {
     const today = moscowDate(now), current = monday(today), previous = dateKey(shiftDays(current, -7));
     const hasPrevious = calendarOrders.some(order => !order.work_supplier && order.calendar_compact !== true && visibleOrderWeeks(order, today).includes(previous)) ||
-      [...freeEvents, ...plans].some(event => !event.deleted && pendingRecord(event) && event.date >= previous && event.date < dateKey(current));
+      [...freeEvents, ...plans].some(event => !event.deleted && pendingRecord(event) && event.date >= previous && event.date < dateKey(current)) ||
+      previousRegularPlans(rules, current).length > 0;
     const start = hasPrevious ? shiftDays(current, -7) : current, end = shiftDays(current, 13);
     return { start, end, count: hasPrevious ? 3 : 2 };
   }
@@ -818,5 +876,5 @@ const HomeCalendar = (() => {
     for (const element of snapshot.querySelectorAll("[id]")) element.removeAttribute("id");
     return { element: snapshot, start: dateKey(start), through: dateKey(end) };
   }
-  return { show, calendarRange, createSnapshot, snapshotRange, updateOrderEvent };
+  return { show, calendarRange, createSnapshot, snapshotRange, updateOrderEvent, regularPaymentDate };
 })();

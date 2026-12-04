@@ -1,5 +1,6 @@
 """Monthly budget entries shared by the two views of the money overview."""
 import time
+from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 
@@ -9,37 +10,77 @@ from invoices import decimal
 from orders import OrderConflict
 
 
-# Проверяет, хранит ли таблица раздел каждой строки бюджета.
-# Возвращает False для новой базы и для таблицы до разделения бюджета.
-def has_category(db):
-    return any(row[1] == "category" for row in db.execute("PRAGMA table_info(money_budget)"))
+# Перечисляет доступные поля таблицы бюджета.
+# Возвращает пустое множество для новой базы.
+def budget_columns(db):
+    return {row[1] for row in db.execute("PRAGMA table_info(money_budget)")}
 
 
 # Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
-# В транзакции относит прежние строки к «Плану» без новой ревизии.
+# Сохраняет прежние строки, разделы и историю, добавляя дату и повторение в транзакции.
 def schema(db):
     local_metadata.schema(db)
     db.execute("""CREATE TABLE IF NOT EXISTS money_budget (
         id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
         title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         created REAL NOT NULL, updated REAL NOT NULL,
-        category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')))""")
-    if not has_category(db):
+        category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
+        payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')))""")
+    columns = budget_columns(db)
+    if "category" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular'))")
+    if "payment_date" not in columns:
+        db.execute("ALTER TABLE money_budget ADD COLUMN payment_date TEXT NOT NULL DEFAULT ''")
+    if "repeat" not in columns:
+        db.execute("ALTER TABLE money_budget ADD COLUMN repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly'))")
+    if not {"category", "payment_date", "repeat"} <= columns:
         for event in ("UPDATE", "DELETE"):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_money_budget_" + event)
     local_metadata.audit(db, "money_budget")
+
+
+# Подготавливает старую таблицу при первом чтении.
+# Блокировка нужна только при добавлении полей или первом создании таблицы.
+def prepare_read(db):
+    if not {"category", "payment_date", "repeat"} <= budget_columns(db):
+        db.execute("BEGIN IMMEDIATE")
+        schema(db)
 
 
 # Читает строки бюджета для финансовой сводки.
 # Возвращает неудалённые строки с разделами по месяцу и порядку создания.
 def listed(store):
     with store.connect() as db:
-        if not has_category(db):
-            db.execute("BEGIN IMMEDIATE")
-            schema(db)
+        prepare_read(db)
         return [dict(row) for row in db.execute(
             "SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id")]
+
+
+# Читает актуальную строку бюджета для её редактора.
+# Проверяет UUID и возвращает 404 для удалённой или отсутствующей строки.
+def read(store, identity):
+    CalendarEvents.identity({"id": identity, "revision": 0})
+    with store.connect() as db:
+        prepare_read(db)
+        row = db.execute("SELECT * FROM money_budget WHERE id=? AND deleted=0", (identity,)).fetchone()
+        if row is None:
+            raise FileNotFoundError("Строка бюджета больше недоступна")
+        return dict(row)
+
+
+# Вычисляет дату регулярного платежа в запрошенном месяце.
+# Месячный повтор сохраняет номер дня, сокращая его до последнего дня короткого месяца.
+def occurrence_date(row, month):
+    payment_date = row.get("payment_date")
+    if row.get("category") != "regular" or not payment_date:
+        return None
+    first = payment_date[:7]
+    if month == first:
+        return payment_date
+    if row.get("repeat") != "monthly" or month < first:
+        return None
+    year, number = map(int, month.split("-"))
+    return f"{month}-{min(int(payment_date[8:]), monthrange(year, number)[1]):02d}"
 
 
 # Создаёт, редактирует или удаляет строку бюджета месяца.
@@ -53,6 +94,15 @@ def save(store, payload):
     category = payload.get("category")
     if "category" in payload and category not in ("plan", "regular"):
         raise ValueError("Выбери раздел «План» или «Регулярные»")
+    payment_date, repeat = (payload.get(key) for key in ("payment_date", "repeat"))
+    if "payment_date" in payload and payment_date != "":
+        try:
+            if not isinstance(payment_date, str) or date.fromisoformat(payment_date).isoformat() != payment_date:
+                raise ValueError()
+        except ValueError:
+            raise ValueError("Укажи дату регулярного платежа") from None
+    if "repeat" in payload and repeat not in ("", "monthly"):
+        raise ValueError("Выбери повторение регулярного платежа")
     try:
         if not isinstance(month, str) or date.fromisoformat(month + "-01").isoformat()[:7] != month:
             raise ValueError()
@@ -67,28 +117,38 @@ def save(store, payload):
         value = value.replace("−", "-")
     maximum = Decimal("999999999.99")
     amount = int(decimal(value, "Сумма", 2, maximum, minimum=-maximum) * 100)
-    fields = (title.strip(), amount, int(deleted))
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         schema(db)
         row = db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone()
         stamp = time.time()
+        if row is not None and category is not None and row["category"] != category:
+            raise OrderConflict("Строка бюджета относится к другому разделу")
+        category = row["category"] if row is not None else category or "plan"
+        scheduled = payment_date if payment_date is not None else row["payment_date"] if row is not None else ""
+        interval = repeat if repeat is not None else row["repeat"] if row is not None else ""
+        if category == "plan" and (scheduled or interval):
+            raise ValueError("Дата платежа и повторение доступны в разделе «Регулярные»")
+        if interval and not scheduled:
+            raise ValueError("Для повторения укажи дату первого платежа")
+        if scheduled and scheduled[:7] != month:
+            raise ValueError("Месяц должен совпадать с датой платежа")
+        fields = (month, title.strip(), amount, int(deleted), scheduled, interval)
         if row is None:
             if revision != 0 or deleted:
                 raise OrderConflict("Строка бюджета больше недоступна")
-            db.execute("INSERT INTO money_budget (id,revision,month,title,amount,deleted,created,updated,category) VALUES (?,1,?,?,?,?,?,?,?)",
-                       (identity, month, *fields, stamp, stamp, category or "plan"))
+            db.execute("""INSERT INTO money_budget (id,revision,month,title,amount,deleted,payment_date,repeat,created,updated,category)
+                       VALUES (?,1,?,?,?,?,?,?,?,?,?)""", (identity, *fields, stamp, stamp, category))
         else:
-            if row["month"] != month:
+            if row["month"] != month and (category != "regular" or payment_date is None or deleted):
                 raise OrderConflict("Строка бюджета относится к другому месяцу")
-            if category is not None and row["category"] != category:
-                raise OrderConflict("Строка бюджета относится к другому разделу")
+            previous = tuple(row[key] for key in ("month", "title", "amount", "deleted", "payment_date", "repeat"))
             if deleted:
-                fields = (row["title"], row["amount"], 1)
-            if (row["title"], row["amount"], row["deleted"]) == fields and revision in (row["revision"], row["revision"] - 1):
+                fields = (*previous[:3], 1, *previous[4:])
+            if previous == fields and revision in (row["revision"], row["revision"] - 1):
                 return dict(row)
             if row["deleted"] or revision != row["revision"]:
                 raise OrderConflict("Строка бюджета изменилась в другом окне. Открой её заново.")
-            db.execute("UPDATE money_budget SET title=?,amount=?,deleted=?,updated=?,revision=revision+1 WHERE id=?",
+            db.execute("UPDATE money_budget SET month=?,title=?,amount=?,deleted=?,payment_date=?,repeat=?,updated=?,revision=revision+1 WHERE id=?",
                        (*fields, stamp, identity))
         return dict(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())

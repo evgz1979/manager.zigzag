@@ -6,7 +6,7 @@
 
 The same calendar period and renderer for browser delivery and bot commands.
 
-Импорты Python, включая локальные: `datetime`, `json`, `native_renderers`, `pathlib`, `subprocess`, `telegram_calendar`.
+Импорты Python, включая локальные: `datetime`, `json`, `money_budget`, `native_renderers`, `pathlib`, `subprocess`, `telegram_calendar`.
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
@@ -69,7 +69,7 @@ def period(snapshot, now=None):
 
 Предыдущую неделю удерживают только видимые актуальные невыполненные события сетки.
 
-Непосредственные вызовы: `current_week`, `(current - timedelta(days=7)).isoformat`, `timedelta`, `current.isoformat`, `snapshot.get`, `order.get`, `any`, `(order.get('calendar_completed') or {}).get`, `(order.get('calendar_inactive') or {}).get`, `order_visible`, `(current + timedelta(days=13)).isoformat`, `item.get`.
+Непосредственные вызовы: `current_week`, `(current - timedelta(days=7)).isoformat`, `timedelta`, `current.isoformat`, `snapshot.get`, `order.get`, `any`, `(order.get('calendar_completed') or {}).get`, `(order.get('calendar_inactive') or {}).get`, `order_visible`, `(current + timedelta(days=13)).isoformat`, `item.get`, `(current - timedelta(days=1)).isoformat`, `money_budget.occurrence_date`, `row.get`.
 
 Выражения возврата (ветки читаются в исходнике):
 

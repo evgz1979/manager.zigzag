@@ -1834,6 +1834,8 @@ class ManagerHandler(BaseHTTPRequestHandler):
             elif parsed.path == "/api/invoice":
                 item = invoice_store().get(relative, query.get("id", [""])[0])
                 self.send_json(reconciliations.Reconciliations(order_store()).with_links([item])[0], head=head)
+            elif parsed.path == "/api/money-budget":
+                self.send_json(money_budget.read(order_store(), query.get("id", [""])[0]), head=head)
             elif parsed.path == '/api/invoice-document':
                 body, name, mime = invoice_documents.content(invoice_store(), relative, query.get('id', [''])[0], query.get('document_id', [''])[0])
                 self.send_invoice_document(body, name, mime, head=head, download=mime == 'application/octet-stream' or query.get('download', [''])[0] == '1')

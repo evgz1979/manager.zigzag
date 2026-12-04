@@ -50,6 +50,34 @@ function budgetColumn(month, { category, label: heading, rows })
 
 Непосредственные вызовы: `rows.map`, `escape`, `monthName.format`, `shift`, `[["+", "+", "положительную"], ["-", "−", "отрицательную"]].map`, `controls.join`, `items.join`.
 
+<a id="symbol-budgetItemKey"></a>
+
+## budgetItemKey
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function budgetItemKey(month, identity)
+```
+
+Возвращает отдельный ключ строки для каждого её показа.
+
+Ежемесячный платёж может одновременно находиться в нескольких колонках месяцев.
+
+<a id="symbol-budgetRecords"></a>
+
+## budgetRecords
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function budgetRecords()
+```
+
+Передаёт календарю последние прочитанные строки денежной сводки.
+
+В расписание попадут только датированные строки «Регулярные».
+
 <a id="symbol-budgetSections"></a>
 
 ## budgetSections
@@ -62,7 +90,7 @@ function budgetSections(month)
 
 Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
 
-Категория отсутствует у прежних записей, которые относятся к «Плану».
+Датированные регулярные строки используют то же расписание, что календарь.
 
 Непосредственные вызовы: `Object.entries(BUDGET_LABELS).map`, `Object.entries`.
 
@@ -182,24 +210,6 @@ function netTotalRow(label, amount)
 
 Непосредственные вызовы: `amountSignClass`, `money.format`, `Math.abs`.
 
-<a id="symbol-openBudgetEditor"></a>
-
-## openBudgetEditor
-
-[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
-
-```javascript
-function openBudgetEditor({ month, category = "plan", row = null, negative = false })
-```
-
-Открывает редактор строки выбранного месяца и раздела бюджета.
-
-Для новой отрицательной строки ставит минус, а черновой ввод переживает обновление таблицы.
-
-Непосредственные вызовы: `budgetAddKey`, `freeCalendarIdentity`, `document.getElementById`, `monthName.format`, `shift`, `(row.amount / 100).toFixed(2).replace`, `(row.amount / 100).toFixed`, `updateBudgetSign`, `document.getElementById("moneyBudgetDialog").showModal`, `document.getElementById("moneyBudgetName").focus`.
-
-Прямые присваивания полям/свойствам: `document.getElementById("moneyBudgetTitle").textContent`, `document.getElementById("moneyBudgetMonth").textContent`, `document.getElementById("moneyBudgetName").value`, `amount.value`, `document.getElementById("moneyBudgetState").textContent`, `document.getElementById("moneyBudgetDelete").hidden`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
-
 <a id="symbol-render"></a>
 
 ## render
@@ -228,28 +238,11 @@ function render()
         '<p class="money-total money-total-outgoing"><span>Расходы</span><strong>' + money.format(month.expense / 100) + '</strong></p>' +
         sections.map(({ label, total }) => '<p class="money-total money-total-budget"><span>' + label + '</span><strong class="' +
           amountSignClass(total) + '">' + money.format(total / 100) + '</strong></p>').join("") + '</div>' +
-        netTotalRow("ИТОГО без плана", netWithoutPlan) + netTotalRow("ИТОГО с планом", netWithoutPlan + plan.total) + '</footer></section>';
+        '<div class="money-net-totals">' + netTotalRow("ИТОГО без плана", netWithoutPlan) +
+        netTotalRow("ИТОГО с планом", netWithoutPlan + plan.total) + '</div></footer></section>';
     }).join`, `data.map`, `document.activeElement?.closest`, `document.querySelector`, `focusItem`.
 
 Прямые присваивания полям/свойствам: `container.innerHTML`, `viewport.scrollLeft`, `pane.scrollTop`.
-
-<a id="symbol-saveBudget"></a>
-
-## saveBudget
-
-[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
-
-```javascript
-async function saveBudget(deleted = false)
-```
-
-Сохраняет или удаляет строку бюджета с версией открытого редактора.
-
-Подменяет строку ответом сервера, а при конфликте сохраняет ввод и перечитывает сводку.
-
-Непосредственные вызовы: `confirm`, `document.getElementById`, `dialog.querySelectorAll`, `String`, `controls.forEach`, `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `budgetAddKey`, `render`, `dialog.close`, `loadOrders().catch`, `loadOrders`.
-
-Прямые присваивания полям/свойствам: `edit.saving`, `status.textContent`, `budgetRows[index]`, `edit.focus`, `document.getElementById("moneyBudgetSave").disabled`, `document.getElementById("moneyBudgetDelete").disabled`.
 
 <a id="symbol-setExpanded"></a>
 
@@ -299,7 +292,7 @@ function show(records, { anchor, collapsible, loaded = false, error = "" })
 
 Без элемента сводка скрыта, а на главной используется сохранённое в открытой странице раскрытие.
 
-Непосредственные вызовы: `document.getElementById`, `anchor.before`, `document.getElementById("moneyContent").setAttribute`, `String`, `toggle.addEventListener`, `document.getElementById(id).addEventListener`, `panel.addEventListener`, `amount.addEventListener`, `document.getElementById("moneyBudgetSign").addEventListener`, `document.getElementById("moneyBudgetForm").addEventListener`, `document.getElementById("moneyBudgetDelete").addEventListener`, `document.getElementById("moneyBudgetCancel").addEventListener`, `budgetDialog.addEventListener`, `setExpanded`.
+Непосредственные вызовы: `document.getElementById`, `anchor.before`, `document.getElementById("moneyContent").setAttribute`, `String`, `toggle.addEventListener`, `document.getElementById(id).addEventListener`, `panel.addEventListener`, `setExpanded`.
 
 Прямые присваивания полям/свойствам: `panel.hidden`, `toggle.hidden`, `document.getElementById("moneyFixedTitle").hidden`, `document.getElementById("moneyScroll").hidden`, `document.getElementById("moneyState").textContent`.
 
@@ -319,21 +312,23 @@ function updateBudget(records, generation)
 
 Непосредственные вызовы: `Array.isArray`.
 
-<a id="symbol-updateBudgetSign"></a>
+<a id="symbol-writeBudget"></a>
 
-## updateBudgetSign
+## writeBudget
 
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function updateBudgetSign(input)
+async function writeBudget(payload)
 ```
 
-Обновляет состояние переключателя знака по введённой сумме бюджета.
+Записывает строку из общего редактора платежей и обновляет её представление.
 
-Учитывает обычный дефис и типографский минус в начале поля.
+Отбрасывает ответы опроса, запрошенные до окончания записи.
 
-Непосредственные вызовы: `document.getElementById("moneyBudgetSign").setAttribute`, `document.getElementById`, `String`, `/^\s*[-−]/.test`.
+Непосредственные вызовы: `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `document.getElementById`, `render`.
+
+Прямые присваивания полям/свойствам: `budgetRows[index]`.
 
 <a id="symbol-writeVersion"></a>
 

@@ -310,11 +310,24 @@ ALTER TABLE money_budget ADD COLUMN category TEXT NOT NULL DEFAULT 'plan' CHECK 
 [schema](python/money_budget.md#symbol-schema)
 
 ```sql
+ALTER TABLE money_budget ADD COLUMN payment_date TEXT NOT NULL DEFAULT ''
+```
+
+[schema](python/money_budget.md#symbol-schema)
+
+```sql
+ALTER TABLE money_budget ADD COLUMN repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly'))
+```
+
+[schema](python/money_budget.md#symbol-schema)
+
+```sql
 CREATE TABLE IF NOT EXISTS money_budget (
         id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
         title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         created REAL NOT NULL, updated REAL NOT NULL,
-        category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')))
+        category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
+        payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')))
 ```
 
 ## object_years.py

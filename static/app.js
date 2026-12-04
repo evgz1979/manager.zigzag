@@ -3866,7 +3866,7 @@ function renderMoneyOverview() {
 // Обновляет календарь из текущей SQLite-сводки главной.
 // Передаёт обычные заказы; расписание поставщиков обновляется в левой колонке.
 function renderHomeCalendar() {
-  HomeCalendar.show([...state.orders].sort((a, b) => compareOrders(a, b, "title", 1)), state.calendarEvents, state.calendarInvoicePlans);
+  HomeCalendar.show([...state.orders].sort((a, b) => compareOrders(a, b, "title", 1)), state.calendarEvents, state.calendarInvoicePlans, undefined, MoneyOverview.budgetRecords());
   renderCalendarTodoPreview();
 }
 
@@ -4127,6 +4127,11 @@ function freeCalendarIdentity() {
 // Поставщикам в левой колонке показывает только «Смотри ту-ду», сетке — действия для её вида записи.
 function openCalendarEventMenu(slot, x, y, trigger = slot) {
   closeCalendarTodoPreview();
+  if (slot.dataset.calendarBudget) {
+    closeCalendarEventMenu(false);
+    document.dispatchEvent(new CustomEvent('manager-plan-payment', { detail: { budgetId: slot.dataset.calendarBudget } }));
+    return;
+  }
   const free = slot.dataset.calendarFree, plan = slot.dataset.invoicePlan, date = slot.dataset.calendarDate;
   const sidebar = slot.closest("#sidebar");
   const order = plan ? state.calendarInvoicePlans.find((event) => event.id === plan) : free ? state.calendarEvents.find((event) => event.id === free) : calendarSlotOrder(slot);
@@ -5454,6 +5459,11 @@ for (const surface of [$("calendarWeeks"), $("supplierSchedule")]) {
     const plan = event.target.closest('[data-calendar-plan-edit]');
     if (plan) {
       document.dispatchEvent(new CustomEvent('manager-plan-payment', { detail: { id: plan.dataset.calendarPlanEdit } }));
+      return;
+    }
+    const budget = event.target.closest('[data-calendar-budget]');
+    if (budget) {
+      document.dispatchEvent(new CustomEvent('manager-plan-payment', { detail: { budgetId: budget.dataset.calendarBudget } }));
       return;
     }
     const slot = event.target.closest("[data-calendar-event]");

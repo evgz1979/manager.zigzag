@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 
+import money_budget
 import native_renderers
 from telegram_calendar import current_week, validate_image, TelegramError
 
@@ -48,6 +49,9 @@ def period(snapshot, now=None):
     has_previous = any(not item.get('deleted') and previous <= item['date'] < current_key
                        and item.get('is_completed') not in (True, 1)
                        and item.get('is_inactive') not in (True, 1) for item in records)
+    months = {previous[:7], (current - timedelta(days=1)).isoformat()[:7]}
+    has_previous |= any(previous <= (money_budget.occurrence_date(row, month) or '') < current_key
+                        for row in snapshot.get('money_budget', []) if not row.get('deleted') for month in months)
     return (previous if has_previous else current_key), (current + timedelta(days=13)).isoformat()
 
 
@@ -82,7 +86,7 @@ async function makeCalendar() {{
     const data = delivery.snapshot;
     ClientBadge.replace(data.client_colors);
     const orders = [...data.orders].sort((a,b) => OrderSorting.compare(a,b,'title',1));
-    HomeCalendar.show(orders, data.calendar_events || [], data.calendar_invoice_plans || [], new Date(delivery.now));
+    HomeCalendar.show(orders, data.calendar_events || [], data.calendar_invoice_plans || [], new Date(delivery.now), data.money_budget || []);
     const result = await CalendarSnapshot.capture(new Date(delivery.now));
     if (result.start !== delivery.start || result.through !== delivery.through) throw new Error('period');
     const image = await new Promise((resolve,reject) => {{ const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = reject; reader.readAsDataURL(result.image); }});

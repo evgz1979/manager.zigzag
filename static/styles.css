@@ -277,8 +277,8 @@ h1, h2, h3, p { margin: 0; }
 .money-scroll { overflow-x: auto; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 9px; }
 .money-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(780px, 1fr); }
 .money-month { display: flex; flex-direction: column; min-width: 0; }
-.money-month + .money-month { border-left: 1px solid var(--line); }
-.money-month h3 { padding: 11px 14px; background: light-dark(#f7f8f5, #1d2421); font-size: 14px; font-weight: 600; text-transform: capitalize; border-bottom: 1px solid var(--line); }
+.money-month + .money-month { border-left: 1px solid light-dark(#cbd6d0, #53635b); }
+.money-month h3 { padding: 11px 14px; background: light-dark(#f7f8f5, #1d2421); font-size: 12px; font-weight: 600; text-transform: capitalize; border-bottom: 1px solid var(--line); }
 .money-month-columns, .money-total-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, .86fr)); }
 .money-month-columns { flex: 1; }
 .money-direction { min-width: 0; padding: 8px 7px; }
@@ -297,21 +297,20 @@ h1, h2, h3, p { margin: 0; }
 .money-budget h4 { color: var(--accent); }
 .money-total-budget strong { color: var(--text); }
 .money-budget-item { grid-template-columns: minmax(0, 1fr) max-content; }
+.money-dated-budget-item { grid-template-columns: 34px minmax(0, 1fr) max-content; }
 .money-budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; }
 .money-budget-heading h4 { margin-bottom: 0; }
 .money-budget-actions { display: flex; flex-shrink: 0; gap: 2px; }
 .money-budget-actions button { width: 22px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--success); font-weight: 700; line-height: 16px; }
 .money-budget-actions [data-money-budget-sign="-"] { color: var(--danger); }
-.money-budget-month { color: var(--muted); font-size: 12px; }
-.money-budget-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; }
-.money-budget-amount button { min-height: 42px; }
-.money-budget-amount button[aria-pressed="true"] { color: var(--danger); background: var(--danger-soft); }
 .money-empty { padding: 3px; color: light-dark(#98a09d, #a5b3ac); font-size: 11px; }
 .money-totals { border-top: 1px solid var(--line); font-size: 11px; }
 .money-total { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px; color: var(--muted); }
 .money-total + .money-total { border-left: 1px solid var(--line); }
 .money-total strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.money-net-total { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.money-net-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.money-net-total { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; color: var(--muted); font-size: 11px; }
+.money-net-total + .money-net-total { border-left: 1px solid var(--line); }
 .money-net-total strong { font-variant-numeric: tabular-nums; color: var(--text); }
 .money-hint { margin-top: 9px; }
 .content-topbar { display: flex; justify-content: space-between; align-items: center; min-height: 64px; padding: 14px 0; gap: 16px; border-bottom: 1px solid var(--line); }
@@ -1240,6 +1239,9 @@ html.is-dragging-yearly-plan, html.is-dragging-yearly-plan * { -webkit-user-sele
 #moveObjectCounts { font-size: 12px; color: var(--muted); }
 .object-move-progress-button { position: fixed; right: 16px; bottom: 16px; z-index: 20; box-shadow: 0 2px 12px light-dark(#1d333625, #0004); }
 #planInvoiceDialog select { width: 100%; min-width: 0; padding: 10px; color: var(--text); }
+#planInvoiceDialog { max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
+#planInvoiceForm { gap: 10px; }
+#planInvoiceTitle { margin-bottom: 0; }
 #calendarTelegramSettings select { width: 100%; min-width: 0; padding: 10px; color: var(--text); }
 #calendarTelegramSettings { max-height: 90dvh; overflow: auto; }
 #planInvoiceSource { margin: 0; overflow-wrap: anywhere; }

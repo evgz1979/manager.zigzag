@@ -418,6 +418,22 @@ self.send_json(reconciliations.Reconciliations(order_store()).with_links([item])
 
 Вызовы ветки: `invoice_store().get`, `invoice_store`, `reconciliations.Reconciliations(order_store()).with_links`, `reconciliations.Reconciliations`, `order_store`.
 
+## GET / HEAD /api/money-budget
+
+[ManagerHandler.handle_get](python/server.md#symbol-ManagerHandler.handle_get).
+
+Условие: `parsed.path == '/api/money-budget'`.
+
+Ключи query, читаемые в ветке: `id`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json(money_budget.read(order_store(), query.get('id', [''])[0]), head=head)
+```
+
+Вызовы ветки: `money_budget.read`, `order_store`.
+
 ## GET / HEAD /api/invoice-document
 
 [ManagerHandler.handle_get](python/server.md#symbol-ManagerHandler.handle_get).

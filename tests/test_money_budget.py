@@ -3,6 +3,7 @@ import unittest
 import uuid
 
 import local_metadata
+import money_budget
 import test_server as fixtures
 
 
@@ -100,6 +101,41 @@ class MoneyBudgetTests(unittest.TestCase):
                         {'amount': '--1'}, {'amount': '-1 000 000 000'}, {'amount': '-1,001'},
                         {'amount': '1,001'}, {'amount': 'NaN'}, {'amount': 100},
                         {'deleted': 0}, {'revision': True}, {'category': 'other'}, {'category': None}):
+            with self.subTest(changes=changes):
+                self.assertEqual(self.post(identity, **changes)[0], 400)
+        self.assertEqual(self.overview()['money_budget'], [])
+
+    def test_dated_regular_payment_has_one_identity_and_a_monthly_schedule(self):
+        identity = str(uuid.uuid4())
+        fields = {'category': 'regular', 'month': '2027-01', 'payment_date': '2027-01-31', 'repeat': 'monthly'}
+        status, _, body = self.post(identity, **fields)
+        self.assertEqual(status, 200, body)
+        saved = json.loads(body)
+        self.assertEqual(self.overview()['money_budget'], [saved])
+        self.assertEqual(json.loads(self.http('/api/money-budget?id=' + identity)[2]), saved)
+        self.assertEqual([money_budget.occurrence_date(saved, month) for month in
+                          ('2026-12', '2027-01', '2027-02', '2027-03', '2028-02')],
+                         [None, '2027-01-31', '2027-02-28', '2027-03-31', '2028-02-29'])
+        self.assertIsNone(money_budget.occurrence_date({**saved, 'repeat': ''}, '2027-02'))
+        self.assertIsNone(money_budget.occurrence_date({**saved, 'category': 'plan'}, '2027-01'))
+        self.assertEqual(self.overview()['calendar_invoice_plans'], [])
+        moved = {**fields, 'revision': 1, 'month': '2027-02', 'payment_date': '2027-02-05'}
+        status, _, body = self.post(identity, **moved)
+        self.assertEqual(status, 200, body)
+        revised = json.loads(body)
+        self.assertEqual((revised['id'], revised['month'], revised['revision']), (identity, '2027-02', 2))
+        self.assertEqual(json.loads(self.post(identity, **moved)[2]), revised)
+        self.assertEqual(self.post(identity, revision=2, month='2027-02', deleted=True)[0], 200)
+        self.assertEqual(self.http('/api/money-budget?id=' + identity)[0], 404)
+        self.assertEqual(self.overview()['money_budget'], [])
+
+    def test_payment_schedule_validation(self):
+        identity = str(uuid.uuid4())
+        for changes in ({'repeat': 'monthly'}, {'payment_date': '2026-12-01'},
+                        {'category': 'regular', 'repeat': 'monthly'},
+                        {'category': 'regular', 'payment_date': '2026-11-30'},
+                        {'category': 'regular', 'payment_date': '2026-12-32'},
+                        {'category': 'regular', 'repeat': 'weekly'}):
             with self.subTest(changes=changes):
                 self.assertEqual(self.post(identity, **changes)[0], 400)
         self.assertEqual(self.overview()['money_budget'], [])

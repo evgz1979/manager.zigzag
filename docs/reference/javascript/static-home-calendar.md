@@ -70,6 +70,22 @@ const include = (key, period = "day") =>
 
 Непосредственные вызовы: `/^\d{4}-\d{2}-\d{2}$/.test`, `Date`, `Number.isFinite`, `date.getTime`, `dateKey`, `date.getUTCDay`, `monday`, `shiftDays`, `past.add`.
 
+<a id="symbol-canExtendRegularCalendar"></a>
+
+## canExtendRegularCalendar
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function canExtendRegularCalendar()
+```
+
+Проверяет, можно ли раскрыть следующие недели для ежемесячных платежей.
+
+Использует конечную гражданскую дату, чтобы не выйти за четырёхзначный год.
+
+Непосредственные вызовы: `range?.weeks.at`.
+
 <a id="symbol-carryoverHeader"></a>
 
 ## carryoverHeader
@@ -302,6 +318,22 @@ function planHeader(date, label, period = 'day')
 
 Прямые присваивания полям/свойствам: `controls.className`, `button.type`, `button.textContent`, `button.dataset.calendarPaymentAdd`, `button.dataset.calendarDate`, `button.dataset.calendarPeriod`, `button.disabled`, `plans.className`, `plans.dataset.date`, `plans.dataset.period`, `payments.className`, `column.className`, `column.dataset.planColumn`, `rail.className`.
 
+<a id="symbol-previousRegularPlans"></a>
+
+## previousRegularPlans
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function previousRegularPlans(rows, current)
+```
+
+Возвращает показы регулярных платежей непосредственно перед текущей неделей.
+
+Служит общему правилу диапазона сетки и снимка Telegram.
+
+Непосредственные вызовы: `dateKey`, `shiftDays`, `regularPlans(rows, weekMonths([previous])).filter`, `regularPlans`, `weekMonths`.
+
 <a id="symbol-readVisibleWeekCount"></a>
 
 ## readVisibleWeekCount
@@ -317,6 +349,38 @@ function readVisibleWeekCount()
 Для недоступного хранилища или значения вне диапазона возвращает две недели.
 
 Непосредственные вызовы: `Number`, `localStorage.getItem`, `Number.isInteger`.
+
+<a id="symbol-regularPaymentDate"></a>
+
+## regularPaymentDate
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function regularPaymentDate(row, month)
+```
+
+Вычисляет дату регулярной строки в выбранном месяце по гражданскому календарю.
+
+Повтор с 29–31 числа в коротком месяце приходится на его последний день.
+
+Непосредственные вызовы: `row.payment_date.slice`, `Date`, `last.setUTCMonth`, `last.getUTCMonth`, `Math.min`, `Number`, `last.getUTCDate`, `String(day).padStart`, `String`.
+
+<a id="symbol-regularPlans"></a>
+
+## regularPlans
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function regularPlans(rows, months)
+```
+
+Формирует календарные показы сохранённых регулярных строк для запрошенных месяцев.
+
+Ключ показа зависит от даты, а UUID строки используется для открытия общего редактора.
+
+Непосредственные вызовы: `rows.flatMap`.
 
 <a id="symbol-renderCompactOrders"></a>
 
@@ -361,16 +425,16 @@ function renderFreeEvents()
 [static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
 
 ```javascript
-function renderInvoicePlans()
+function renderInvoicePlans(occurrences)
 ```
 
-Строит приходы и расходы календаря с сохранёнными отметками.
+Строит приходы, расходы и датированные регулярные платежи в сетке.
 
-Обращается к DOM текущего документа или переданного контейнера.
+Регулярная запись открывает редактор расписания по UUID исходной строки.
 
-Непосредственные вызовы: `Map`, `['incoming', 'outgoing'].includes`, `dateKey`, `monday`, `Date`, `byDate.has`, `byDate.set`, `byDate.get(key).push`, `byDate.get`, `get("calendarWeeks").querySelectorAll`, `get`, `JSON.stringify`, `area.contains`, `[...area.querySelectorAll('.calendar-invoice-plan')].map`, `area.querySelectorAll`, `area.querySelector`, `Object.values(targets).map`, `Object.values`, `Set`, `existing.get`, `document.createElement`, `new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format`, `Intl.NumberFormat`, `link.classList.toggle`, `link.setAttribute`, `link.replaceChildren`, `showImportantMark`, `showTripMark`, `showTodoMark`, `Boolean`, `encodeURIComponent`, `fullDate.format`, `shiftDays`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter`, `before.get`, `target.insertBefore`, `before.set`, `retained.add`, `existing.values`, `retained.has`, `link.remove`, `(focused.isConnected ? focused : get('calendarViewport')).focus`, `sizeInvoicePlanHeaders`.
+Непосредственные вызовы: `Map`, `['incoming', 'outgoing'].includes`, `dateKey`, `monday`, `Date`, `byDate.has`, `byDate.set`, `byDate.get(key).push`, `byDate.get`, `get("calendarWeeks").querySelectorAll`, `get`, `JSON.stringify`, `area.contains`, `[...area.querySelectorAll('.calendar-invoice-plan')].map`, `area.querySelectorAll`, `area.querySelector`, `Object.values(targets).map`, `Object.values`, `Set`, `existing.get`, `document.createElement`, `new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format`, `Intl.NumberFormat`, `link.classList.toggle`, `link.setAttribute`, `link.replaceChildren`, `showImportantMark`, `showTripMark`, `showTodoMark`, `Boolean`, `encodeURIComponent`, `fullDate.format`, `shiftDays`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', plan.budget_id ? 'Регулярный платёж' : label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter(Boolean).join`, `[plan.is_important === true ? 'Важно !' : '', payment && plan.is_notified === true ? 'Сообщил' : '', plan.is_carryover === true ? 'Перенос слева' : '', plan.is_watch_todos === true ? 'Смотри ту-ду' : '', plan.is_completed === true ? 'Выполнено' : '', plan.is_trip === true ? 'Выезд' : '', plan.is_inactive === true ? 'Неактуально' : '', plan.budget_id ? 'Регулярный платёж' : label, signedAmount ? signedAmount + ' ₽' : '', plan.text, plan.invoice_label, plan.title, plan.client, plan.object, periodLabel].filter`, `before.get`, `target.insertBefore`, `before.set`, `retained.add`, `existing.values`, `retained.has`, `link.remove`, `(focused.isConnected ? focused : get('calendarViewport')).focus`, `sizeInvoicePlanHeaders`.
 
-Прямые присваивания полям/свойствам: `area.dataset.signature`, `link.className`, `link.type`, `link.dataset.invoicePlan`, `link.dataset.operation`, `link.dataset.calendarDate`, `link.dataset.calendarPeriod`, `value.className`, `value.textContent`, `caption.className`, `caption.textContent`, `link.href`, `link.dataset.calendarOrder`, `link.dataset.calendarPlanEdit`, `link.title`.
+Прямые присваивания полям/свойствам: `area.dataset.signature`, `link.className`, `link.type`, `link.dataset.invoicePlan`, `link.dataset.operation`, `link.dataset.calendarDate`, `link.dataset.calendarPeriod`, `value.className`, `value.textContent`, `caption.className`, `caption.textContent`, `link.href`, `link.dataset.calendarOrder`, `link.dataset.calendarBudget`, `link.dataset.calendarPlanEdit`, `link.title`.
 
 <a id="symbol-renderWeekOrders"></a>
 
@@ -461,14 +525,15 @@ const shiftDays = (date, days) =>
 [static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
 
 ```javascript
-function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date())
+function show(nextOrders, nextEvents, nextInvoicePlans, now = new Date(), nextBudgetRows)
 ```
 
 Показывает компонент по полученным данным и текущему состоянию в модуле календарной сетки.
 
-Восстанавливает сохранённый размер при первом показе сетки с разделителем.
+Восстанавливает размер и рассчитывает регулярные показы только для построенных недель.
 
-Непосредственные вызовы: `get`, `readVisibleWeekCount`, `get("calendarViewport").classList.toggle`, `Array.isArray`, `nextOrders.filter`, `calendarRange`, `stickers?.weeks`, `dateKey`, `range.weeks.join`, `nextRange.weeks.join`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `shiftDays`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
+Непосредственные вызовы: `get`, `readVisibleWeekCount`, `get("calendarViewport").classList.toggle`, `Array.isArray`, `nextOrders.filter`, `nextBudgetRows.filter`, `budgetRows.some`, `monday`, `moscowDate`, `dateKey`, `budgetRows.filter(row => row.repeat !== "monthly" || showHistory || row.payment_date >= currentKey)
+      .flatMap`, `budgetRows.filter`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort().at`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter(Boolean).sort`, `[expandedThrough, hasMonthlyPayments && (regularThrough || dateKey(shiftDays(current, 28)))].filter`, `shiftDays`, `calendarRange`, `previousRegularPlans`, `stickers?.weeks`, `range.weeks.join`, `nextRange.weeks.join`, `weekIndex`, `Date`, `Map`, `[...weeks.children].map`, `weeks.contains`, `Set`, `retained.has`, `row.remove`, `existing.get`, `document.createElement`, `orderCell.append`, `carryoverHeader`, `list.setAttribute`, `fullDate.format`, `spacer.setAttribute`, `free.append`, `cell.append`, `content.append`, `row.append`, `weekNumber`, `weekLabel.setAttribute`, `weekCell.append`, `planHeader`, `label.setAttribute`, `String`, `date.getUTCDate`, `row.querySelectorAll`, `label.classList.toggle`, `label.removeAttribute`, `weeks.insertBefore`, `viewport.focus`, `measureWeeks`, `scrollToWeek`, `Math.max`, `Math.min`, `maxScroll`, `updateHeading`, `renderWeekOrders`, `renderFreeEvents`, `renderInvoicePlans`, `regularPlans`, `weekMonths`, `stickers?.render`, `get("calendarToday").addEventListener`, `get("calendarEarlier").addEventListener`, `get("calendarLater").addEventListener`, `bindResizeHandle`, `history.addEventListener`, `viewport.addEventListener`, `ResizeObserver`, `observer.observe`.
 
 Прямые присваивания полям/свойствам: `row.className`, `row.dataset.week`, `orderCell.className`, `orderCell.style.gridArea`, `content.className`, `list.className`, `free.className`, `spacer.className`, `cell.className`, `add.type`, `add.className`, `add.dataset.calendarEvent`, `add.dataset.calendarFree`, `add.textContent`, `weekCell.className`, `weekCell.style.gridArea`, `weekLabel.className`, `weekLabel.textContent`, `cell.style.gridArea`, `label.dateTime`, `label.textContent`, `viewport.scrollTop`.
 
@@ -549,14 +614,14 @@ function sizeInvoicePlanHeaders()
 [static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
 
 ```javascript
-function snapshotRange(now = new Date(), calendarOrders = orders, freeEvents = events, plans = invoicePlans)
+function snapshotRange(now = new Date(), calendarOrders = orders, freeEvents = events, plans = invoicePlans, rules = budgetRows)
 ```
 
 Выбирает две или три недели снимка независимо от просмотра истории.
 
-Предыдущую неделю удерживает только видимое актуальное невыполненное событие.
+Предыдущую неделю удерживает актуальное невыполненное событие или регулярный платёж.
 
-Непосредственные вызовы: `moscowDate`, `monday`, `dateKey`, `shiftDays`, `calendarOrders.some`, `[...freeEvents, ...plans].some`.
+Непосредственные вызовы: `moscowDate`, `monday`, `dateKey`, `shiftDays`, `calendarOrders.some`, `[...freeEvents, ...plans].some`, `previousRegularPlans`.
 
 <a id="symbol-updateGroupHeading"></a>
 
@@ -590,7 +655,7 @@ function updateHeading()
 
 В доступное имя добавляет подсказку о горизонтальной прокрутке, когда сетка шире окна.
 
-Непосредственные вызовы: `get`, `[...get("calendarWeeks").children].some`, `maxScroll`, `Math.min`, `weekIndex`, `maxWeekIndex`, `fitViewport`, `Date`, `shiftDays`, `viewport.setAttribute`, `fullDate.format`, `first.getUTCMonth`, `last.getUTCMonth`, `first.getUTCFullYear`, `last.getUTCFullYear`, `monthName.format`.
+Непосредственные вызовы: `get`, `[...get("calendarWeeks").children].some`, `maxScroll`, `Math.min`, `weekIndex`, `maxWeekIndex`, `fitViewport`, `Date`, `shiftDays`, `viewport.setAttribute`, `fullDate.format`, `first.getUTCMonth`, `last.getUTCMonth`, `first.getUTCFullYear`, `last.getUTCFullYear`, `monthName.format`, `canExtendRegularCalendar`.
 
 Прямые присваивания полям/свойствам: `viewport.scrollTop`, `get("calendarTitle").textContent`, `get("calendarEarlier").disabled`, `get("calendarLater").disabled`.
 
@@ -643,6 +708,22 @@ function weekIndex(top)
 Находит неделю, соответствующую текущей позиции прокрутки.
 
 Возвращает индекс измеренной строки до подгонки высоты нового окна.
+
+<a id="symbol-weekMonths"></a>
+
+## weekMonths
+
+[static/home-calendar.js](../../../static/home-calendar.js) · `FunctionDeclaration`.
+
+```javascript
+function weekMonths(weeks)
+```
+
+Собирает месяцы, которых касается хотя бы одна из переданных недель.
+
+Неделя на границе месяца включает оба месяца.
+
+Непосредственные вызовы: `Set`, `weeks.flatMap`.
 
 <a id="symbol-weekNumber"></a>
 
