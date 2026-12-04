@@ -80,6 +80,11 @@
             </header>
             <div id="moneyContent" class="money-content" hidden>
               <p id="moneyState" class="money-state" role="status"></p>
+              <section id="moneyCredits" class="money-credits" aria-labelledby="moneyCreditsTitle" hidden>
+                <header class="money-credits-header"><h3 id="moneyCreditsTitle">Кредитные</h3><button id="addMoneyCredit" class="secondary-button" type="button" data-credit-focus="new">+ Добавить</button></header>
+                <p id="moneyCreditEmpty" class="money-credits-empty" hidden>Нет кредитов и кредитных карт</p>
+                <ul id="moneyCreditsList" class="money-credits-list" hidden></ul>
+              </section>
               <div id="moneyScroll" class="money-scroll" tabindex="0" role="region" aria-label="Приходы, расходы и бюджет по месяцам; прокручивай по горизонтали"><div id="moneyMonths" class="money-months"></div></div>
               <p class="money-hint">Неактуальные и выполненные оплаты не учитываются. Недельные планы — в месяце понедельника.</p>
             </div>
@@ -360,6 +365,7 @@
         <label id="planInvoicePeriodLabel">Когда<select id="planInvoicePeriod"><option value="day">На день</option><option value="week">На неделю</option></select></label>
         <label id="planInvoiceDateLabel"><span id="planInvoiceDateCaption">День</span><input id="planInvoiceDate" type="date" required></label>
         <label id="planInvoiceRepeatLabel" hidden>Повторение<select id="planInvoiceRepeat"><option value="">Без повторения</option><option value="monthly">Раз в месяц</option></select></label>
+        <label id="planInvoiceCreditLabel" hidden>Кредит<select id="planInvoiceCredit"><option value="">Без привязки</option></select></label>
         <label id="planInvoiceMonthLabel" hidden>Месяц<input id="planInvoiceMonth" type="month" pattern="[0-9]{4}-[0-9]{2}" placeholder="ГГГГ-ММ"></label>
         <p id="planInvoiceWeekHint" class="invoice-state" hidden></p>
         <label id="planInvoiceAmountLabel" hidden>Сумма, ₽<input id="planInvoiceAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="30"></label>
@@ -800,10 +806,21 @@
         <div class="dialog-actions"><button id="refreshInvoiceReconciliations" type="button" class="secondary-button">Обновить список</button><button id="cancelInvoiceReconciliation" type="button" class="secondary-button">Отмена</button><button id="saveInvoiceReconciliation" type="submit" class="primary-button">Сохранить</button></div>
       </form>
     </dialog>
+    <dialog id="moneyCreditDialog" class="confirm-dialog create-order-dialog money-credit-dialog" aria-labelledby="moneyCreditDialogTitle">
+      <form id="moneyCreditForm">
+        <h2 id="moneyCreditDialogTitle">Новая кредитная запись</h2>
+        <label>Название<input id="moneyCreditTitle" type="text" maxlength="150" required></label>
+        <label>Вид<select id="moneyCreditKind"><option value="loan">Кредит</option><option value="card">Кредитная карта</option></select></label>
+        <label>Остаток долга, ₽<input id="moneyCreditBalance" type="text" inputmode="decimal" maxlength="24" autocomplete="off" required></label>
+        <p id="moneyCreditState" class="invoice-state" role="status"></p>
+        <div class="confirm-actions"><button id="deleteMoneyCredit" class="secondary-button money-credit-delete" type="button" hidden>Удалить</button><button id="cancelMoneyCredit" class="secondary-button" type="button">Отмена</button><button id="saveMoneyCredit" class="primary-button" type="submit">Сохранить</button></div>
+      </form>
+    </dialog>
     <script src="/spreadsheet-preview.js"></script>
     <script src="/client-badge.js"></script>
     <script src="/home-calendar.js"></script>
     <script src="/calendar-stickers.js"></script>
+    <script src="/money-credits.js"></script>
     <script src="/money-overview.js"></script>
     <script src="/navigation.js"></script>
     <script src="/settings.js"></script>

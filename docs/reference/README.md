@@ -8,7 +8,7 @@
 
 ## Python
 
-75 файлов; 1069 именованных объявлений.
+76 файлов; 1076 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -45,7 +45,8 @@
 | [invoices.py](python/invoices.md) | 52 |
 | [local_metadata.py](python/local_metadata.md) | 26 |
 | [mobile_sync.py](python/mobile_sync.md) | 24 |
-| [money_budget.py](python/money_budget.md) | 11 |
+| [money_budget.py](python/money_budget.md) | 13 |
+| [money_credits.py](python/money_credits.md) | 5 |
 | [nas_archive.py](python/nas_archive.md) | 7 |
 | [native_renderers.py](python/native_renderers.md) | 1 |
 | [object_activity.py](python/object_activity.md) | 4 |
@@ -90,7 +91,7 @@
 
 ## JavaScript
 
-29 файлов; 611 именованных объявлений.
+30 файлов; 625 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -106,9 +107,10 @@
 | [static/inbox.js](javascript/static-inbox.md) | 13 |
 | [static/invoice-documents.js](javascript/static-invoice-documents.md) | 17 |
 | [static/invoice-products.js](javascript/static-invoice-products.md) | 13 |
-| [static/invoices.js](javascript/static-invoices.md) | 66 |
+| [static/invoices.js](javascript/static-invoices.md) | 67 |
 | [static/mobile.js](javascript/static-mobile.md) | 3 |
-| [static/money-overview.js](javascript/static-money-overview.md) | 20 |
+| [static/money-credits.js](javascript/static-money-credits.md) | 11 |
+| [static/money-overview.js](javascript/static-money-overview.md) | 22 |
 | [static/navigation.js](javascript/static-navigation.md) | 1 |
 | [static/object-move.js](javascript/static-object-move.md) | 7 |
 | [static/order-archive.js](javascript/static-order-archive.md) | 6 |

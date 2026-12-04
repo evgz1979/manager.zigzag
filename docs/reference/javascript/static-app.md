@@ -1567,9 +1567,9 @@ async function loadOrders()
 
 Перечитывает серверную сводку и обновляет текущие представления заказов.
 
-Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; защищает стикеры и бюджет от запоздалого ответа опроса.
+Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; пропускает запоздалые ответы для сохранённых стикеров, бюджета и кредитов.
 
-Непосредственные вызовы: `CalendarStickers.writeVersion`, `MoneyOverview.writeVersion`, `isFolderOrderList`, `isWorkOrderList`, `request`, `renderMoneyOverview`, `apiUrl`, `JSON.stringify`, `(object.archived_paths || []).map`, `renderSubfolders`, `ClientBadge.replace`, `CalendarStickers.update`, `MoneyOverview.updateBudget`, `applyDeadlineHighlights`, `result.orders.filter`, `renderSupplierSchedule`, `renderFavoriteOrders`, `hasOrderList`, `renderOrders`, `renderCardDeadlines`, `[...(result.orders || []), ...(result.favorites || [])].find`, `renderOrderCardLinks`.
+Непосредственные вызовы: `CalendarStickers.writeVersion`, `MoneyOverview.writeVersion`, `MoneyCredits.writeVersion`, `isFolderOrderList`, `isWorkOrderList`, `request`, `renderMoneyOverview`, `apiUrl`, `JSON.stringify`, `(object.archived_paths || []).map`, `renderSubfolders`, `ClientBadge.replace`, `CalendarStickers.update`, `MoneyOverview.updateBudget`, `MoneyCredits.update`, `applyDeadlineHighlights`, `result.orders.filter`, `renderSupplierSchedule`, `renderFavoriteOrders`, `hasOrderList`, `renderOrders`, `renderCardDeadlines`, `[...(result.orders || []), ...(result.favorites || [])].find`, `renderOrderCardLinks`.
 
 Прямые присваивания полям/свойствам: `state.ordersRequest`, `state.calendarPlansError`, `state.objectOrders`, `state.objectOrdersError`, `state.objectRemovedPaths`, `state.workOrderGroups`, `state.workArchivedOrders`, `state.workArchivedPaths`, `state.orders`, `state.calendarSupplierOrders`, `state.calendarEvents`, `state.calendarInvoicePlans`, `state.calendarPlansLoaded`, `state.deadlineWeekOptions`, `state.favoriteOrders`, `state.unregistrations`, `state.scan`, `state.storage`.
 

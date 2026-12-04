@@ -621,7 +621,17 @@
     }
   }
 
-  const planControls = ['planInvoicePeriod', 'planInvoiceDate', 'planInvoiceOperation', 'planInvoiceAmount', 'planInvoiceText', 'planInvoiceRepeat', 'cancelInvoicePlan'];
+  const planControls = ['planInvoicePeriod', 'planInvoiceDate', 'planInvoiceOperation', 'planInvoiceAmount', 'planInvoiceText', 'planInvoiceRepeat',
+    'planInvoiceCredit', 'cancelInvoicePlan'];
+
+  // Заполняет список активных кредитов для общего редактора платежа.
+  // Сохраняет выбор, пока кредит существует, иначе оставляет запись без привязки.
+  function fillPlanCredits(creditId = '') {
+    const select = $("planInvoiceCredit");
+    select.replaceChildren(new Option('Без привязки', ''),
+      ...MoneyCredits.records().map(credit => new Option(credit.title, credit.id)));
+    select.value = MoneyCredits.get(creditId) ? creditId : '';
+  }
 
   // Открывает общий редактор обычного, регулярного или планового платежа.
   // Значения берёт из записи или из места, откуда открыт редактор.
@@ -634,7 +644,8 @@
     const month = budget?.month || options.month || (record?.data.date || options.date || today).slice(0, 7);
     const defaultDate = options.date || (today.startsWith(month) ? today : month + '-01');
     planning = { path, id: record?.id || budget?.id || newIdentity(), record, budget, source: options.source || null, calendar: Boolean(options.calendar),
-      defaultDate, focusKey: options.focusKey, focusMonth: options.focusMonth, busy: false, sourceLoading: false, conflict: false };
+      defaultDate, focusKey: options.focusKey, focusMonth: options.focusMonth, focusCredit: options.focusCredit,
+      busy: false, sourceLoading: false, conflict: false };
     $("planInvoiceMode").value = mode;
     $("planInvoiceModeLabel").hidden = !options.calendar || Boolean(path || options.source);
     $("planInvoiceOrder").textContent = path ? (state.orders.find((order) => order.path === path)?.title || (state.folder?.path === path ? state.folder.order?.title : '') || path) : 'Оплата без заказа';
@@ -643,11 +654,12 @@
     $("planInvoiceMonth").value = month;
     $("planInvoiceDate").value = budget?.payment_date || record?.data.date || options.date || (mode === 'normal' ? defaultDate : '');
     $("planInvoiceRepeat").value = budget?.repeat || '';
+    fillPlanCredits(budget?.credit_id ?? options.creditId);
     $("planInvoicePeriod").value = record?.data.period || options.period || 'day';
     $("planInvoiceOperation").value = budget ? (budget.amount < 0 ? 'outgoing' : 'incoming') : record?.data.operation || options.operation || (options.source || options.calendar ? 'incoming' : 'invoice');
     const amount = budget?.amount ?? record?.data.amount ?? options.source?.data.total;
     $("planInvoiceAmount").value = amount == null ? '' : (Math.abs(amount) / 100).toFixed(2).replace('.', ',');
-    $("planInvoiceText").value = budget?.title || record?.data.text || '';
+    $("planInvoiceText").value = budget?.title || record?.data.text || MoneyCredits.get(options.creditId)?.title || '';
     $("deleteInvoicePlan").hidden = !budget && (!record || Boolean(record.path));
     setPlanBusy(false);
     updatePlanFields();
@@ -661,21 +673,24 @@
     if (options.source) readPlanSource(planning);
   }
 
-  // Закрывает общий редактор и возвращает фокус в сводку, если он открыт оттуда.
+  // Закрывает общий редактор и возвращает фокус к строке или кнопке в сводке.
   // Активный запрос сохранения или удаления удерживает форму открытой.
   function closePlan() {
     if (planning?.busy) return;
-    const focusKey = planning?.focusKey;
+    const { focusKey, focusCredit } = planning || {};
     planning = null; $("planInvoiceDialog").close();
-    MoneyOverview.focusItem(focusKey);
+    if (focusCredit) MoneyCredits.focusItem(focusCredit);
+    else MoneyOverview.focusItem(focusKey);
   }
 
   // Собирает текущие значения формы плана платежа.
-  // Использует `$`.
+  // Включает привязку к кредиту только для регулярного расхода.
   function planValues() {
+    const mode = $("planInvoiceMode").value, operation = $("planInvoiceOperation").value;
     return { path: planning?.path,
-      date: $("planInvoiceDate").value, period: $("planInvoicePeriod").value, operation: $("planInvoiceOperation").value, amount: $("planInvoiceAmount").value, text: $("planInvoiceText").value,
-      mode: $("planInvoiceMode").value, month: $("planInvoiceMonth").value, repeat: $("planInvoiceRepeat").value };
+      date: $("planInvoiceDate").value, period: $("planInvoicePeriod").value, operation, amount: $("planInvoiceAmount").value, text: $("planInvoiceText").value,
+      mode, month: $("planInvoiceMonth").value, repeat: $("planInvoiceRepeat").value,
+      credit_id: mode === 'regular' && operation === 'outgoing' ? $("planInvoiceCredit").value : '' };
   }
 
   // Нормализует дату плана относительно дневного или недельного периода.
@@ -692,8 +707,8 @@
     $("planInvoiceWeekHint").textContent = displayPlanDate({ data: { date: $("planInvoiceDate").value, period: 'week' } });
   }
 
-  // Показывает поля даты, месяца и повторения для текущего вида платежа.
-  // Дата нужна обычному и ежемесячному платежу, а «План» относится к выбранному месяцу.
+  // Показывает поля даты, месяца, повторения и кредита для текущего вида платежа.
+  // Дата нужна обычному и ежемесячному платежу, а кредит доступен регулярному расходу.
   function updatePlanFields() {
     const mode = $("planInvoiceMode").value, normal = mode === 'normal', regular = mode === 'regular';
     const date = $("planInvoiceDate"), month = $("planInvoiceMonth");
@@ -710,7 +725,11 @@
     $("planInvoiceRepeatLabel").hidden = !regular;
     $("planInvoiceMonthLabel").hidden = normal || (regular && Boolean(date.value || repeating));
     month.required = !$("planInvoiceMonthLabel").hidden;
-    const payment = $("planInvoiceOperation").value !== 'invoice';
+    const operation = $("planInvoiceOperation").value, payment = operation !== 'invoice';
+    const credit = $("planInvoiceCredit");
+    const showCredit = regular && operation === 'outgoing' && credit.options.length > 1;
+    $("planInvoiceCreditLabel").hidden = !showCredit;
+    if (!showCredit) credit.value = '';
     $("planInvoiceAmountLabel").hidden = !payment;
     $("planInvoiceAmount").required = payment;
     $("planInvoiceTextLabel").hidden = !payment;
@@ -731,14 +750,14 @@
   }
 
   // Сохраняет строку «План» или «Регулярные» из того же редактора платежей.
-  // Дата определяет месяц регулярной строки, а выбранное действие определяет знак.
+  // Дата определяет месяц, а регулярный расход может быть связан с кредитом.
   async function saveBudgetPlan(current, deleted = false) {
     const values = planValues(), previous = current.budget;
     const paymentDate = values.mode === 'regular' ? values.date : '';
     const payload = deleted ? { ...previous, amount: String(previous.amount / 100), deleted: true } : {
       id: current.id, revision: previous?.revision || 0, month: paymentDate ? paymentDate.slice(0, 7) : values.month,
       category: values.mode, title: values.text, amount: (values.operation === 'outgoing' ? '-' : '') + values.amount.trim(),
-      payment_date: paymentDate, repeat: values.mode === 'regular' ? values.repeat : '', deleted: false,
+      payment_date: paymentDate, repeat: values.mode === 'regular' ? values.repeat : '', credit_id: values.credit_id, deleted: false,
     };
     const saved = await MoneyOverview.writeBudget(payload);
     if (current.focusKey) {
@@ -792,13 +811,13 @@
     const status = $("planInvoiceState");
     status.textContent = 'Сохраняю…'; status.classList.remove('error');
     try {
-      const { mode, month, repeat, ...payment } = planValues();
-      if (mode !== 'normal') {
+      if ($("planInvoiceMode").value !== 'normal') {
         await saveBudgetPlan(current);
         current.busy = false; closePlan();
         return;
       }
-      const record = await request('/api/invoice-plan', { id: current.id, ...payment,
+      const { path, date, period, operation, amount, text } = planValues();
+      const record = await request('/api/invoice-plan', { id: current.id, path, date, period, operation, amount, text,
         ...(current.record ? { revision: current.record.revision } : current.source ? { source_invoice: current.source.id, source_revision: current.source.revision } : {}) });
       current.busy = false; closePlan();
       await refreshList(true);
@@ -848,11 +867,21 @@
     const button = $("refreshInvoicePlan"); button.disabled = true;
     try {
       let label;
-      if (current.budget) {
-        const row = await request('/api/money-budget?' + new URLSearchParams({ id: current.id }));
+      const { mode, operation } = planValues();
+      if (mode !== 'normal') {
+        const previousCredit = current.budget?.credit_id || '';
+        const [row] = await Promise.all([
+          current.budget ? request('/api/money-budget?' + new URLSearchParams({ id: current.id })) : null,
+          mode === 'regular' && operation === 'outgoing' ? loadOrders() : null,
+        ]);
         if (planning !== current) return;
-        current.budget = row;
-        label = [row.title, row.payment_date || row.month, cash(row.amount)].join(' · ');
+        const { credit_id: creditInput } = planValues();
+        if (row) {
+          current.budget = row;
+          label = [row.title, row.payment_date || row.month, cash(row.amount)].join(' · ');
+        }
+        fillPlanCredits(row && creditInput === previousCredit ? row.credit_id : creditInput);
+        updatePlanFields();
       } else {
         const record = await request(apiUrl('/api/invoice', current.path, { id: current.id }));
         if (planning !== current) return;
@@ -861,7 +890,8 @@
         label = invoiceLabel(record) + ' · ' + displayPlanDate(record) + ' ' + planAmount(record);
       }
       current.conflict = false;
-      $("planInvoiceState").textContent = 'Сохранено: ' + label + '. Проверь изменения перед сохранением своего ввода.';
+      $("planInvoiceState").textContent = label ? 'Сохранено: ' + label + '. Проверь изменения перед сохранением своего ввода.' :
+        'Данные обновлены. Проверь привязку к кредиту перед сохранением.';
       $("planInvoiceState").classList.remove('error');
       button.hidden = true; setPlanBusy(false);
     } catch (error) { $("planInvoiceState").textContent = error.message + ' Выбранная дата осталась в форме.'; }
@@ -1213,6 +1243,7 @@
     if (!sign) return;
     $("planInvoiceOperation").value = sign[1] === '+' ? 'incoming' : 'outgoing';
     input.value = input.value.slice(sign[0].length);
+    updatePlanFields();
   });
   $("planInvoiceForm").addEventListener('submit', (event) => { event.preventDefault(); savePlan(); });
   $("cancelInvoicePlan").addEventListener('click', closePlan);

@@ -120,14 +120,17 @@ const MoneyOverview = (() => {
   }
 
   // Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
-  // Каждая сохранённая строка открывает тот же редактор по UUID.
+  // Сохраняет контекст кредита и открывает общий редактор по UUID платежа.
   function budgetColumn(month, { category, label: heading, rows }) {
     const items = rows.map(row => {
       const amount = money.format(row.amount / 100);
       const { payment } = row;
+      const credit = row.credit_id ? MoneyCredits.get(row.credit_id) : null;
+      const creditLabel = credit ? (credit.kind === "card" ? "Кредитка" : "Кредит") + " «" + credit.title + "»" : "";
+      const creditCaption = credit && credit.title !== row.title ? '<span class="money-item-credit"> · ' + escape(credit.title) + '</span>' : '';
       const date = payment?.date, completed = payment?.is_completed, inactive = payment?.is_inactive;
       const dayLabel = date ? compactDate.format(new Date(date + "T00:00:00Z")) : "";
-      const label = escape([dayLabel, row.title, amount + " ₽", row.repeat === "monthly" ? "Раз в месяц" : "", completed ? "Выполнено" : "",
+      const label = escape([dayLabel, row.title, creditLabel, amount + " ₽", row.repeat === "monthly" ? "Раз в месяц" : "", completed ? "Выполнено" : "",
         inactive ? "Неактуально" : ""].filter(Boolean).join(" · "));
       const day = dayLabel ? '<span class="money-item-date">' + escape(dayLabel) + '</span>' : '';
       const calendar = payment ? ' aria-haspopup="menu" data-money-payment-menu data-calendar-budget="' + escape(row.id) +
@@ -136,7 +139,8 @@ const MoneyOverview = (() => {
         (completed ? " money-budget-completed" : "") + (inactive ? " money-budget-inactive" : "");
       return '<li><button type="button"' + calendar + ' class="' + classes + '" data-money-budget="' + escape(row.id) +
         '" data-money-budget-month="' + month + '" data-money-item="' + escape(budgetItemKey(month, row.id, payment?.budget_date)) + '" title="' + label + '" aria-label="' + label +
-        '">' + day + '<span class="money-item-caption">' + (completed ? '<span aria-hidden="true">✓ </span>' : '') + escape(row.title) + '</span><strong class="money-item-amount ' + amountSignClass(row.amount) + '">' +
+        '">' + day + '<span class="money-item-caption">' + (completed ? '<span aria-hidden="true">✓ </span>' : '') + escape(row.title) + creditCaption +
+        '</span><strong class="money-item-amount ' + amountSignClass(row.amount) + '">' +
         escape(amount) + '</strong></button></li>';
     });
     const period = escape(monthName.format(shift(month, 0)));
@@ -163,9 +167,11 @@ const MoneyOverview = (() => {
       .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
   }
 
-  // Отображает четыре колонки, базовый итог и два прогноза по знакам плана.
+  // Обновляет кредитные записи, четыре месячные колонки и три итога.
   // При изменении данных сохраняет прокрутку и фокус доступной строки.
   function render() {
+    const viewport = document.getElementById("moneyScroll");
+    MoneyCredits.show(budgetRows, !viewport.hidden);
     const container = document.getElementById("moneyMonths");
     const data = months(plans, key(shift(currentMonth(), offset)));
     const markup = data.map((month) => {
@@ -190,7 +196,7 @@ const MoneyOverview = (() => {
     }).join("");
     if (rendered === markup) return;
     const focused = document.activeElement?.closest("[data-money-item]")?.dataset.moneyItem;
-    const viewport = document.getElementById("moneyScroll"), pane = document.querySelector(".content-pane");
+    const pane = document.querySelector(".content-pane");
     const left = viewport.scrollLeft, top = pane.scrollTop;
     container.innerHTML = markup;
     rendered = markup;
@@ -199,17 +205,33 @@ const MoneyOverview = (() => {
     pane.scrollTop = top;
   }
 
+  // Вносит серверную версию строки бюджета в текущую сводку.
+  // Запоздавшее подтверждение не заменяет более свежую ревизию строки.
+  function applyBudgetRecord(saved) {
+    const index = budgetRows.findIndex(row => row.id === saved.id);
+    if (index !== -1 && budgetRows[index].revision > saved.revision) return;
+    if (saved.deleted) budgetRows = budgetRows.filter(row => row.id !== saved.id);
+    else if (index === -1) budgetRows.push(saved);
+    else budgetRows[index] = saved;
+  }
+
+  // Обновляет сводку после сохранения кредитной записи.
+  // После удаления применяет ревизии платежей, которые сервер отвязал в той же транзакции.
+  function applyCreditChange(changedPayments) {
+    if (changedPayments?.length) {
+      budgetWrites++;
+      for (const payment of changedPayments) applyBudgetRecord(payment);
+    }
+    if (!document.getElementById("moneyContent").hidden) render();
+  }
+
   // Сохраняет строку или отметку регулярного платежа и обновляет сводку.
   // Отбрасывает ответы опроса до окончания записи и не заменяет более новую ревизию.
   async function writeBudget(payload, route = "/api/money-budget") {
     budgetWrites++;
     try {
       const saved = await request(route, payload);
-      const index = budgetRows.findIndex(row => row.id === saved.id);
-      if (index !== -1 && budgetRows[index].revision > saved.revision) return saved;
-      if (saved.deleted) budgetRows = budgetRows.filter(row => row.id !== saved.id);
-      else if (index === -1) budgetRows.push(saved);
-      else budgetRows[index] = saved;
+      applyBudgetRecord(saved);
       if (!document.getElementById("moneyContent").hidden) render();
       return saved;
     } finally {
@@ -264,5 +286,5 @@ const MoneyOverview = (() => {
     setExpanded(!collapsible || homeExpanded);
   }
 
-  return { show, months, writeVersion, updateBudget, budgetRecords, writeBudget, budgetAddKey, budgetItemKey, focusItem };
+  return { show, months, writeVersion, updateBudget, budgetRecords, writeBudget, applyCreditChange, budgetAddKey, budgetItemKey, focusItem };
 })();

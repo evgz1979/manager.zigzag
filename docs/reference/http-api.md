@@ -2094,6 +2094,21 @@ self.send_json(money_budget.save(order_store(), payload))
 
 Вызовы ветки: `money_budget.save`, `order_store`.
 
+## POST /api/money-credit
+
+[ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).
+
+Условие: `route == '/api/money-credit'`.
+
+Выражения JSON-ответа (значения раскрываются в вызываемом методе):
+
+```python
+self.send_json({'error': 'Изменяй кредиты через страницу Менеджера'}, 403)
+self.send_json(money_budget.save_credit(order_store(), payload))
+```
+
+Вызовы ветки: `self.headers.get`, `self.headers.get_content_type`, `urllib.parse.urlsplit`, `money_budget.save_credit`, `order_store`.
+
 ## POST /api/money-budget-calendar-completed
 
 [ManagerHandler.do_POST](python/server.md#symbol-ManagerHandler.do_POST).

@@ -20,6 +20,40 @@ function amountSignClass(amount)
 
 Для нуля возвращает пустой класс, чтобы сохранить обычный цвет.
 
+<a id="symbol-applyBudgetRecord"></a>
+
+## applyBudgetRecord
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function applyBudgetRecord(saved)
+```
+
+Вносит серверную версию строки бюджета в текущую сводку.
+
+Запоздавшее подтверждение не заменяет более свежую ревизию строки.
+
+Непосредственные вызовы: `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`.
+
+Прямые присваивания полям/свойствам: `budgetRows[index]`.
+
+<a id="symbol-applyCreditChange"></a>
+
+## applyCreditChange
+
+[static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
+
+```javascript
+function applyCreditChange(changedPayments)
+```
+
+Обновляет сводку после сохранения кредитной записи.
+
+После удаления применяет ревизии платежей, которые сервер отвязал в той же транзакции.
+
+Непосредственные вызовы: `applyBudgetRecord`, `document.getElementById`, `render`.
+
 <a id="symbol-budgetAddKey"></a>
 
 ## budgetAddKey
@@ -46,7 +80,7 @@ function budgetColumn(month, { category, label: heading, rows })
 
 Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
 
-Каждая сохранённая строка открывает тот же редактор по UUID.
+Сохраняет контекст кредита и открывает общий редактор по UUID платежа.
 
 Непосредственные вызовы: `rows.map`, `escape`, `monthName.format`, `shift`, `[["+", "+", "положительную"], ["-", "−", "отрицательную"]].map`, `controls.join`, `items.join`.
 
@@ -222,11 +256,11 @@ function netTotalRow(label, amount)
 function render()
 ```
 
-Отображает четыре колонки, базовый итог и два прогноза по знакам плана.
+Обновляет кредитные записи, четыре месячные колонки и три итога.
 
 При изменении данных сохраняет прокрутку и фокус доступной строки.
 
-Непосредственные вызовы: `document.getElementById`, `months`, `key`, `shift`, `currentMonth`, `data.map((month) => {
+Непосредственные вызовы: `document.getElementById`, `MoneyCredits.show`, `months`, `key`, `shift`, `currentMonth`, `data.map((month) => {
       const sections = budgetSections(month.key);
       const [regular, plan] = sections;
       const netWithoutPlan = month.income - month.expense + regular.total;
@@ -331,9 +365,7 @@ async function writeBudget(payload, route = "/api/money-budget")
 
 Отбрасывает ответы опроса до окончания записи и не заменяет более новую ревизию.
 
-Непосредственные вызовы: `request`, `budgetRows.findIndex`, `budgetRows.filter`, `budgetRows.push`, `document.getElementById`, `render`.
-
-Прямые присваивания полям/свойствам: `budgetRows[index]`.
+Непосредственные вызовы: `request`, `applyBudgetRecord`, `document.getElementById`, `render`.
 
 <a id="symbol-writeVersion"></a>
 

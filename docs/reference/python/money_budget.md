@@ -6,7 +6,7 @@
 
 Monthly budget entries shared by the two views of the money overview.
 
-Импорты Python, включая локальные: `calendar`, `calendar_events`, `datetime`, `decimal`, `invoices`, `json`, `local_metadata`, `order_calendar`, `orders`, `time`.
+Импорты Python, включая локальные: `calendar`, `calendar_events`, `datetime`, `decimal`, `invoices`, `json`, `local_metadata`, `money_credits`, `order_calendar`, `orders`, `time`.
 
 Непосредственные вызовы извлечены из синтаксиса. Динамический dispatch, вызываемые callbacks и побочные эффекты вложенных функций могут находиться в других объявлениях. Комментарии описывают назначение, тело исходника остаётся точным контрактом.
 
@@ -32,26 +32,26 @@ def budget_columns(db):
 {row[1] for row in db.execute('PRAGMA table_info(money_budget)')}
 ```
 
-<a id="symbol-listed"></a>
+<a id="symbol-detach_credit_payments"></a>
 
-## listed
+## detach_credit_payments
 
 [money_budget.py](../../../money_budget.py) · `function`.
 
 ```python
-def listed(store):
+def detach_credit_payments(db, identity, stamp, detached=None):
 ```
 
-Читает строки бюджета для финансовой сводки.
+Отвязывает активные платежи при удалении кредита или читает результат исходного удаления.
 
-Возвращает неудалённые строки с разделами по месяцу и порядку создания.
+В той же транзакции сохраняет расписания, отметки и историю каждой строки.
 
-Непосредственные вызовы: `store.connect`, `prepare_read`, `record`, `db.execute`.
+Непосредственные вызовы: `db.execute`, `json.dumps`, `record`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-[record(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id')]
+[record(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY month,created,id', (detached,))]
 ```
 
 <a id="symbol-occurrence_change"></a>
@@ -179,7 +179,7 @@ def save(store, payload):
 
 Проверяет UUID, ревизию и раздел в транзакции. Допускает совпадающий повтор записи.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `tuple`, `record`.
+Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `money_credits.require_active`, `tuple`, `record`.
 
 Явные исключения: `ValueError`, `OrderConflict`.
 
@@ -188,6 +188,28 @@ def save(store, payload):
 ```python
 record(row)
 record(db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone())
+```
+
+<a id="symbol-save_credit"></a>
+
+## save_credit
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def save_credit(store, payload):
+```
+
+Сохраняет запись блока «Кредитные».
+
+Остаток меняется вручную, а удаление отвязывает регулярные платежи в той же транзакции.
+
+Непосредственные вызовы: `store.connect`, `db.execute`, `schema`, `money_credits.save`, `time.time`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+money_credits.save(db, payload, time.time(), detach_credit_payments)
 ```
 
 <a id="symbol-schema"></a>
@@ -202,9 +224,9 @@ def schema(db):
 
 Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
 
-Сохраняет прежние строки и историю, добавляя поля расписания в транзакции.
+Сохраняет прежние строки и историю, добавляя поля расписания и связи с кредитом в транзакции.
 
-Непосредственные вызовы: `local_metadata.schema`, `db.execute`, `budget_columns`, `local_metadata.audit`.
+Непосредственные вызовы: `money_credits.schema`, `db.execute`, `budget_columns`, `local_metadata.audit`.
 
 <a id="symbol-set_completed"></a>
 
@@ -251,4 +273,26 @@ def set_occurrence(store, payload):
 ```python
 current
 record(db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone())
+```
+
+<a id="symbol-snapshot"></a>
+
+## snapshot
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def snapshot(store):
+```
+
+Читает кредиты и строки бюджета для финансовой сводки.
+
+Один снимок SQLite согласует активные кредиты со ссылками регулярных платежей.
+
+Непосредственные вызовы: `store.connect`, `prepare_read`, `db.execute`, `money_credits.listed`, `record`.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+{'money_credits': money_credits.listed(db), 'money_budget': [record(row) for row in db.execute('SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id')]}
 ```

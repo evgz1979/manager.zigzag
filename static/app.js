@@ -2738,11 +2738,12 @@ function mountOrderList() {
 }
 
 // Перечитывает серверную сводку и обновляет текущие представления заказов.
-// Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; защищает стикеры и бюджет от запоздалого ответа опроса.
+// Использует `/api/orders`, `/api/work-orders`, `/api/object-orders`; пропускает запоздалые ответы для сохранённых стикеров, бюджета и кредитов.
 async function loadOrders() {
   const version = ++state.ordersRequest;
   const stickerWrites = CalendarStickers.writeVersion();
   const budgetWrites = MoneyOverview.writeVersion();
+  const creditWrites = MoneyCredits.writeVersion();
   const objectPath = isFolderOrderList() ? state.folder.path : null;
   const work = isWorkOrderList();
   let result;
@@ -2778,6 +2779,7 @@ async function loadOrders() {
   state.calendarEvents = result.calendar_events || [];
   CalendarStickers.update(result.calendar_stickers, stickerWrites);
   MoneyOverview.updateBudget(result.money_budget, budgetWrites);
+  MoneyCredits.update(result.money_credits, creditWrites);
   state.calendarInvoicePlans = result.calendar_invoice_plans || [];
   state.calendarPlansLoaded = true;
   state.calendarPlansError = "";

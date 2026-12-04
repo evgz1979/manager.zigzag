@@ -316,6 +316,12 @@ ALTER TABLE money_budget ADD COLUMN completed_dates TEXT NOT NULL DEFAULT '[]'
 [schema](python/money_budget.md#symbol-schema)
 
 ```sql
+ALTER TABLE money_budget ADD COLUMN credit_id TEXT NOT NULL DEFAULT ''
+```
+
+[schema](python/money_budget.md#symbol-schema)
+
+```sql
 ALTER TABLE money_budget ADD COLUMN occurrence_overrides TEXT NOT NULL DEFAULT '{}'
 ```
 
@@ -340,7 +346,22 @@ CREATE TABLE IF NOT EXISTS money_budget (
         created REAL NOT NULL, updated REAL NOT NULL,
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
         payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
-        completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}')
+        completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}',
+        credit_id TEXT NOT NULL DEFAULT '')
+```
+
+## money_credits.py
+
+[schema](python/money_credits.md#symbol-schema)
+
+```sql
+CREATE TABLE IF NOT EXISTS money_credits (
+        id TEXT PRIMARY KEY, revision INTEGER NOT NULL,
+        title TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('loan', 'card')),
+        balance INTEGER NOT NULL CHECK (balance >= 0),
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        detached_payments TEXT NOT NULL DEFAULT '[]',
+        created REAL NOT NULL, updated REAL NOT NULL)
 ```
 
 ## object_years.py

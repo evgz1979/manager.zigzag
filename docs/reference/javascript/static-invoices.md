@@ -170,7 +170,7 @@ async function checkPlan()
 
 Сохраняет введённые поля и показывает текущую версию записи.
 
-Непосредственные вызовы: `readPlanSource`, `$`, `request`, `URLSearchParams`, `[row.title, row.payment_date || row.month, cash(row.amount)].join`, `cash`, `apiUrl`, `Error`, `invoiceLabel`, `displayPlanDate`, `planAmount`, `$("planInvoiceState").classList.remove`, `setPlanBusy`.
+Непосредственные вызовы: `readPlanSource`, `$`, `planValues`, `Promise.all`, `request`, `URLSearchParams`, `loadOrders`, `[row.title, row.payment_date || row.month, cash(row.amount)].join`, `cash`, `fillPlanCredits`, `updatePlanFields`, `apiUrl`, `Error`, `invoiceLabel`, `displayPlanDate`, `planAmount`, `$("planInvoiceState").classList.remove`, `setPlanBusy`.
 
 Прямые присваивания полям/свойствам: `button.disabled`, `current.budget`, `current.record`, `current.conflict`, `$("planInvoiceState").textContent`, `button.hidden`.
 
@@ -234,11 +234,11 @@ function closeExternal()
 function closePlan()
 ```
 
-Закрывает общий редактор и возвращает фокус в сводку, если он открыт оттуда.
+Закрывает общий редактор и возвращает фокус к строке или кнопке в сводке.
 
 Активный запрос сохранения или удаления удерживает форму открытой.
 
-Непосредственные вызовы: `$("planInvoiceDialog").close`, `$`, `MoneyOverview.focusItem`.
+Непосредственные вызовы: `$("planInvoiceDialog").close`, `$`, `MoneyCredits.focusItem`, `MoneyOverview.focusItem`.
 
 <a id="symbol-collect"></a>
 
@@ -379,6 +379,24 @@ async function fillBuyerFromInn()
 Непосредственные вызовы: `Object.fromEntries`, `buyerFields.map`, `input.inn.trim`, `input.kpp.trim`, `/^(?:[0-9]{10}|[0-9]{12})$/.test`, `buyerForm.elements.inn.focus`, `fetch`, `JSON.stringify`, `response.json`, `buyerFields.some`.
 
 Прямые присваивания полям/свойствам: `buyerLookupState.textContent`, `buyerLookupButton.disabled`, `buyerLookupSettingsButton.hidden`, `buyerForm.elements[key].value`.
+
+<a id="symbol-fillPlanCredits"></a>
+
+## fillPlanCredits
+
+[static/invoices.js](../../../static/invoices.js) · `FunctionDeclaration`.
+
+```javascript
+function fillPlanCredits(creditId = '')
+```
+
+Заполняет список активных кредитов для общего редактора платежа.
+
+Сохраняет выбор, пока кредит существует, иначе оставляет запись без привязки.
+
+Непосредственные вызовы: `$`, `select.replaceChildren`, `Option`, `MoneyCredits.records().map`, `MoneyCredits.records`, `MoneyCredits.get`.
+
+Прямые присваивания полям/свойствам: `select.value`.
 
 <a id="symbol-focusInvoiceEdit"></a>
 
@@ -679,7 +697,7 @@ function planValues()
 
 Собирает текущие значения формы плана платежа.
 
-Использует `$`.
+Включает привязку к кредиту только для регулярного расхода.
 
 Непосредственные вызовы: `$`.
 
@@ -906,7 +924,7 @@ async function saveBudgetPlan(current, deleted = false)
 
 Сохраняет строку «План» или «Регулярные» из того же редактора платежей.
 
-Дата определяет месяц регулярной строки, а выбранное действие определяет знак.
+Дата определяет месяц, а регулярный расход может быть связан с кредитом.
 
 Непосредственные вызовы: `planValues`, `String`, `paymentDate.slice`, `values.amount.trim`, `MoneyOverview.writeBudget`, `MoneyOverview.budgetAddKey`, `MoneyOverview.budgetItemKey`, `renderHomeCalendar`.
 
@@ -1010,7 +1028,7 @@ async function savePlan()
 
 Обычные планы используют прежний API, остальные записываются в денежную сводку.
 
-Непосредственные вызовы: `normalizePlanDate`, `setPlanBusy`, `$`, `status.classList.remove`, `planValues`, `saveBudgetPlan`, `closePlan`, `request`, `refreshList`, `notify`, `invoiceLabel`, `displayPlanDate`, `loadOrders`, `status.classList.add`.
+Непосредственные вызовы: `normalizePlanDate`, `setPlanBusy`, `$`, `status.classList.remove`, `saveBudgetPlan`, `closePlan`, `planValues`, `request`, `refreshList`, `notify`, `invoiceLabel`, `displayPlanDate`, `loadOrders`, `status.classList.add`.
 
 Прямые присваивания полям/свойствам: `current.busy`, `status.textContent`, `current.conflict`, `$("refreshInvoicePlan").hidden`.
 
@@ -1152,7 +1170,7 @@ function showPlan(record = null, options = {})
 
 Значения берёт из записи или из места, откуда открыт редактор.
 
-Непосредственные вызовы: `new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format`, `Intl.DateTimeFormat`, `Date`, `(record?.data.date || options.date || today).slice`, `today.startsWith`, `newIdentity`, `Boolean`, `$`, `state.orders.find`, `invoiceLabel`, `(Math.abs(amount) / 100).toFixed(2).replace`, `(Math.abs(amount) / 100).toFixed`, `Math.abs`, `setPlanBusy`, `updatePlanFields`, `JSON.stringify`, `planValues`, `$("planInvoiceState").classList.remove`, `$("planInvoiceDialog").showModal`, `$(mode === 'normal' ? 'planInvoiceDate' : 'planInvoiceText').focus`, `readPlanSource`.
+Непосредственные вызовы: `new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format`, `Intl.DateTimeFormat`, `Date`, `(record?.data.date || options.date || today).slice`, `today.startsWith`, `newIdentity`, `Boolean`, `$`, `state.orders.find`, `invoiceLabel`, `fillPlanCredits`, `(Math.abs(amount) / 100).toFixed(2).replace`, `(Math.abs(amount) / 100).toFixed`, `Math.abs`, `MoneyCredits.get`, `setPlanBusy`, `updatePlanFields`, `JSON.stringify`, `planValues`, `$("planInvoiceState").classList.remove`, `$("planInvoiceDialog").showModal`, `$(mode === 'normal' ? 'planInvoiceDate' : 'planInvoiceText').focus`, `readPlanSource`.
 
 Прямые присваивания полям/свойствам: `$("planInvoiceMode").value`, `$("planInvoiceModeLabel").hidden`, `$("planInvoiceOrder").textContent`, `$("planInvoiceSource").hidden`, `$("planInvoiceSource").textContent`, `$("planInvoiceMonth").value`, `$("planInvoiceDate").value`, `$("planInvoiceRepeat").value`, `$("planInvoicePeriod").value`, `$("planInvoiceOperation").value`, `$("planInvoiceAmount").value`, `$("planInvoiceText").value`, `$("deleteInvoicePlan").hidden`, `planning.savedForm`, `$("planInvoiceState").textContent`, `$("refreshInvoicePlan").hidden`, `$("saveInvoicePlan").disabled`, `$("saveInvoicePlan").textContent`.
 
@@ -1218,10 +1236,10 @@ function updateItemMoves()
 function updatePlanFields()
 ```
 
-Показывает поля даты, месяца и повторения для текущего вида платежа.
+Показывает поля даты, месяца, повторения и кредита для текущего вида платежа.
 
-Дата нужна обычному и ежемесячному платежу, а «План» относится к выбранному месяцу.
+Дата нужна обычному и ежемесячному платежу, а кредит доступен регулярному расходу.
 
 Непосредственные вызовы: `$`, `Boolean`, `planning.defaultDate.slice`, `normalizePlanDate`, `date.value.slice`, `$("planInvoiceOperation").querySelector`.
 
-Прямые присваивания полям/свойствам: `$("planInvoiceForm").noValidate`, `date.value`, `month.value`, `$("planInvoicePeriodLabel").hidden`, `$("planInvoiceDateLabel").hidden`, `date.required`, `$("planInvoiceDateCaption").textContent`, `$("planInvoiceRepeatLabel").hidden`, `$("planInvoiceMonthLabel").hidden`, `month.required`, `$("planInvoiceAmountLabel").hidden`, `$("planInvoiceAmount").required`, `$("planInvoiceTextLabel").hidden`, `$("planInvoiceTextCaption").textContent`, `$("planInvoiceText").required`, `$("planInvoiceText").maxLength`, `invoiceOption.hidden`, `invoiceOption.disabled`.
+Прямые присваивания полям/свойствам: `$("planInvoiceForm").noValidate`, `date.value`, `month.value`, `$("planInvoicePeriodLabel").hidden`, `$("planInvoiceDateLabel").hidden`, `date.required`, `$("planInvoiceDateCaption").textContent`, `$("planInvoiceRepeatLabel").hidden`, `$("planInvoiceMonthLabel").hidden`, `month.required`, `$("planInvoiceCreditLabel").hidden`, `credit.value`, `$("planInvoiceAmountLabel").hidden`, `$("planInvoiceAmount").required`, `$("planInvoiceTextLabel").hidden`, `$("planInvoiceTextCaption").textContent`, `$("planInvoiceText").required`, `$("planInvoiceText").maxLength`, `invoiceOption.hidden`, `invoiceOption.disabled`.

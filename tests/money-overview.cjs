@@ -50,6 +50,11 @@ assert.equal(result.reduce((sum, month) => sum + month.income, 0), 82345);
 
 // The rendered forecasts use the same base and include only plan rows of their own sign.
 const nodes = new Map();
+const credit = { id: 'credit-r3', kind: 'card', title: 'Карта & кредит', balance: 3500000 };
+context.MoneyCredits = {
+  get(id) { return id === credit.id ? credit : null; },
+  show() {},
+};
 context.Date = class extends Date {
   constructor(...args) { super(...(args.length ? args : ['2026-10-28T12:00:00Z'])); }
 };
@@ -64,7 +69,7 @@ overview.updateBudget([
   { id: 'r1', title: 'Регулярный приход', category: 'regular', month: '2026-10', amount: 4000 },
   { id: 'r2', title: 'Регулярный расход', category: 'regular', month: '2026-10', amount: -3000 },
   { id: 'r3', title: 'Повторяющийся платёж', category: 'regular', month: '2026-10', amount: 10000,
-    payment_date: '2026-10-28', repeat: 'monthly', completed_dates: ['2026-10-28'],
+    credit_id: credit.id, payment_date: '2026-10-28', repeat: 'monthly', completed_dates: ['2026-10-28'],
     occurrence_overrides: { '2026-11-28': { date: '2026-12-28', is_inactive: true } } },
   { id: 'p1', title: 'Плановый расход', category: 'plan', month: '2026-10', amount: -4000 },
   { id: 'p2', title: 'Плановый расход', category: 'plan', month: '2026-10', amount: -100 },
@@ -89,4 +94,11 @@ assert.equal((markup.match(/money-budget-completed/g) || []).length, 1);
 assert.equal((markup.match(/money-budget-inactive/g) || []).length, 1);
 assert.match(markup, /data-calendar-budget-date="2026-11-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-11-28"[^>]+data-money-item="budget-2026-12-r3-2026-11-28"/);
 assert.match(markup, /data-calendar-budget-date="2026-12-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-12-28"[^>]+data-money-item="budget-2026-12-r3"/);
+assert.match(markup, /money-item-credit"> · Карта &amp; кредит<\/span>/);
+const totalsBeforeUnlink = markup.match(/<div class="money-net-totals">.*?<\/div>/g);
+const linkedPayment = overview.budgetRecords().find(row => row.id === 'r3');
+overview.applyCreditChange([{ ...linkedPayment, credit_id: '', revision: 2 }]);
+const unlinkedMarkup = nodes.get('moneyMonths').innerHTML;
+assert.doesNotMatch(unlinkedMarkup, /money-item-credit/);
+assert.deepEqual(unlinkedMarkup.match(/<div class="money-net-totals">.*?<\/div>/g), totalsBeforeUnlink);
 console.log('Money overview: month boundaries, exact sums, filters, weekly plans and both forecast scenarios verified.');

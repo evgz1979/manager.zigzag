@@ -6,13 +6,14 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import local_metadata
+import money_credits
 import order_calendar
 from calendar_events import CalendarEvents
 from invoices import decimal
 from orders import OrderConflict
 
 
-BUDGET_FIELDS = {"category", "payment_date", "repeat", "completed_dates", "occurrence_overrides"}
+BUDGET_FIELDS = {"category", "payment_date", "repeat", "completed_dates", "occurrence_overrides", "credit_id"}
 OCCURRENCE_ACTIONS = {"is_completed", "is_important", "is_trip", "is_inactive", "is_notified", "is_carryover", "days", "deleted"}
 
 
@@ -23,16 +24,17 @@ def budget_columns(db):
 
 
 # Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
-# Сохраняет прежние строки и историю, добавляя поля расписания в транзакции.
+# Сохраняет прежние строки и историю, добавляя поля расписания и связи с кредитом в транзакции.
 def schema(db):
-    local_metadata.schema(db)
+    money_credits.schema(db)
     db.execute("""CREATE TABLE IF NOT EXISTS money_budget (
         id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
         title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         created REAL NOT NULL, updated REAL NOT NULL,
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
         payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
-        completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}')""")
+        completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}',
+        credit_id TEXT NOT NULL DEFAULT '')""")
     columns = budget_columns(db)
     if "category" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular'))")
@@ -44,6 +46,8 @@ def schema(db):
         db.execute("ALTER TABLE money_budget ADD COLUMN completed_dates TEXT NOT NULL DEFAULT '[]'")
     if "occurrence_overrides" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN occurrence_overrides TEXT NOT NULL DEFAULT '{}'")
+    if "credit_id" not in columns:
+        db.execute("ALTER TABLE money_budget ADD COLUMN credit_id TEXT NOT NULL DEFAULT ''")
     if not BUDGET_FIELDS <= columns:
         for event in ("UPDATE", "DELETE"):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_money_budget_" + event)
@@ -65,13 +69,41 @@ def record(row):
             "occurrence_overrides": json.loads(row["occurrence_overrides"])}
 
 
-# Читает строки бюджета для финансовой сводки.
-# Возвращает неудалённые строки с разделами по месяцу и порядку создания.
-def listed(store):
+# Читает кредиты и строки бюджета для финансовой сводки.
+# Один снимок SQLite согласует активные кредиты со ссылками регулярных платежей.
+def snapshot(store):
     with store.connect() as db:
         prepare_read(db)
-        return [record(row) for row in db.execute(
-            "SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id")]
+        if not db.in_transaction:
+            db.execute("BEGIN")
+        return {
+            "money_credits": money_credits.listed(db),
+            "money_budget": [record(row) for row in db.execute(
+                "SELECT * FROM money_budget WHERE deleted=0 ORDER BY month,created,id")],
+        }
+
+
+# Отвязывает активные платежи при удалении кредита или читает результат исходного удаления.
+# В той же транзакции сохраняет расписания, отметки и историю каждой строки.
+def detach_credit_payments(db, identity, stamp, detached=None):
+    if detached is None:
+        identities = [row["id"] for row in db.execute(
+            "SELECT id FROM money_budget WHERE credit_id=? AND deleted=0 ORDER BY month,created,id", (identity,))]
+        db.execute("UPDATE money_budget SET credit_id='',updated=?,revision=revision+1 WHERE credit_id=? AND deleted=0",
+                   (stamp, identity))
+        detached = json.dumps(identities)
+    return [record(row) for row in db.execute(
+        "SELECT * FROM money_budget WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY month,created,id",
+        (detached,))]
+
+
+# Сохраняет запись блока «Кредитные».
+# Остаток меняется вручную, а удаление отвязывает регулярные платежи в той же транзакции.
+def save_credit(store, payload):
+    with store.connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        schema(db)
+        return money_credits.save(db, payload, time.time(), detach_credit_payments)
 
 
 # Читает актуальную строку бюджета для её редактора.
@@ -187,6 +219,12 @@ def save(store, payload):
     if "category" in payload and category not in ("plan", "regular"):
         raise ValueError("Выбери раздел «План» или «Регулярные»")
     payment_date, repeat = (payload.get(key) for key in ("payment_date", "repeat"))
+    credit_id = payload.get("credit_id", "")
+    if credit_id != "":
+        try:
+            CalendarEvents.identity({"id": credit_id, "revision": 0})
+        except ValueError as error:
+            raise ValueError("Выбери кредит из блока «Кредитные»") from error
     if "payment_date" in payload and payment_date != "":
         try:
             if not isinstance(payment_date, str) or date.fromisoformat(payment_date).isoformat() != payment_date:
@@ -219,28 +257,33 @@ def save(store, payload):
         category = row["category"] if row is not None else category or "plan"
         scheduled = payment_date if payment_date is not None else row["payment_date"] if row is not None else ""
         interval = repeat if repeat is not None else row["repeat"] if row is not None else ""
+        credit = row["credit_id"] if row is not None and "credit_id" not in payload else credit_id
         if category == "plan" and (scheduled or interval):
             raise ValueError("Дата платежа и повторение доступны в разделе «Регулярные»")
         if interval and not scheduled:
             raise ValueError("Для повторения укажи дату первого платежа")
         if scheduled and scheduled[:7] != month:
             raise ValueError("Месяц должен совпадать с датой платежа")
-        fields = (month, title.strip(), amount, int(deleted), scheduled, interval)
+        if not deleted and credit:
+            if category != "regular" or amount >= 0:
+                raise ValueError("К кредиту можно привязать только регулярный расход")
+            money_credits.require_active(db, credit)
+        fields = (month, title.strip(), amount, int(deleted), scheduled, interval, credit)
         if row is None:
             if revision != 0 or deleted:
                 raise OrderConflict("Строка бюджета больше недоступна")
-            db.execute("""INSERT INTO money_budget (id,revision,month,title,amount,deleted,payment_date,repeat,created,updated,category)
-                       VALUES (?,1,?,?,?,?,?,?,?,?,?)""", (identity, *fields, stamp, stamp, category))
+            db.execute("""INSERT INTO money_budget (id,revision,month,title,amount,deleted,payment_date,repeat,credit_id,created,updated,category)
+                       VALUES (?,1,?,?,?,?,?,?,?,?,?,?)""", (identity, *fields, stamp, stamp, category))
         else:
             if row["month"] != month and (category != "regular" or payment_date is None or deleted):
                 raise OrderConflict("Строка бюджета относится к другому месяцу")
-            previous = tuple(row[key] for key in ("month", "title", "amount", "deleted", "payment_date", "repeat"))
+            previous = tuple(row[key] for key in ("month", "title", "amount", "deleted", "payment_date", "repeat", "credit_id"))
             if deleted:
                 fields = (*previous[:3], 1, *previous[4:])
             if previous == fields and revision in (row["revision"], row["revision"] - 1):
                 return record(row)
             if row["deleted"] or revision != row["revision"]:
                 raise OrderConflict("Строка бюджета изменилась в другом окне. Открой её заново.")
-            db.execute("UPDATE money_budget SET month=?,title=?,amount=?,deleted=?,payment_date=?,repeat=?,updated=?,revision=revision+1 WHERE id=?",
+            db.execute("UPDATE money_budget SET month=?,title=?,amount=?,deleted=?,payment_date=?,repeat=?,credit_id=?,updated=?,revision=revision+1 WHERE id=?",
                        (*fields, stamp, identity))
         return record(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())
