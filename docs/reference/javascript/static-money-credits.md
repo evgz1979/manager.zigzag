@@ -149,7 +149,7 @@ async function save(deleted = false)
 function show(budgetRows, loaded)
 ```
 
-Показывает кредиты и остатки в левой колонке общей денежной сводки.
+Показывает кредиты, остатки и их сумму в левой колонке денежной сводки.
 
 Опрос сохраняет фокус, а число платежей отражает связанные регулярные записи.
 
@@ -162,9 +162,9 @@ function show(budgetRows, loaded)
         '<span class="money-credit-details">' + kinds[credit.kind] + (count ? ' · Платежей: ' + count : '') + '</span>' +
         '<button type="button" class="secondary-button" data-credit-action="payment" data-credit-id="' + id + '" data-credit-focus="payment-' + id +
         '" aria-haspopup="dialog" aria-label="Добавить платёж: ' + title + '">+ Платёж</button></li>';
-    }).join`, `credits.map`, `list.contains`, `focusItem`, `Boolean`.
+    }).join`, `credits.map`, `list.contains`, `credits.reduce`, `money.format`, `focusItem`, `Boolean`.
 
-Прямые присваивания полям/свойствам: `$("moneyCredits").hidden`, `list.innerHTML`, `list.hidden`, `$("moneyCreditEmpty").hidden`.
+Прямые присваивания полям/свойствам: `$("moneyCredits").hidden`, `list.innerHTML`, `list.hidden`, `$("moneyCreditTotal").textContent`, `$("moneyCreditEmpty").hidden`.
 
 <a id="symbol-update"></a>
 

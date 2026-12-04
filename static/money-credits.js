@@ -131,7 +131,7 @@ const MoneyCredits = (() => {
     $("moneyCreditDialog").addEventListener("cancel", event => { event.preventDefault(); closeEditor(); });
   }
 
-  // Показывает кредиты и остатки в левой колонке общей денежной сводки.
+  // Показывает кредиты, остатки и их сумму в левой колонке денежной сводки.
   // Опрос сохраняет фокус, а число платежей отражает связанные регулярные записи.
   function show(budgetRows, loaded) {
     $("moneyCredits").hidden = !loaded;
@@ -157,6 +157,8 @@ const MoneyCredits = (() => {
       list.innerHTML = markup;
       rendered = markup;
       list.hidden = !credits.length;
+      const total = credits.reduce((sum, credit) => sum + credit.balance, 0);
+      $("moneyCreditTotal").textContent = money.format(total / 100);
       focusItem(key);
     }
     $("moneyCreditEmpty").hidden = Boolean(credits.length);
