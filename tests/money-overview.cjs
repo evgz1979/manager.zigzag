@@ -10,8 +10,8 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const plan = (id, changes = {}) => ({ id, date: '2026-10-28', operation: 'incoming', amount: 10001, ...changes });
 
 // Empty months are present across the year boundary; nothing is fabricated.
-assert.deepEqual(plain(months([], '2026-11')).map((month) => [month.key, month.income, month.expense]), [
-  ['2026-11', 0, 0], ['2026-12', 0, 0], ['2027-01', 0, 0],
+assert.deepEqual(plain(months([], '2026-12')).map((month) => [month.key, month.income, month.expense]), [
+  ['2026-12', 0, 0], ['2027-01', 0, 0],
 ]);
 
 // Separate equal-valued plans remain distinct, with exact kopecks and date order.
@@ -48,7 +48,7 @@ assert.equal(result[0].income, 70000);
 assert.equal(result[1].income, 12345);
 assert.equal(result.reduce((sum, month) => sum + month.income, 0), 82345);
 
-// The rendered forecasts use the same base and include only plan rows of their own sign.
+// Both forecasts include the signed rows of their own scenario.
 const nodes = new Map();
 const credit = { id: 'credit-r3', kind: 'card', title: 'Карта & кредит', balance: 3500000 };
 context.MoneyCredits = {
@@ -60,7 +60,10 @@ context.Date = class extends Date {
 };
 context.document = {
   getElementById(id) {
-    if (!nodes.has(id)) nodes.set(id, { addEventListener() {}, setAttribute() {} });
+    if (!nodes.has(id)) nodes.set(id, {
+      addEventListener(type, handler) { if (type === 'click') this.click = handler; },
+      setAttribute() {},
+    });
     return nodes.get(id);
   },
   querySelector() { return { scrollTop: 0 }; },
@@ -81,29 +84,38 @@ overview.updateBudget([
   { id: 'p8', title: 'Расход в оптимистичном', category: 'plan', scenario: 'optimistic', month: '2026-10', amount: -600 },
 ], overview.writeVersion());
 overview.show(records, { anchor: { before() {} }, collapsible: false, loaded: true });
-const totals = [...nodes.get('moneyMonths').innerHTML.matchAll(/<div class="money-net-totals">(.*?)<\/div>/g)].map(([, row]) =>
+const forecastTotals = (markup) => [...markup.matchAll(/<div class="money-net-totals">(.*?)<\/div>/g)].map(([, row]) =>
   [...row.matchAll(/<span class="money-net-total">([^<]+) <strong class="([^"]*)">([^<]+)<\/strong><\/span>/g)]
     .map(([, label, color, amount]) => [label, color, amount]));
+const markup = nodes.get('moneyMonths').innerHTML;
+const totals = forecastTotals(markup);
+assert.equal(totals.length, 2);
 assert.deepEqual(totals[0], [
   ['ИТОГО без плана', 'positive', '+10,99 ₽'],
   ['Пессимистичный прогноз', 'negative', '−25,01 ₽'],
   ['Оптимистичный прогноз', 'positive', '+86,99 ₽'],
 ]);
 assert.deepEqual(totals[1].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '+2 ₽']);
-assert.deepEqual(totals[2].map(([, , amount]) => amount), ['+100 ₽', '+100 ₽', '+100 ₽']);
-const markup = nodes.get('moneyMonths').innerHTML;
 assert.match(markup, /data-money-budget-column="plan" data-money-budget-scenario="pessimistic"[^]*?Приход в пессимистичном[^]*?data-money-budget-column="plan" data-money-budget-scenario="optimistic"[^]*?Расход в оптимистичном/);
 assert.match(markup, /data-money-item="earlier" title="28 октября 2026[^"]+"[^>]+data-calendar-date="2026-10-28"[^>]*><span class="money-item-caption">/);
 assert.match(markup, /data-money-item="expense"[^>]+data-calendar-date="2026-10-28"[^>]*><span class="money-item-caption">/);
 assert.equal((markup.match(/money-budget-completed/g) || []).length, 1);
-assert.equal((markup.match(/money-budget-inactive/g) || []).length, 1);
-assert.match(markup, /data-calendar-budget-date="2026-11-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-11-28"[^>]+data-money-item="budget-2026-12-r3-2026-11-28"/);
-assert.match(markup, /data-calendar-budget-date="2026-12-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-12-28"[^>]+data-money-item="budget-2026-12-r3"/);
 assert.match(markup, /money-item-credit"> · Карта &amp; кредит<\/span>/);
-const totalsBeforeUnlink = markup.match(/<div class="money-net-totals">.*?<\/div>/g);
+assert.doesNotMatch(markup, /data-money-budget-month="2026-12"/);
+
+// Navigation shifts the pair by one month and reveals the December occurrences.
+nodes.get('moneyLater').click();
+const shiftedMarkup = nodes.get('moneyMonths').innerHTML;
+const totalsBeforeUnlink = forecastTotals(shiftedMarkup);
+assert.equal(totalsBeforeUnlink.length, 2);
+assert.deepEqual(totalsBeforeUnlink[0], totals[1]);
+assert.deepEqual(totalsBeforeUnlink[1].map(([, , amount]) => amount), ['+100 ₽', '+100 ₽', '+100 ₽']);
+assert.equal((shiftedMarkup.match(/money-budget-inactive/g) || []).length, 1);
+assert.match(shiftedMarkup, /data-calendar-budget-date="2026-11-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-11-28"[^>]+data-money-item="budget-2026-12-r3-2026-11-28"/);
+assert.match(shiftedMarkup, /data-calendar-budget-date="2026-12-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-12-28"[^>]+data-money-item="budget-2026-12-r3"/);
 const linkedPayment = overview.budgetRecords().find(row => row.id === 'r3');
 overview.applyCreditChange([{ ...linkedPayment, credit_id: '', revision: 2 }]);
 const unlinkedMarkup = nodes.get('moneyMonths').innerHTML;
 assert.doesNotMatch(unlinkedMarkup, /money-item-credit/);
-assert.deepEqual(unlinkedMarkup.match(/<div class="money-net-totals">.*?<\/div>/g), totalsBeforeUnlink);
+assert.deepEqual(forecastTotals(unlinkedMarkup), totalsBeforeUnlink);
 console.log('Money overview: month boundaries, exact sums, filters, weekly plans and both forecast scenarios verified.');

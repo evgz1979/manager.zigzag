@@ -1,5 +1,5 @@
 const MoneyOverview = (() => {
-  const COUNT = 3;
+  const COUNT = 2;
   const BUDGET_SECTIONS = [
     { category: "regular", scenario: "", label: "Регулярные" },
     { category: "plan", scenario: "pessimistic", label: "Пессимистичный" },
@@ -24,8 +24,8 @@ const MoneyOverview = (() => {
   let offset = 0, plans = [], initialized = false, rendered = "", homeExpanded = false;
   let budgetRows = [], budgetWrites = 0;
 
-  // Строит последовательность трёх месяцев сводки.
-  // Использует `Array.from`, `Map`, `result.map`.
+  // Строит два соседних месяца финансовой сводки.
+  // Сохраняет пустые месяцы и относит недельные платежи к месяцу понедельника.
   function months(records, firstMonth) {
     const result = Array.from({ length: COUNT }, (_, index) => ({
       key: key(shift(firstMonth, index)), incoming: [], outgoing: [], income: 0, expense: 0,

@@ -222,9 +222,9 @@ const key = (date) =>
 function months(records, firstMonth)
 ```
 
-Строит последовательность трёх месяцев сводки.
+Строит два соседних месяца финансовой сводки.
 
-Использует `Array.from`, `Map`, `result.map`.
+Сохраняет пустые месяцы и относит недельные платежи к месяцу понедельника.
 
 Непосредственные вызовы: `Array.from`, `Map`, `result.map`, `["incoming", "outgoing"].includes`, `Number.isSafeInteger`, `byMonth.get`, `plan.date?.slice`, `month[plan.operation].push`, `month[direction].sort`.
 
