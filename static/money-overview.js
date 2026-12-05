@@ -7,7 +7,7 @@ const MoneyOverview = (() => {
   ];
   const money = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
-  const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
+  const tooltipDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const compactDate = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
   // Экранирует текст перед вставкой в HTML-разметку или атрибут.
   // Заменяет &, <, >, кавычки и апостроф на безопасные HTML-сущности.
@@ -48,19 +48,18 @@ const MoneyOverview = (() => {
   }
 
   // Строит строку одного платежа помесячной сводки.
-  // Сохраняет идентификатор и дату для общего контекстного меню календаря.
+  // Показывает название и сумму, а полную дату и контекст хранит в подсказке и для действий календаря.
   function item(plan) {
     const amount = (plan.operation === "incoming" ? "+" : "−") + money.format(plan.amount / 100);
-    const date = shortDate.format(new Date(plan.date + "T00:00:00Z"));
+    const date = tooltipDate.format(new Date(plan.date + "T00:00:00Z"));
     const period = plan.period === "week" ? "Неделя с " + date : date;
-    const inlineDate = (plan.period === "week" ? "нед. " : "") + compactDate.format(new Date(plan.date + "T00:00:00Z"));
     const caption = plan.path ? plan.title : plan.text || "Без заказа";
     const context = plan.path ? [plan.client, plan.object, plan.text].filter(Boolean).join(" · ") : "";
     const description = [period, plan.operation === "incoming" ? "Приход" : "Расход", amount + " ₽", caption, context, plan.invoice_label].filter(Boolean).join(" · ");
     const attrs = ' class="money-item" data-money-item="' + escape(plan.id) + '" title="' + escape(description) + '" aria-label="' + escape(description) +
       '" aria-haspopup="menu" data-money-payment-menu data-invoice-plan="' + escape(plan.id) + '" data-calendar-date="' + escape(plan.date) +
       '" data-calendar-period="' + escape(plan.period || "day") + '"';
-    const contents = '<span class="money-item-date">' + escape(inlineDate) + '</span><span class="money-item-caption">' + escape(caption) +
+    const contents = '<span class="money-item-caption">' + escape(caption) +
       '</span><strong class="money-item-amount">' + escape(amount) + '</strong>';
     return '<li>' + (plan.path ? '<a href="?path=' + encodeURIComponent(plan.path) + '" data-money-path="' + escape(plan.path) + '"' + attrs + '>' + contents + '</a>' :
       '<button type="button"' + attrs + ' data-money-plan="' + escape(plan.id) + '">' + contents + '</button>') + '</li>';

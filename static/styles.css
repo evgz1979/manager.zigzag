@@ -309,7 +309,7 @@ h1, h2, h3, p { margin: 0; }
 .money-outgoing h4, .money-outgoing .money-item-amount, .money-total-outgoing strong,
 :is(.money-net-total, .money-budget-item, .money-total-budget) .negative { color: light-dark(#ad4c4c, #f3a595); }
 .money-direction ul { list-style: none; margin: 0; padding: 0; }
-.money-item { display: grid; grid-template-columns: 51px minmax(0, 1fr) max-content; align-items: center; gap: 5px; width: 100%; padding: 3px; border: 0; border-radius: 3px; background: none; text-align: left; text-decoration: none; color: var(--text); font-size: 11px; line-height: 16px; }
+.money-item { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 5px; width: 100%; padding: 3px; border: 0; border-radius: 3px; background: none; text-align: left; text-decoration: none; color: var(--text); font-size: 11px; line-height: 16px; }
 .money-item:hover { background: light-dark(#f3f6f2, #1d2421); }
 .money-item-date { color: var(--muted); font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .money-item-amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
@@ -317,7 +317,6 @@ h1, h2, h3, p { margin: 0; }
 .money-item-credit { color: var(--muted); }
 .money-budget h4 { color: var(--accent); }
 .money-total-budget strong { color: var(--text); }
-.money-budget-item { grid-template-columns: minmax(0, 1fr) max-content; }
 .money-dated-budget-item { grid-template-columns: 34px minmax(0, 1fr) max-content; }
 .money-budget-item:is(.money-budget-completed, .money-budget-inactive),
 .money-budget-item:is(.money-budget-completed, .money-budget-inactive) .money-item-amount { color: var(--muted); }

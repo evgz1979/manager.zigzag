@@ -93,6 +93,8 @@ assert.deepEqual(totals[1].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '+2
 assert.deepEqual(totals[2].map(([, , amount]) => amount), ['+100 ₽', '+100 ₽', '+100 ₽']);
 const markup = nodes.get('moneyMonths').innerHTML;
 assert.match(markup, /data-money-budget-column="plan" data-money-budget-scenario="pessimistic"[^]*?Приход в пессимистичном[^]*?data-money-budget-column="plan" data-money-budget-scenario="optimistic"[^]*?Расход в оптимистичном/);
+assert.match(markup, /data-money-item="earlier" title="28 октября 2026[^"]+"[^>]+data-calendar-date="2026-10-28"[^>]*><span class="money-item-caption">/);
+assert.match(markup, /data-money-item="expense"[^>]+data-calendar-date="2026-10-28"[^>]*><span class="money-item-caption">/);
 assert.equal((markup.match(/money-budget-completed/g) || []).length, 1);
 assert.equal((markup.match(/money-budget-inactive/g) || []).length, 1);
 assert.match(markup, /data-calendar-budget-date="2026-11-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-11-28"[^>]+data-money-item="budget-2026-12-r3-2026-11-28"/);
