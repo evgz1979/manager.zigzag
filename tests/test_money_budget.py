@@ -53,6 +53,7 @@ class MoneyBudgetTests(unittest.TestCase):
         self.assertEqual([row['id'] for row in overview['money_budget']], [identity, second, next_month])
         self.assertEqual([row['amount'] for row in overview['money_budget']], [-9010, 0, -120030])
         self.assertEqual([row['category'] for row in overview['money_budget']], ['plan', 'plan', 'plan'])
+        self.assertEqual([row['scenario'] for row in overview['money_budget']], ['optimistic', 'optimistic', 'pessimistic'])
         self.assertEqual(overview['calendar_invoice_plans'], [])
 
         status, _, body = self.post(identity, revision=2, deleted=True)
@@ -100,13 +101,66 @@ class MoneyBudgetTests(unittest.TestCase):
         self.assertEqual([(row['revision'], row['amount'], row.get('category')) for row in history],
                          [(1, 20000, None), (2, 25000, 'plan')])
 
+    def test_plan_scenarios_migrate_by_sign_without_changing_revisions_or_history(self):
+        identities = tuple(str(uuid.uuid4()) for _ in range(4))
+        with fixtures.manager.order_store().connect() as db:
+            local_metadata.schema(db)
+            db.execute("""CREATE TABLE money_budget (
+                id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
+                title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL,
+                created REAL NOT NULL, updated REAL NOT NULL, category TEXT NOT NULL)""")
+            local_metadata.audit(db, 'money_budget')
+            for index, (identity, amount, category) in enumerate(zip(identities, (500, -900, 0, -400), ('plan', 'plan', 'plan', 'regular'))):
+                db.execute("INSERT INTO money_budget VALUES (?,1,'2026-12','План',?,0,?,?,?)",
+                           (identity, amount, index, index, category))
+            db.execute("UPDATE money_budget SET amount=700,revision=2 WHERE id=?", (identities[0],))
+            history_before = [row[0] for row in db.execute("SELECT data FROM metadata_history WHERE entity='money_budget' ORDER BY seq")]
+
+        rows = self.overview()['money_budget']
+        self.assertEqual([(row['id'], row['amount'], row['revision'], row['scenario']) for row in rows], [
+            (identities[0], 700, 2, 'optimistic'), (identities[1], -900, 1, 'pessimistic'),
+            (identities[2], 0, 1, 'optimistic'), (identities[3], -400, 1, ''),
+        ])
+        self.assertEqual(self.overview()['money_budget'], rows)
+        with fixtures.manager.order_store().connect() as db:
+            self.assertEqual([row[0] for row in db.execute("SELECT scenario FROM money_budget ORDER BY created")],
+                             ['optimistic', 'pessimistic', 'optimistic', ''])
+            self.assertEqual([row[0] for row in db.execute("SELECT data FROM metadata_history WHERE entity='money_budget' ORDER BY seq")],
+                             history_before)
+
+    def test_plan_scenario_is_independent_from_sign_and_editable(self):
+        income, expense = (str(uuid.uuid4()) for _ in range(2))
+        status, _, body = self.post(income, scenario='pessimistic', amount='25')
+        self.assertEqual(status, 200, body)
+        self.assertEqual((json.loads(body)['scenario'], json.loads(body)['amount']), ('pessimistic', 2500))
+        status, _, body = self.post(expense, scenario='optimistic', amount='-20')
+        self.assertEqual(status, 200, body)
+        self.assertEqual((json.loads(body)['scenario'], json.loads(body)['amount']), ('optimistic', -2000))
+        self.assertEqual(json.loads(self.post(income, revision=1, amount='-25')[2])['scenario'], 'pessimistic')
+
+        moved = dict(revision=2, scenario='optimistic', amount='-25')
+        status, _, body = self.post(income, **moved)
+        self.assertEqual(status, 200, body)
+        moved_record = json.loads(body)
+        self.assertEqual((moved_record['month'], moved_record['amount'], moved_record['revision'], moved_record['scenario']),
+                         ('2026-12', -2500, 3, 'optimistic'))
+        self.assertEqual(json.loads(self.post(income, **moved)[2]), moved_record)
+        self.assertEqual(self.post(income, revision=2, scenario='pessimistic', amount='-25')[0], 409)
+        self.assertEqual(json.loads(self.http('/api/money-budget?id=' + income)[2]), moved_record)
+        with fixtures.manager.order_store().connect() as db:
+            history = [json.loads(row[0]) for row in db.execute(
+                "SELECT data FROM metadata_history WHERE entity='money_budget' AND identity=? ORDER BY seq", (income,))]
+        self.assertEqual([(row['revision'], row['scenario']) for row in history], [(1, 'pessimistic'), (2, 'pessimistic')])
+
     def test_invalid_input_does_not_add_a_budget_row(self):
         identity = str(uuid.uuid4())
         for changes in ({'month': '2026-13'}, {'month': '2026-1'}, {'month': '0000-12'},
                         {'title': ' '}, {'title': 'раз\nдва'}, {'title': 'x' * 251},
                         {'amount': '--1'}, {'amount': '-1 000 000 000'}, {'amount': '-1,001'},
                         {'amount': '1,001'}, {'amount': 'NaN'}, {'amount': 100},
-                        {'deleted': 0}, {'revision': True}, {'category': 'other'}, {'category': None}):
+                        {'deleted': 0}, {'revision': True}, {'category': 'other'}, {'category': None},
+                        {'scenario': 'other'}, {'scenario': None}, {'scenario': []}, {'scenario': ''},
+                        {'category': 'regular', 'scenario': 'optimistic'}):
             with self.subTest(changes=changes):
                 self.assertEqual(self.post(identity, **changes)[0], 400)
         self.assertEqual(self.overview()['money_budget'], [])

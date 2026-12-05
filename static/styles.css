@@ -299,7 +299,7 @@ h1, h2, h3, p { margin: 0; }
 .money-month + .money-month { border-left: 1px solid light-dark(#cbd6d0, #53635b); }
 .money-credits-header, .money-month h3 { background: light-dark(#f7f8f5, #1d2421); }
 .money-month h3 { padding: 11px 14px; font-size: 12px; font-weight: 600; text-transform: capitalize; border-bottom: 1px solid var(--line); }
-.money-month-columns, .money-total-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, .86fr)); }
+.money-month-columns, .money-total-columns { display: grid; grid-template-columns: repeat(2, minmax(0, .85fr)) repeat(3, minmax(0, 1fr)); }
 .money-month-columns { flex: 1; }
 .money-direction { min-width: 0; padding: 8px 7px; }
 .money-direction + .money-direction { border-left: 1px solid var(--line); }
@@ -321,8 +321,8 @@ h1, h2, h3, p { margin: 0; }
 .money-dated-budget-item { grid-template-columns: 34px minmax(0, 1fr) max-content; }
 .money-budget-item:is(.money-budget-completed, .money-budget-inactive),
 .money-budget-item:is(.money-budget-completed, .money-budget-inactive) .money-item-amount { color: var(--muted); }
-.money-budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; }
-.money-budget-heading h4 { margin-bottom: 0; }
+.money-budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 3px; margin-bottom: 5px; }
+.money-budget-heading h4 { margin: 0; }
 .money-budget-actions { display: flex; flex-shrink: 0; gap: 2px; }
 .money-budget-actions button { width: 22px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--success); font-weight: 700; line-height: 16px; }
 .money-budget-actions [data-money-budget-sign="-"] { color: var(--danger); }

@@ -61,10 +61,10 @@ function applyCreditChange(changedPayments)
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function budgetAddKey(month, category, sign)
+function budgetAddKey(month, category, sign, scenario = "")
 ```
 
-Возвращает ключ кнопки добавления для месяца, раздела и знака.
+Возвращает ключ кнопки добавления для месяца, раздела, сценария и знака.
 
 Сохраняет точку возврата фокуса после закрытия редактора.
 
@@ -75,12 +75,12 @@ function budgetAddKey(month, category, sign)
 [static/money-overview.js](../../../static/money-overview.js) · `FunctionDeclaration`.
 
 ```javascript
-function budgetColumn(month, { category, label: heading, rows })
+function budgetColumn(month, { category, scenario, label: heading, rows })
 ```
 
 Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
 
-Сохраняет контекст кредита и открывает общий редактор по UUID платежа.
+Передаёт сценарий для новой строки и открывает сохранённую строку по UUID.
 
 Непосредственные вызовы: `rows.map`, `escape`, `monthName.format`, `shift`, `[["+", "+", "положительную"], ["-", "−", "отрицательную"]].map`, `controls.join`, `items.join`.
 
@@ -126,9 +126,9 @@ function budgetSections(month)
 
 Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
 
-Календарь задаёт фактическую дату; выполненные и неактуальные суммы пропускаются.
+Регулярные используют календарь, а строки сценария группируются независимо от знака суммы.
 
-Непосредственные вызовы: `Map`, `HomeCalendar.regularPlans`, `bySeries.has`, `bySeries.set`, `bySeries.get(payment.budget_id).push`, `bySeries.get`, `Object.entries(BUDGET_LABELS).map`, `Object.entries`.
+Непосредственные вызовы: `Map`, `HomeCalendar.regularPlans`, `bySeries.has`, `bySeries.set`, `bySeries.get(payment.budget_id).push`, `bySeries.get`, `BUDGET_SECTIONS.map`.
 
 <a id="symbol-currentMonth"></a>
 
@@ -256,16 +256,14 @@ function netTotalRow(label, amount)
 function render()
 ```
 
-Обновляет кредитные записи, четыре месячные колонки и три итога.
+Обновляет кредитные записи, пять месячных колонок и три итога по выбранным сценариям.
 
 При изменении данных сохраняет прокрутку и фокус доступной строки.
 
 Непосредственные вызовы: `document.getElementById`, `MoneyCredits.show`, `months`, `key`, `shift`, `currentMonth`, `data.map((month) => {
       const sections = budgetSections(month.key);
-      const [regular, plan] = sections;
+      const [regular, pessimistic, optimistic] = sections;
       const netWithoutPlan = month.income - month.expense + regular.total;
-      const negativePlan = plan.rows.reduce((sum, row) => sum + Math.min(0, row.amount), 0);
-      const positivePlan = plan.rows.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
@@ -277,8 +275,8 @@ function render()
         sections.map(({ label, total }) => '<p class="money-total money-total-budget"><span>' + label + '</span><strong class="' +
           amountSignClass(total) + '">' + money.format(total / 100) + '</strong></p>').join("") + '</div>' +
         '<div class="money-net-totals">' + netTotalRow("ИТОГО без плана", netWithoutPlan) + ' ' +
-        netTotalRow("Пессимистичный прогноз", netWithoutPlan + negativePlan) + ' ' +
-        netTotalRow("Оптимистичный прогноз", netWithoutPlan + positivePlan) + '</div></footer></section>';
+        netTotalRow("Пессимистичный прогноз", netWithoutPlan + pessimistic.total) + ' ' +
+        netTotalRow("Оптимистичный прогноз", netWithoutPlan + optimistic.total) + '</div></footer></section>';
     }).join`, `data.map`, `document.activeElement?.closest`, `document.querySelector`, `focusItem`.
 
 Прямые присваивания полям/свойствам: `container.innerHTML`, `viewport.scrollLeft`, `pane.scrollTop`.

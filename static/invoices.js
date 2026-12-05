@@ -622,7 +622,7 @@
   }
 
   const planControls = ['planInvoicePeriod', 'planInvoiceDate', 'planInvoiceOperation', 'planInvoiceAmount', 'planInvoiceText', 'planInvoiceRepeat',
-    'planInvoiceCredit', 'cancelInvoicePlan'];
+    'planInvoiceCredit', 'planInvoiceScenario', 'cancelInvoicePlan'];
 
   // Заполняет список активных кредитов для общего редактора платежа.
   // Сохраняет выбор, пока кредит существует, иначе оставляет запись без привязки.
@@ -634,7 +634,7 @@
   }
 
   // Открывает общий редактор обычного, регулярного или планового платежа.
-  // Значения берёт из записи или из места, откуда открыт редактор.
+  // Значения и сценарий берёт из записи или из места, откуда открыт редактор.
   function showPlan(record = null, options = {}) {
     const budget = options.budget;
     if ((record && !record.plan_editable) || (!record && !budget && !options.calendar && !state.folder?.order)) return;
@@ -647,6 +647,7 @@
       defaultDate, focusKey: options.focusKey, focusMonth: options.focusMonth, focusCredit: options.focusCredit,
       busy: false, sourceLoading: false, conflict: false };
     $("planInvoiceMode").value = mode;
+    $("planInvoiceScenario").value = budget?.scenario || options.scenario || '';
     $("planInvoiceModeLabel").hidden = !options.calendar || Boolean(path || options.source);
     $("planInvoiceOrder").textContent = path ? (state.orders.find((order) => order.path === path)?.title || (state.folder?.path === path ? state.folder.order?.title : '') || path) : 'Оплата без заказа';
     $("planInvoiceSource").hidden = !(options.source || record?.data.invoice_label);
@@ -684,12 +685,13 @@
   }
 
   // Собирает текущие значения формы плана платежа.
-  // Включает привязку к кредиту только для регулярного расхода.
+  // Передаёт сценарий только для плана, привязку к кредиту только для регулярного расхода.
   function planValues() {
     const mode = $("planInvoiceMode").value, operation = $("planInvoiceOperation").value;
     return { path: planning?.path,
       date: $("planInvoiceDate").value, period: $("planInvoicePeriod").value, operation, amount: $("planInvoiceAmount").value, text: $("planInvoiceText").value,
       mode, month: $("planInvoiceMonth").value, repeat: $("planInvoiceRepeat").value,
+      scenario: mode === 'plan' ? $("planInvoiceScenario").value : '',
       credit_id: mode === 'regular' && operation === 'outgoing' ? $("planInvoiceCredit").value : '' };
   }
 
@@ -707,8 +709,8 @@
     $("planInvoiceWeekHint").textContent = displayPlanDate({ data: { date: $("planInvoiceDate").value, period: 'week' } });
   }
 
-  // Показывает поля даты, месяца, повторения и кредита для текущего вида платежа.
-  // Дата нужна обычному и ежемесячному платежу, а кредит доступен регулярному расходу.
+  // Показывает поля даты, сценария, месяца, повторения и кредита для текущего вида платежа.
+  // Выбирает сценарий по знаку при первом показе поля и сохраняет его при смене знака.
   function updatePlanFields() {
     const mode = $("planInvoiceMode").value, normal = mode === 'normal', regular = mode === 'regular';
     const date = $("planInvoiceDate"), month = $("planInvoiceMonth");
@@ -726,6 +728,9 @@
     $("planInvoiceMonthLabel").hidden = normal || (regular && Boolean(date.value || repeating));
     month.required = !$("planInvoiceMonthLabel").hidden;
     const operation = $("planInvoiceOperation").value, payment = operation !== 'invoice';
+    const scenario = $("planInvoiceScenario");
+    $("planInvoiceScenarioLabel").hidden = mode !== 'plan';
+    if (mode === 'plan' && !scenario.value) scenario.value = operation === 'outgoing' ? 'pessimistic' : 'optimistic';
     const credit = $("planInvoiceCredit");
     const showCredit = regular && operation === 'outgoing' && credit.options.length > 1;
     $("planInvoiceCreditLabel").hidden = !showCredit;
@@ -750,18 +755,19 @@
   }
 
   // Сохраняет строку «План» или «Регулярные» из того же редактора платежей.
-  // Дата определяет месяц, а регулярный расход может быть связан с кредитом.
+  // План передаёт выбранный сценарий, регулярный расход может быть связан с кредитом.
   async function saveBudgetPlan(current, deleted = false) {
     const values = planValues(), previous = current.budget;
     const paymentDate = values.mode === 'regular' ? values.date : '';
     const payload = deleted ? { ...previous, amount: String(previous.amount / 100), deleted: true } : {
       id: current.id, revision: previous?.revision || 0, month: paymentDate ? paymentDate.slice(0, 7) : values.month,
       category: values.mode, title: values.text, amount: (values.operation === 'outgoing' ? '-' : '') + values.amount.trim(),
+      scenario: values.scenario,
       payment_date: paymentDate, repeat: values.mode === 'regular' ? values.repeat : '', credit_id: values.credit_id, deleted: false,
     };
     const saved = await MoneyOverview.writeBudget(payload);
     if (current.focusKey) {
-      if (deleted) current.focusKey = MoneyOverview.budgetAddKey(current.focusMonth || saved.month, saved.category, saved.amount < 0 ? '-' : '+');
+      if (deleted) current.focusKey = MoneyOverview.budgetAddKey(current.focusMonth || saved.month, saved.category, saved.amount < 0 ? '-' : '+', saved.scenario);
       else if (!previous || (previous.month !== saved.month && saved.repeat !== 'monthly')) current.focusKey = MoneyOverview.budgetItemKey(saved.month, saved.id);
     }
     if (state.view === 'orders') renderHomeCalendar();
@@ -859,7 +865,7 @@
   }
 
   // Перечитывает платёж или его источник после конфликта без автоматического повтора.
-  // Сохраняет введённые поля и показывает текущую версию записи.
+  // Сохраняет изменённые поля и подставляет актуальный сценарий, если его ещё не меняли.
   async function checkPlan() {
     const current = planning;
     if (!current || current.busy) return;
@@ -870,14 +876,16 @@
       const { mode, operation } = planValues();
       if (mode !== 'normal') {
         const previousCredit = current.budget?.credit_id || '';
+        const previousScenario = current.budget?.scenario || '';
         const [row] = await Promise.all([
           current.budget ? request('/api/money-budget?' + new URLSearchParams({ id: current.id })) : null,
           mode === 'regular' && operation === 'outgoing' ? loadOrders() : null,
         ]);
         if (planning !== current) return;
-        const { credit_id: creditInput } = planValues();
+        const { credit_id: creditInput, scenario } = planValues();
         if (row) {
           current.budget = row;
+          if (mode === 'plan' && scenario === previousScenario) $("planInvoiceScenario").value = row.scenario || '';
           label = [row.title, row.payment_date || row.month, cash(row.amount)].join(' · ');
         }
         fillPlanCredits(row && creditInput === previousCredit ? row.credit_id : creditInput);

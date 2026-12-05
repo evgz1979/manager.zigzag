@@ -574,6 +574,7 @@
         "path": "money_budget.py",
         "symbols": [
           {"name": "budget_columns", "type": "function", "anchor": "symbol-budget_columns"},
+          {"name": "default_scenario", "type": "function", "anchor": "symbol-default_scenario"},
           {"name": "detach_credit_payments", "type": "function", "anchor": "symbol-detach_credit_payments"},
           {"name": "occurrence_change", "type": "function", "anchor": "symbol-occurrence_change"},
           {"name": "occurrence_date", "type": "function", "anchor": "symbol-occurrence_date"},

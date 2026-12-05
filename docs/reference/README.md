@@ -8,7 +8,7 @@
 
 ## Python
 
-76 файлов; 1076 именованных объявлений.
+76 файлов; 1077 именованных объявлений.
 
 | Модуль | Объявлений |
 | --- | ---: |
@@ -45,7 +45,7 @@
 | [invoices.py](python/invoices.md) | 52 |
 | [local_metadata.py](python/local_metadata.md) | 26 |
 | [mobile_sync.py](python/mobile_sync.md) | 24 |
-| [money_budget.py](python/money_budget.md) | 13 |
+| [money_budget.py](python/money_budget.md) | 14 |
 | [money_credits.py](python/money_credits.md) | 5 |
 | [nas_archive.py](python/nas_archive.md) | 7 |
 | [native_renderers.py](python/native_renderers.md) | 1 |

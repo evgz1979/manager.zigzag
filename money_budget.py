@@ -13,7 +13,8 @@ from invoices import decimal
 from orders import OrderConflict
 
 
-BUDGET_FIELDS = {"category", "payment_date", "repeat", "completed_dates", "occurrence_overrides", "credit_id"}
+BUDGET_FIELDS = {"category", "payment_date", "repeat", "completed_dates", "occurrence_overrides", "credit_id", "scenario"}
+PLAN_SCENARIOS = ("pessimistic", "optimistic")
 OCCURRENCE_ACTIONS = {"is_completed", "is_important", "is_trip", "is_inactive", "is_notified", "is_carryover", "days", "deleted"}
 
 
@@ -24,7 +25,7 @@ def budget_columns(db):
 
 
 # Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
-# Сохраняет прежние строки и историю, добавляя поля расписания и связи с кредитом в транзакции.
+# Добавляет недостающие поля и распределяет прежние планы без изменения их ревизий и истории.
 def schema(db):
     money_credits.schema(db)
     db.execute("""CREATE TABLE IF NOT EXISTS money_budget (
@@ -34,7 +35,8 @@ def schema(db):
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
         payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
         completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}',
-        credit_id TEXT NOT NULL DEFAULT '')""")
+        credit_id TEXT NOT NULL DEFAULT '',
+        scenario TEXT NOT NULL DEFAULT '' CHECK (scenario IN ('', 'pessimistic', 'optimistic')))""")
     columns = budget_columns(db)
     if "category" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular'))")
@@ -48,9 +50,15 @@ def schema(db):
         db.execute("ALTER TABLE money_budget ADD COLUMN occurrence_overrides TEXT NOT NULL DEFAULT '{}'")
     if "credit_id" not in columns:
         db.execute("ALTER TABLE money_budget ADD COLUMN credit_id TEXT NOT NULL DEFAULT ''")
+    if "scenario" not in columns:
+        db.execute("""ALTER TABLE money_budget ADD COLUMN scenario TEXT NOT NULL DEFAULT ''
+                       CHECK (scenario IN ('', 'pessimistic', 'optimistic'))""")
     if not BUDGET_FIELDS <= columns:
         for event in ("UPDATE", "DELETE"):
             db.execute("DROP TRIGGER IF EXISTS metadata_audit_money_budget_" + event)
+    if "scenario" not in columns:
+        db.execute("""UPDATE money_budget SET scenario=CASE WHEN amount < 0 THEN 'pessimistic' ELSE 'optimistic' END
+                       WHERE category='plan'""")
     local_metadata.audit(db, "money_budget")
 
 
@@ -62,10 +70,19 @@ def prepare_read(db):
         schema(db)
 
 
+# Выбирает исходный сценарий для записи без явно заданного сценария.
+# Прежние планы распределяются по знаку, регулярные платежи находятся вне сценариев.
+def default_scenario(amount, category):
+    if category != "plan":
+        return ""
+    return "pessimistic" if amount < 0 else "optimistic"
+
+
 # Преобразует строку бюджета в формат API.
-# Возвращает даты выполнения списком и изменения отдельных показов словарём.
+# Декодирует отметки и определяет сценарий для планов, созданных прежней версией после отката.
 def record(row):
-    return {**dict(row), "completed_dates": json.loads(row["completed_dates"]),
+    return {**dict(row), "scenario": row["scenario"] or default_scenario(row["amount"], row["category"]),
+            "completed_dates": json.loads(row["completed_dates"]),
             "occurrence_overrides": json.loads(row["occurrence_overrides"])}
 
 
@@ -208,7 +225,7 @@ def set_completed(store, payload):
 
 
 # Создаёт, редактирует или удаляет строку бюджета месяца.
-# Проверяет UUID, ревизию и раздел в транзакции. Допускает совпадающий повтор записи.
+# Проверяет UUID, ревизию, раздел и сценарий в транзакции. Допускает совпадающий повтор записи.
 def save(store, payload):
     try:
         identity, revision = CalendarEvents.identity(payload)
@@ -218,6 +235,9 @@ def save(store, payload):
     category = payload.get("category")
     if "category" in payload and category not in ("plan", "regular"):
         raise ValueError("Выбери раздел «План» или «Регулярные»")
+    scenario = payload.get("scenario")
+    if "scenario" in payload and scenario not in ("", *PLAN_SCENARIOS):
+        raise ValueError("Выбери сценарий плана")
     payment_date, repeat = (payload.get(key) for key in ("payment_date", "repeat"))
     credit_id = payload.get("credit_id", "")
     if credit_id != "":
@@ -255,6 +275,12 @@ def save(store, payload):
         if row is not None and category is not None and row["category"] != category:
             raise OrderConflict("Строка бюджета относится к другому разделу")
         category = row["category"] if row is not None else category or "plan"
+        original_scenario = (row["scenario"] or default_scenario(row["amount"], category)) if row is not None else ""
+        if scenario is None:
+            scenario = original_scenario if row is not None else default_scenario(amount, category)
+        if scenario not in (PLAN_SCENARIOS if category == "plan" else ("",)):
+            raise ValueError("Пессимистичный и оптимистичный сценарии доступны только для плана" if category == "regular"
+                             else "Выбери сценарий плана")
         scheduled = payment_date if payment_date is not None else row["payment_date"] if row is not None else ""
         interval = repeat if repeat is not None else row["repeat"] if row is not None else ""
         credit = row["credit_id"] if row is not None and "credit_id" not in payload else credit_id
@@ -268,22 +294,23 @@ def save(store, payload):
             if category != "regular" or amount >= 0:
                 raise ValueError("К кредиту можно привязать только регулярный расход")
             money_credits.require_active(db, credit)
-        fields = (month, title.strip(), amount, int(deleted), scheduled, interval, credit)
+        fields = (month, title.strip(), amount, int(deleted), scheduled, interval, credit, scenario)
         if row is None:
             if revision != 0 or deleted:
                 raise OrderConflict("Строка бюджета больше недоступна")
-            db.execute("""INSERT INTO money_budget (id,revision,month,title,amount,deleted,payment_date,repeat,credit_id,created,updated,category)
-                       VALUES (?,1,?,?,?,?,?,?,?,?,?,?)""", (identity, *fields, stamp, stamp, category))
+            db.execute("""INSERT INTO money_budget (id,revision,month,title,amount,deleted,payment_date,repeat,credit_id,scenario,created,updated,category)
+                       VALUES (?,1,?,?,?,?,?,?,?,?,?,?,?)""", (identity, *fields, stamp, stamp, category))
         else:
             if row["month"] != month and (category != "regular" or payment_date is None or deleted):
                 raise OrderConflict("Строка бюджета относится к другому месяцу")
             previous = tuple(row[key] for key in ("month", "title", "amount", "deleted", "payment_date", "repeat", "credit_id"))
+            previous = (*previous, original_scenario)
             if deleted:
                 fields = (*previous[:3], 1, *previous[4:])
             if previous == fields and revision in (row["revision"], row["revision"] - 1):
                 return record(row)
             if row["deleted"] or revision != row["revision"]:
                 raise OrderConflict("Строка бюджета изменилась в другом окне. Открой её заново.")
-            db.execute("UPDATE money_budget SET month=?,title=?,amount=?,deleted=?,payment_date=?,repeat=?,credit_id=?,updated=?,revision=revision+1 WHERE id=?",
+            db.execute("UPDATE money_budget SET month=?,title=?,amount=?,deleted=?,payment_date=?,repeat=?,credit_id=?,scenario=?,updated=?,revision=revision+1 WHERE id=?",
                        (*fields, stamp, identity))
         return record(db.execute("SELECT * FROM money_budget WHERE id=?", (identity,)).fetchone())

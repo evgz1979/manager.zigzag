@@ -340,6 +340,13 @@ ALTER TABLE money_budget ADD COLUMN repeat TEXT NOT NULL DEFAULT '' CHECK (repea
 [schema](python/money_budget.md#symbol-schema)
 
 ```sql
+ALTER TABLE money_budget ADD COLUMN scenario TEXT NOT NULL DEFAULT ''
+                       CHECK (scenario IN ('', 'pessimistic', 'optimistic'))
+```
+
+[schema](python/money_budget.md#symbol-schema)
+
+```sql
 CREATE TABLE IF NOT EXISTS money_budget (
         id TEXT PRIMARY KEY, revision INTEGER NOT NULL, month TEXT NOT NULL,
         title TEXT NOT NULL, amount INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
@@ -347,7 +354,8 @@ CREATE TABLE IF NOT EXISTS money_budget (
         category TEXT NOT NULL DEFAULT 'plan' CHECK (category IN ('plan', 'regular')),
         payment_date TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '' CHECK (repeat IN ('', 'monthly')),
         completed_dates TEXT NOT NULL DEFAULT '[]', occurrence_overrides TEXT NOT NULL DEFAULT '{}',
-        credit_id TEXT NOT NULL DEFAULT '')
+        credit_id TEXT NOT NULL DEFAULT '',
+        scenario TEXT NOT NULL DEFAULT '' CHECK (scenario IN ('', 'pessimistic', 'optimistic')))
 ```
 
 ## money_credits.py

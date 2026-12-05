@@ -1,6 +1,10 @@
 const MoneyOverview = (() => {
   const COUNT = 3;
-  const BUDGET_LABELS = { regular: "Регулярные", plan: "План" };
+  const BUDGET_SECTIONS = [
+    { category: "regular", scenario: "", label: "Регулярные" },
+    { category: "plan", scenario: "pessimistic", label: "Пессимистичный" },
+    { category: "plan", scenario: "optimistic", label: "Оптимистичный" },
+  ];
   const money = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
   const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -87,10 +91,10 @@ const MoneyOverview = (() => {
     return amount > 0 ? "positive" : "";
   }
 
-  // Возвращает ключ кнопки добавления для месяца, раздела и знака.
+  // Возвращает ключ кнопки добавления для месяца, раздела, сценария и знака.
   // Сохраняет точку возврата фокуса после закрытия редактора.
-  function budgetAddKey(month, category, sign) {
-    return "budget-add-" + month + "-" + category + sign;
+  function budgetAddKey(month, category, sign, scenario = "") {
+    return "budget-add-" + month + "-" + (scenario || category) + sign;
   }
 
   // Возвращает отдельный ключ строки для каждого её показа.
@@ -100,28 +104,34 @@ const MoneyOverview = (() => {
   }
 
   // Собирает строки и сумму каждой бюджетной колонки выбранного месяца.
-  // Календарь задаёт фактическую дату; выполненные и неактуальные суммы пропускаются.
+  // Регулярные используют календарь, а строки сценария группируются независимо от знака суммы.
   function budgetSections(month) {
     const bySeries = new Map();
     for (const payment of HomeCalendar.regularPlans(budgetRows, [month])) {
       if (!bySeries.has(payment.budget_id)) bySeries.set(payment.budget_id, []);
       bySeries.get(payment.budget_id).push(payment);
     }
-    return Object.entries(BUDGET_LABELS).map(([category, label]) => {
-      const rows = budgetRows.filter(row => (row.category ?? "plan") === category).flatMap(row => {
-        if (category === "regular" && row.payment_date) {
+    return BUDGET_SECTIONS.map(section => {
+      const { category, scenario } = section;
+      const rows = budgetRows.flatMap(row => {
+        if ((row.category ?? "plan") !== category) return [];
+        if (scenario) {
+          const savedScenario = row.scenario || (row.amount < 0 ? "pessimistic" : "optimistic");
+          return row.month === month && savedScenario === scenario ? [row] : [];
+        }
+        if (row.payment_date) {
           return (bySeries.get(row.id) || []).map(payment => ({ ...row, payment }));
         }
         return row.month === month ? [row] : [];
       });
       const total = rows.reduce((sum, row) => row.payment?.is_completed || row.payment?.is_inactive ? sum : sum + row.amount, 0);
-      return { category, label, rows, total };
+      return { ...section, rows, total };
     });
   }
 
   // Строит колонку бюджета с кнопками добавления положительной и отрицательной суммы в шапке.
-  // Сохраняет контекст кредита и открывает общий редактор по UUID платежа.
-  function budgetColumn(month, { category, label: heading, rows }) {
+  // Передаёт сценарий для новой строки и открывает сохранённую строку по UUID.
+  function budgetColumn(month, { category, scenario, label: heading, rows }) {
     const items = rows.map(row => {
       const amount = money.format(row.amount / 100);
       const { payment } = row;
@@ -144,11 +154,12 @@ const MoneyOverview = (() => {
         escape(amount) + '</strong></button></li>';
     });
     const period = escape(monthName.format(shift(month, 0)));
+    const scenarioAttr = scenario ? ' data-money-budget-scenario="' + scenario + '"' : '';
     const controls = [["+", "+", "положительную"], ["-", "−", "отрицательную"]].map(([sign, glyph, label]) =>
       '<button type="button" data-money-add-budget="' + month + '" data-money-budget-category="' + category + '" data-money-budget-sign="' + sign +
-      '" data-money-item="' + budgetAddKey(month, category, sign) + '" aria-label="Добавить ' + label + ' строку · ' + heading + ' · ' + period +
+      '"' + scenarioAttr + ' data-money-item="' + budgetAddKey(month, category, sign, scenario) + '" aria-label="Добавить ' + label + ' строку · ' + heading + ' · ' + period +
       '" title="Добавить ' + label + ' строку">' + glyph + '</button>');
-    return '<div class="money-direction money-budget" data-money-budget-column="' + category + '"><div class="money-budget-heading"><h4>' + heading + '</h4><div class="money-budget-actions">' +
+    return '<div class="money-direction money-budget" data-money-budget-column="' + category + '"' + scenarioAttr + '><div class="money-budget-heading"><h4>' + heading + '</h4><div class="money-budget-actions">' +
       controls.join("") + '</div></div><ul>' + items.join("") + '</ul></div>';
   }
 
@@ -167,7 +178,7 @@ const MoneyOverview = (() => {
       .find(node => node.dataset.moneyItem === identity)?.focus({ preventScroll: true });
   }
 
-  // Обновляет кредитные записи, четыре месячные колонки и три итога.
+  // Обновляет кредитные записи, пять месячных колонок и три итога по выбранным сценариям.
   // При изменении данных сохраняет прокрутку и фокус доступной строки.
   function render() {
     const viewport = document.getElementById("moneyScroll");
@@ -176,10 +187,8 @@ const MoneyOverview = (() => {
     const data = months(plans, key(shift(currentMonth(), offset)));
     const markup = data.map((month) => {
       const sections = budgetSections(month.key);
-      const [regular, plan] = sections;
+      const [regular, pessimistic, optimistic] = sections;
       const netWithoutPlan = month.income - month.expense + regular.total;
-      const negativePlan = plan.rows.reduce((sum, row) => sum + Math.min(0, row.amount), 0);
-      const positivePlan = plan.rows.reduce((sum, row) => sum + Math.max(0, row.amount), 0);
       return '<section class="money-month" aria-label="' + escape(monthName.format(shift(month.key, 0))) + '">' +
         '<h3>' + escape(monthName.format(shift(month.key, 0))) + '</h3><div class="money-month-columns">' +
         ["incoming", "outgoing"].map((direction) => '<div class="money-direction money-' + direction + '"><h4>' + (direction === "incoming" ? 'Приходы' : 'Расходы') + '</h4><ul>' +
@@ -191,8 +200,8 @@ const MoneyOverview = (() => {
         sections.map(({ label, total }) => '<p class="money-total money-total-budget"><span>' + label + '</span><strong class="' +
           amountSignClass(total) + '">' + money.format(total / 100) + '</strong></p>').join("") + '</div>' +
         '<div class="money-net-totals">' + netTotalRow("ИТОГО без плана", netWithoutPlan) + ' ' +
-        netTotalRow("Пессимистичный прогноз", netWithoutPlan + negativePlan) + ' ' +
-        netTotalRow("Оптимистичный прогноз", netWithoutPlan + positivePlan) + '</div></footer></section>';
+        netTotalRow("Пессимистичный прогноз", netWithoutPlan + pessimistic.total) + ' ' +
+        netTotalRow("Оптимистичный прогноз", netWithoutPlan + optimistic.total) + '</div></footer></section>';
     }).join("");
     if (rendered === markup) return;
     const focused = document.activeElement?.closest("[data-money-item]")?.dataset.moneyItem;
@@ -277,7 +286,7 @@ const MoneyOverview = (() => {
           budget: row, focusKey: item.dataset.moneyItem, focusMonth: item.dataset.moneyBudgetMonth,
         } : {
           month: add.dataset.moneyAddBudget, mode: add.dataset.moneyBudgetCategory, operation: add.dataset.moneyBudgetSign === "-" ? "outgoing" : "incoming",
-          focusKey: add.dataset.moneyItem,
+          scenario: add.dataset.moneyBudgetScenario, focusKey: add.dataset.moneyItem,
         } }));
         const button = event.target.closest("[data-money-plan]");
         if (button) document.dispatchEvent(new CustomEvent("manager-plan-payment", { detail: { id: button.dataset.moneyPlan, path: "" } }));

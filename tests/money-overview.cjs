@@ -77,6 +77,8 @@ overview.updateBudget([
   { id: 'p4', title: 'Плановый приход', category: 'plan', month: '2026-10', amount: 200 },
   { id: 'p5', title: 'Нулевая строка', category: 'plan', month: '2026-10', amount: 0 },
   { id: 'p6', title: 'Прежний план', month: '2026-11', amount: 200 },
+  { id: 'p7', title: 'Приход в пессимистичном', category: 'plan', scenario: 'pessimistic', month: '2026-10', amount: 500 },
+  { id: 'p8', title: 'Расход в оптимистичном', category: 'plan', scenario: 'optimistic', month: '2026-10', amount: -600 },
 ], overview.writeVersion());
 overview.show(records, { anchor: { before() {} }, collapsible: false, loaded: true });
 const totals = [...nodes.get('moneyMonths').innerHTML.matchAll(/<div class="money-net-totals">(.*?)<\/div>/g)].map(([, row]) =>
@@ -84,12 +86,13 @@ const totals = [...nodes.get('moneyMonths').innerHTML.matchAll(/<div class="mone
     .map(([, label, color, amount]) => [label, color, amount]));
 assert.deepEqual(totals[0], [
   ['ИТОГО без плана', 'positive', '+10,99 ₽'],
-  ['Пессимистичный прогноз', 'negative', '−30,01 ₽'],
-  ['Оптимистичный прогноз', 'positive', '+92,99 ₽'],
+  ['Пессимистичный прогноз', 'negative', '−25,01 ₽'],
+  ['Оптимистичный прогноз', 'positive', '+86,99 ₽'],
 ]);
 assert.deepEqual(totals[1].map(([, , amount]) => amount), ['0 ₽', '0 ₽', '+2 ₽']);
 assert.deepEqual(totals[2].map(([, , amount]) => amount), ['+100 ₽', '+100 ₽', '+100 ₽']);
 const markup = nodes.get('moneyMonths').innerHTML;
+assert.match(markup, /data-money-budget-column="plan" data-money-budget-scenario="pessimistic"[^]*?Приход в пессимистичном[^]*?data-money-budget-column="plan" data-money-budget-scenario="optimistic"[^]*?Расход в оптимистичном/);
 assert.equal((markup.match(/money-budget-completed/g) || []).length, 1);
 assert.equal((markup.match(/money-budget-inactive/g) || []).length, 1);
 assert.match(markup, /data-calendar-budget-date="2026-11-28" data-calendar-date="2026-12-28" data-invoice-plan="r3@2026-11-28"[^>]+data-money-item="budget-2026-12-r3-2026-11-28"/);

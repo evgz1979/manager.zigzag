@@ -32,6 +32,27 @@ def budget_columns(db):
 {row[1] for row in db.execute('PRAGMA table_info(money_budget)')}
 ```
 
+<a id="symbol-default_scenario"></a>
+
+## default_scenario
+
+[money_budget.py](../../../money_budget.py) · `function`.
+
+```python
+def default_scenario(amount, category):
+```
+
+Выбирает исходный сценарий для записи без явно заданного сценария.
+
+Прежние планы распределяются по знаку, регулярные платежи находятся вне сценариев.
+
+Выражения возврата (ветки читаются в исходнике):
+
+```python
+''
+'pessimistic' if amount < 0 else 'optimistic'
+```
+
 <a id="symbol-detach_credit_payments"></a>
 
 ## detach_credit_payments
@@ -155,14 +176,14 @@ def record(row):
 
 Преобразует строку бюджета в формат API.
 
-Возвращает даты выполнения списком и изменения отдельных показов словарём.
+Декодирует отметки и определяет сценарий для планов, созданных прежней версией после отката.
 
-Непосредственные вызовы: `dict`, `json.loads`.
+Непосредственные вызовы: `dict`, `default_scenario`, `json.loads`.
 
 Выражения возврата (ветки читаются в исходнике):
 
 ```python
-{**dict(row), 'completed_dates': json.loads(row['completed_dates']), 'occurrence_overrides': json.loads(row['occurrence_overrides'])}
+{**dict(row), 'scenario': row['scenario'] or default_scenario(row['amount'], row['category']), 'completed_dates': json.loads(row['completed_dates']), 'occurrence_overrides': json.loads(row['occurrence_overrides'])}
 ```
 
 <a id="symbol-save"></a>
@@ -177,9 +198,9 @@ def save(store, payload):
 
 Создаёт, редактирует или удаляет строку бюджета месяца.
 
-Проверяет UUID, ревизию и раздел в транзакции. Допускает совпадающий повтор записи.
+Проверяет UUID, ревизию, раздел и сценарий в транзакции. Допускает совпадающий повтор записи.
 
-Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `money_credits.require_active`, `tuple`, `record`.
+Непосредственные вызовы: `CalendarEvents.identity`, `ValueError`, `payload.get`, `isinstance`, `date.fromisoformat(payment_date).isoformat`, `date.fromisoformat`, `date.fromisoformat(month + '-01').isoformat`, `title.strip`, `len`, `any`, `ord`, `type`, `value.replace`, `Decimal`, `int`, `decimal`, `store.connect`, `db.execute`, `schema`, `db.execute('SELECT * FROM money_budget WHERE id=?', (identity,)).fetchone`, `time.time`, `OrderConflict`, `default_scenario`, `money_credits.require_active`, `tuple`, `record`.
 
 Явные исключения: `ValueError`, `OrderConflict`.
 
@@ -224,7 +245,7 @@ def schema(db):
 
 Подготавливает таблицу строк бюджета и обновляет триггеры истории SQLite.
 
-Сохраняет прежние строки и историю, добавляя поля расписания и связи с кредитом в транзакции.
+Добавляет недостающие поля и распределяет прежние планы без изменения их ревизий и истории.
 
 Непосредственные вызовы: `money_credits.schema`, `db.execute`, `budget_columns`, `local_metadata.audit`.
 
