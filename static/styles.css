@@ -1088,11 +1088,13 @@ html.is-dragging-yearly-plan, html.is-dragging-yearly-plan * { -webkit-user-sele
 .deadline-compact-toggle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border-radius: 4px; font-size: 15px; line-height: 20px; color: light-dark(#dde1e4, #495459); background: transparent; border-color: light-dark(#f0f2f3, #2b3531); }
 .deadline-compact-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .deadline-compact-toggle[aria-pressed="false"]:hover:not(:disabled) { color: light-dark(#cfd4d8, #535f66); background: light-dark(#fafbfc, #222831); border-color: light-dark(#e7eaed, #39443f); }
-.deadline-compact-toggle[aria-pressed="true"] { color: light-dark(#1764b4, #9bc8f5); background: light-dark(#deebfb, #293c56); border-color: light-dark(#73a1d4, #506b90); }
+.deadline-compact-toggle[aria-pressed="true"], .calendar-compact-dot { color: light-dark(#1764b4, #9bc8f5); }
+.deadline-compact-toggle[aria-pressed="true"] { background: light-dark(#deebfb, #293c56); border-color: light-dark(#73a1d4, #506b90); }
 .deadline-compact-toggle[aria-pressed="true"]:hover:not(:disabled) { background: light-dark(#d2e3f9, #314b6d); }
 .deadline-compact-toggle:disabled { opacity: .45; }
 .calendar-compact-orders { min-width: 0; display: flex; flex-direction: column; align-items: stretch; align-self: start; }
 .calendar-compact-order { color: light-dark(#3478be, #9bc8f5); font-weight: 400; flex: 0 0 12px; }
+.calendar-compact-dot { font-size: 14px; font-weight: 700; line-height: 0; }
 .calendar-compact-order:hover, .calendar-compact-order:focus-visible { background: light-dark(#e8f1fb, #253247); }
 .calendar-carryover-plans { position: relative; top: auto; left: auto; right: auto; text-align: left; display: grid; grid-template-columns: 1fr; }
 .calendar-carryover-plans .calendar-payment-columns { margin: 0; grid-template-columns: minmax(0, 1fr); }

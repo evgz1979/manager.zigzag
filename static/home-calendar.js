@@ -504,7 +504,7 @@ const HomeCalendar = (() => {
     }
   }
 
-  // Показывает клиента перед названием в каждой ссылке мелкого заказа.
+  // Показывает синюю среднюю точку и клиента перед названием мелкого заказа.
   // Сохраняет плоский список внизу слева, узлы ссылок и фокус.
   function renderCompactOrders(container, compact) {
     const focused = container.contains(document.activeElement) ? document.activeElement : null;
@@ -518,7 +518,7 @@ const HomeCalendar = (() => {
       link.dataset.calendarOrder = order.path;
       const title = order.title || order.path;
       const client = ClientBadge.markup(order.client, order.client_path);
-      link.innerHTML = (client ? client + " · " : "") + ClientBadge.markup(title);
+      link.innerHTML = '<span class="calendar-compact-dot" aria-hidden="true">·</span> ' + (client ? client + " · " : "") + ClientBadge.markup(title);
       link.setAttribute("aria-label", ["Мелкий заказ", order.client, title, order.object].filter(Boolean).join(" · "));
       if (link !== before) container.insertBefore(link, before);
       before = link.nextElementSibling; retained.add(link);

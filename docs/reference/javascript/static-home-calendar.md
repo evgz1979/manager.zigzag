@@ -424,7 +424,7 @@ function regularRangeAnchors(rows, currentKey, history)
 function renderCompactOrders(container, compact)
 ```
 
-Показывает клиента перед названием в каждой ссылке мелкого заказа.
+Показывает синюю среднюю точку и клиента перед названием мелкого заказа.
 
 Сохраняет плоский список внизу слева, узлы ссылок и фокус.
 
